@@ -13,8 +13,16 @@ jobs:
       - run: pytest -q tests telegram-bot/test_bot.py
   javascript:
     runs-on: ubuntu-latest
+    strategy:
+      matrix: { node: ["18", "22", "24"] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
+        with: { node-version: "${{ matrix.node }}" }
       - run: cd js && npm test
+  readme:
+    # npm shows js/README.md and PyPI shows README.md: keep them identical.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmp README.md js/README.md || { echo "Copy README.md to js/README.md"; exit 1; }

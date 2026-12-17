@@ -1,8 +1,23 @@
 # yozuv
 
+[![npm](https://img.shields.io/npm/v/yozuv)](https://www.npmjs.com/package/yozuv)
+[![PyPI](https://img.shields.io/pypi/v/yozuv)](https://pypi.org/project/yozuv/)
+[![tests](https://github.com/umrzoq019/yozuv/actions/workflows/test.yml/badge.svg)](https://github.com/umrzoq019/yozuv/actions/workflows/test.yml)
+
 Uzbek text in **Cyrillic**, the **1995 Latin alphabet** (Oʻ Gʻ Sh Ch) and the **2027 alphabet** (Ö Ğ Ş Ç): conversion, search, sorting and checks. Python and JavaScript, with the same rules and the same tests.
 
 The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 April 2027**: Oʻ, Gʻ, Sh and Ch become Ö, Ğ, Ş and Ç. Websites, apps and databases will hold text in all three forms for years. `yozuv` converts between them and makes search and sorting treat them as the same words.
+
+## Install
+
+```bash
+pip install yozuv          # Python 3.10+
+npm install yozuv          # Node.js 18+
+```
+
+Extras for Python: `pip install "yozuv[docx]"` for Word files, `pip install "yozuv[mcp]"` for the MCP server.
+
+## Examples
 
 ```python
 >>> import yozuv
