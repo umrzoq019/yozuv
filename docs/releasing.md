@@ -1,0 +1,27 @@
+# Releasing
+
+Publishing a GitHub release builds the package, attaches the files to the release and publishes to PyPI and npm (`.github/workflows/publish.yml`). No tokens are stored in the repository: both registries trust this workflow directly (trusted publishing).
+
+## One-time setup
+
+**PyPI:** done (0.1.0 was published by the workflow).
+
+**npm:** 0.1.0 was published by hand, because npm only lets you link a package that already exists. Link it once:
+
+1. Sign in at [npmjs.com](https://www.npmjs.com), open the `yozuv` package, then **Settings → Trusted Publisher → GitHub Actions**.
+2. Fill in: organization or user `umrzoq019`, repository `yozuv`, workflow filename `publish.yml`, environment `npm`. Save.
+3. Optional, on the same page: under **Publishing access**, choose to require two-factor authentication and disallow tokens. The workflow still works, and nobody can publish with a stolen token.
+
+## Each release
+
+1. Raise the version in both `pyproject.toml` and `js/package.json` (they must match).
+2. Add a section at the top of `CHANGELOG.md`.
+3. Commit and push to `main`, and wait for the tests to pass.
+4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
+5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/) and [npm](https://www.npmjs.com/package/yozuv).
+
+If a job fails after the other registry has published, fix the cause and re-run only the failed job from the Actions tab: each job skips a version that is already published.
+
+## README
+
+PyPI shows `README.md` and npm shows `js/README.md`. Edit `README.md`, then copy it over `js/README.md`; the tests fail if the two differ.
