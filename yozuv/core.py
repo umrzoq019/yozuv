@@ -83,9 +83,13 @@ def _word_script(word: str) -> str:
 
 
 def _looks_foreign(word: str) -> bool:
-    """Latin words with spellings Uzbek never uses (w, th, or c outside ch) are left alone."""
+    """Latin words Uzbek spelling never produces are left alone: ones with w, th, ph, gh,
+    or c outside ch (WhatsApp, Shanghai, Photoshop), and brand names that start with a
+    small letter followed by a capital (iPhone, eBay, iOS)."""
     lw = word.lower()
-    return "w" in lw or "th" in lw or re.search(r"c(?!h)", lw) is not None
+    if word[:1].islower() and any(c.isupper() for c in word[1:]):
+        return True
+    return re.search(r"w|th|ph|gh|c(?!h)", lw) is not None
 
 
 def _apply_case(src: str, out: str, all_caps: bool) -> str:
@@ -117,6 +121,8 @@ def _cyr_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
             r = "" if (nxt in "еёюя" or prev == "ў") else TUTUQ
         elif lo == "ь":
             r = ""
+        elif lo == "с" and nxt == "ҳ":
+            r = "s" + TUTUQ
         elif lo in _CYR_SIMPLE:
             r = _CYR_SIMPLE[lo]
             if lo == "щ":
@@ -224,6 +230,9 @@ def _new_word_to_cyr(word: str, issues: list[Issue], offset: int) -> str:
         if two == "ts" and re.match(r"ts(iya|ion|ent)", lw[i:]):
             out.append("Ц" if ch.isupper() else "ц")
             i += 2
+            continue
+        if lo == TUTUQ and prev == "s" and lw[i + 1:i + 2] == "h":
+            i += 1
             continue
         if lo == "e":
             r = "э" if (i == 0 or prev in "aeiouö") else "е"

@@ -37,9 +37,12 @@ function wordScript(w) {
   if (cyr && lat) return "mixed";
   return cyr ? "cyrillic" : "latin";
 }
+// Spellings Uzbek never produces (w, th, ph, gh, c outside ch), and brand names that
+// start with a small letter followed by a capital (iPhone, eBay, iOS).
 function looksForeign(w) {
-  const l = w.toLowerCase();
-  return l.includes("w") || l.includes("th") || /c(?!h)/u.test(l);
+  const [first, ...rest] = [...w];
+  if (first !== first.toUpperCase() && rest.some(isUpper)) return true;
+  return /w|th|ph|gh|c(?!h)/u.test(w.toLowerCase());
 }
 function capsWord(w) {
   const letters = [...w].filter(isAlpha);
@@ -67,6 +70,7 @@ function cyrWordToNew(word, issues, offset) {
     else if (lo === "ц") r = prev && "аеёиоуэюяў".includes(prev) ? "ts" : "s";
     else if (lo === "ъ") r = "еёюя".includes(nxt) && nxt || prev === "ў" ? "" : TUTUQ;
     else if (lo === "ь") r = "";
+    else if (lo === "с" && nxt === "ҳ") r = "s" + TUTUQ; // Исҳоқ -> Isʼhoq, not Işoq
     else if (lo in CYR_SIMPLE) {
       r = CYR_SIMPLE[lo];
       if (lo === "щ") issues.push({ start: offset + i, end: offset + i + 1, kind: "ambiguous", message: "Щ has no fixed Uzbek Latin form; check the result", suggestion: null });
@@ -115,6 +119,7 @@ function newWordToCyr(word) {
     const Y = { yo: "ё", yu: "ю", ya: "я", ye: "е" };
     if (two in Y) { out.push(isUpper(ch) ? Y[two].toUpperCase() : Y[two]); i += 2; continue; }
     if (two === "ts" && /^ts(iya|ion|ent)/u.test(lchars.slice(i).join(""))) { out.push(isUpper(ch) ? "Ц" : "ц"); i += 2; continue; }
+    if (lo === TUTUQ && prev === "s" && lchars[i + 1] === "h") { i++; continue; } // Isʼhoq -> Исҳоқ
     let r;
     if (lo === "e") r = i === 0 || "aeiouö".includes(prev) && prev ? "э" : "е";
     else if (lo in LAT_TO_CYR) r = LAT_TO_CYR[lo];
