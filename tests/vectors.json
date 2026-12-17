@@ -1,0 +1,38 @@
+{
+  "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
+  "to_new": [
+    ["oʻzbek", "özbek"], ["Oʻzbekiston", "Özbekiston"], ["goʻzal", "gözal"], ["oʻlka", "ölka"],
+    ["bogʻ", "boğ"], ["shahar", "şahar"], ["shaharlari", "şaharlari"], ["choy", "çoy"],
+    ["choyxonalari", "çoyxonalari"], ["mashhur", "maşhur"], ["sheʼr", "şeʼr"], ["ishlash", "işlaş"],
+    ["kecha", "keça"], ["gʻalaba", "ğalaba"], ["koʻl", "köl"],
+    ["tong", "tong"], ["ming", "ming"], ["keng", "keng"], ["maʼno", "maʼno"], ["taʼlim", "taʼlim"], ["Isʼhoq", "Isʼhoq"],
+    ["o'zbek", "özbek"], ["o‘zbek", "özbek"], ["o’zbek", "özbek"], ["o`zbek", "özbek"], ["ta'lim", "taʼlim"], ["bog'", "boğ"],
+    ["OʻZBEKISTON", "ÖZBEKISTON"], ["SHAHAR", "ŞAHAR"], ["Shahar", "Şahar"], ["CHOY", "ÇOY"],
+    ["özbek şahar", "özbek şahar"], ["Oʻzbekiston şahar", "Özbekiston şahar"],
+    ["Ўзбекистон", "Özbekiston"], ["шаҳар", "şahar"], ["ер", "yer"], ["поэзия", "poeziya"], ["цирк", "sirk"],
+    ["концерт", "konsert"], ["милиция", "militsiya"], ["маъно", "maʼno"], ["мўъжиза", "möjiza"], ["объект", "obyekt"],
+    ["премьер", "premyer"], ["ЎЗБЕКИСТОН", "ÖZBEKISTON"], ["Ёз", "Yoz"], ["ЁЗ", "YOZ"], ["юлдуз", "yulduz"], ["оила", "oila"],
+    ["иқтисодиёт", "iqtisodiyot"], ["қишлоқ", "qişloq"], ["ғалаба", "ğalaba"], ["чой", "çoy"], ["шеър", "şeʼr"],
+    ["эълон", "eʼlon"], ["Тошкент", "Toşkent"],
+    ["WhatsApp", "WhatsApp"], ["Chicago", "Chicago"], ["https://shop.uz/chegirma", "https://shop.uz/chegirma"],
+    ["@shahzod", "@shahzod"], ["salom@mail.uz", "salom@mail.uz"], ["`shell`", "`shell`"],
+    ["Toshkent, 2027-yil 22-aprel.", "Toşkent, 2027-yil 22-aprel."],
+    ["Oʻzbekiston Respublikasi Prezidenti", "Özbekiston Respublikasi Prezidenti"]
+  ],
+  "to_latin": [
+    ["özbek", "oʻzbek"], ["Özbekiston", "Oʻzbekiston"], ["şahar", "shahar"], ["Şahar", "Shahar"], ["ŞAHAR", "SHAHAR"],
+    ["çoy", "choy"], ["boğ", "bogʻ"], ["ÖZBEKISTON", "OʻZBEKISTON"], ["шаҳар", "shahar"], ["o'zbek", "oʻzbek"],
+    ["şeʼr", "sheʼr"]
+  ],
+  "to_cyrillic": [
+    ["özbek", "ўзбек"], ["şahar", "шаҳар"], ["yer", "ер"], ["eʼlon", "эълон"], ["poeziya", "поэзия"], ["taʼlim", "таълим"],
+    ["yoz", "ёз"], ["yöl", "йўл"], ["Toşkent", "Тошкент"], ["militsiya", "милиция"], ["ekran", "экран"],
+    ["oʻzbek", "ўзбек"], ["shahar", "шаҳар"], ["ŞAHAR", "ШАҲАР"], ["YOZ", "ЁЗ"], ["Özbekiston", "Ўзбекистон"], ["şeʼr", "шеър"]
+  ],
+  "search_key_equal": [
+    ["Shahar", "şahar", "SHAHAR", "шаҳар"], ["Ta'lim", "taʼlim", "talim", "таълим"], ["Oʻzbekiston", "Özbekiston", "o'zbekiston", "Ўзбекистон"]
+  ],
+  "loose_key_equal": [["sahar", "şahar", "shahar"], ["xamma", "hamma"], ["ozbek", "özbek"]],
+  "sorted": ["bahor", "gul", "ğalaba", "hamma", "oila", "özbek", "sabzi", "şahar", "çoy", "tong"],
+  "detect": [["shahar", "latin"], ["şahar", "new"], ["шаҳар", "cyrillic"], ["123", "unknown"]]
+}

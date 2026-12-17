@@ -1,0 +1,74 @@
+import json
+from pathlib import Path
+
+import pytest
+
+import yozuv
+
+V = json.loads((Path(__file__).parent / "vectors.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("src,want", V["to_new"])
+def test_to_new(src, want):
+    assert yozuv.to_new(src) == want
+
+
+@pytest.mark.parametrize("src,want", V["to_latin"])
+def test_to_latin(src, want):
+    assert yozuv.to_latin(src) == want
+
+
+@pytest.mark.parametrize("src,want", V["to_cyrillic"])
+def test_to_cyrillic(src, want):
+    assert yozuv.to_cyrillic(src) == want
+
+
+@pytest.mark.parametrize("group", V["search_key_equal"])
+def test_search_key(group):
+    assert len({yozuv.search_key(w) for w in group}) == 1
+
+
+@pytest.mark.parametrize("group", V["loose_key_equal"])
+def test_loose_key(group):
+    assert len({yozuv.loose_key(w) for w in group}) == 1
+
+
+def test_sort_order():
+    words = V["sorted"]
+    assert sorted(reversed(words), key=yozuv.sort_key) == words
+
+
+@pytest.mark.parametrize("src,want", V["detect"])
+def test_detect(src, want):
+    assert yozuv.detect_script(src) == want
+
+
+def test_idempotent_and_round_trip():
+    text = "Oʻzbekiston Respublikasi poytaxti Toshkent shahri. Choyxonada sheʼr oʻqildi, bogʻda gʻalaba."
+    new = yozuv.to_new(text)
+    assert yozuv.to_new(new) == new
+    assert yozuv.to_latin(new) == text
+
+
+def test_keep_words():
+    assert yozuv.to_new("Shohruh Chevrolet sotib oldi", keep=["Chevrolet"]) == "Şohruh Chevrolet sotib oldi"
+
+
+def test_ambiguous_trailing_o_apostrophe_is_flagged():
+    r = yozuv.convert("'radio'")
+    assert r.text == "'radio'" and any(i.kind == "ambiguous" for i in r.issues)
+
+
+def test_mixed_script_flagged():
+    word = "shaх" + "ar"  # Cyrillic х inside a Latin word
+    assert any(i.kind == "mixed_script" for i in yozuv.check(word))
+
+
+def test_check_reports_old_letters():
+    kinds = [i.kind for i in yozuv.check("Bu shahar Тошкент, şahar emas")]
+    assert kinds == ["old_alphabet", "cyrillic"]
+
+
+def test_long_cyrillic_paragraph():
+    cyr = "Ўзбекистон Республикаси Президенти фармон имзолади. Янги алифбо 2027 йил 22 апрелдан кучга киради."
+    assert yozuv.to_new(cyr) == "Özbekiston Respublikasi Prezidenti farmon imzoladi. Yangi alifbo 2027 yil 22 apreldan kuçga kiradi."

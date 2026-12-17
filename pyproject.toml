@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yozuv"
+version = "0.1.0"
+description = "Uzbek text in Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç): conversion, search keys, sorting and checks"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Umrzoq Primqulov" }]
+keywords = ["uzbek", "alphabet", "transliteration", "cyrillic", "latin", "o'zbek", "alifbo"]
+classifiers = ["Natural Language :: Uzbek", "Programming Language :: Python :: 3", "Topic :: Text Processing :: Linguistic"]
+
+[project.optional-dependencies]
+docx = ["python-docx>=1.1"]
+mcp = ["mcp>=1.2"]
+test = ["pytest"]
+
+[project.scripts]
+yozuv = "yozuv.cli:main"
+yozuv-mcp = "yozuv.mcp_server:main"
+
+[tool.setuptools]
+packages = ["yozuv"]
