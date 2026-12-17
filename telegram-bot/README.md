@@ -11,7 +11,7 @@ Converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin
    `https://YOUR-PROJECT.vercel.app/api?setup=YOUR_WEBHOOK_SECRET`
    It registers the webhook and the /start command, and shows Telegram's answer (`"ok": true`).
 
-`requirements.txt` installs `yozuv` from this GitHub repository. After it is published on PyPI, it can be `yozuv[docx]>=0.1.0`.
+`requirements.txt` installs `yozuv` from PyPI.
 
 ## Run on your computer instead
 
