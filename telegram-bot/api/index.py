@@ -1,27 +1,50 @@
-"""Vercel serverless entry point: Telegram sends updates here (webhook)."""
+"""Vercel serverless entry point.
+
+POST /api           Telegram sends updates here (checked against WEBHOOK_SECRET).
+GET  /api?setup=S   One-time setup: registers this URL as the bot's webhook when S equals WEBHOOK_SECRET.
+"""
 import hmac
 import json
 import os
 import sys
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from bot import handle  # noqa: E402
+import bot  # noqa: E402
 
 SECRET = os.environ.get("WEBHOOK_SECRET", "")
 
 
+def _ok(secret: str) -> bool:
+    return bool(SECRET) and hmac.compare_digest(secret, SECRET)
+
+
 class handler(BaseHTTPRequestHandler):
+    def _reply(self, code: int, body: str, ctype: str = "text/plain; charset=utf-8"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.end_headers()
+        self.wfile.write(body.encode())
+
     def do_POST(self):
-        token = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-        if not SECRET or not hmac.compare_digest(token, SECRET):
-            self.send_response(403); self.end_headers(); return
+        if not _ok(self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")):
+            return self._reply(403, "forbidden")
         try:
             update = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-            handle(update)
-        except Exception as e:  # never make Telegram retry forever; log the type only, not user text
+            bot.handle(update)
+        except Exception as e:  # never make Telegram retry forever; log the type only, never user text
             print("error:", type(e).__name__)
-        self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+        self._reply(200, "ok")
 
     def do_GET(self):
-        self.send_response(200); self.end_headers(); self.wfile.write(b"yozuv bot is running")
+        q = parse_qs(urlparse(self.path).query)
+        if "setup" not in q:
+            return self._reply(200, "yozuv bot is running")
+        if not _ok(q["setup"][0]):
+            return self._reply(403, "wrong setup key")
+        host = self.headers.get("x-forwarded-host") or self.headers.get("host")
+        hook = bot.api("setWebhook", url=f"https://{host}/api", secret_token=SECRET,
+                       allowed_updates=["message", "callback_query", "inline_query"])
+        cmds = bot.api("setMyCommands", commands=[{"command": "start", "description": "Bot haqida"}])
+        self._reply(200, json.dumps({"webhook": hook, "commands": cmds}, ensure_ascii=False), "application/json")

@@ -64,3 +64,23 @@ def test_rejects_other_files():
     msg = {"message_id": 4, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "c.pdf", "file_size": 10}}
     bot.handle({"message": msg}, f.api, f.upload, lambda *a: b"")
     assert "Faqat" in f.calls[0][1]["text"]
+
+
+def test_setup_endpoint(monkeypatch):
+    import importlib.util, threading, urllib.request
+    from http.server import HTTPServer
+    monkeypatch.setenv("WEBHOOK_SECRET", "k1")
+    spec = importlib.util.spec_from_file_location("idx", Path(__file__).parent / "api" / "index.py")
+    idx = importlib.util.module_from_spec(spec); spec.loader.exec_module(idx)
+    calls = []
+    monkeypatch.setattr(idx.bot, "api", lambda m, **p: calls.append((m, p)) or {"ok": True})
+    srv = HTTPServer(("127.0.0.1", 0), idx.handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_port}/api"
+    try:
+        urllib.request.urlopen(base + "?setup=wrong")
+        assert False
+    except urllib.error.HTTPError as e:
+        assert e.code == 403
+    urllib.request.urlopen(base + "?setup=k1").read()
+    srv.shutdown()
+    assert calls[0][0] == "setWebhook" and calls[0][1]["url"].endswith("/api") and calls[0][1]["secret_token"] == "k1"
