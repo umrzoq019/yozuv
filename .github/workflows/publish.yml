@@ -1,9 +1,10 @@
 name: publish
-# Push a tag like v0.1.0 to create a GitHub release and publish to PyPI and npm.
-# PyPI and npm use trusted publishing (OpenID Connect): no tokens are stored in this repository.
+# Publish a GitHub release with a tag like v0.1.0: this attaches the built files to it
+# and publishes to PyPI and npm. Both use trusted publishing (OpenID Connect): no tokens
+# are stored in this repository.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 jobs:
   build:
@@ -22,18 +23,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist/ }
 
-  github-release:
+  attach-files:
     needs: build
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist/ }
       - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
-          body_path: CHANGELOG.md
+        with: { files: "dist/*" }
 
   pypi:
     needs: build
