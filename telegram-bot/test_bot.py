@@ -102,3 +102,18 @@ def test_setup_rejects_bad_secret_characters(monkeypatch):
         assert e.code == 400 and b"only letters" in e.read()
     srv.shutdown()
     assert calls == []
+
+
+def test_profile_texts_fit_telegram_limits():
+    for lang, p in bot.PROFILE.items():
+        assert len(p["name"]) <= 64 and len(p["description"]) <= 512 and len(p["short"]) <= 120, lang
+        assert all(len(d) <= 256 for _, d in p["commands"])
+
+
+def test_configure_profile_sets_every_language():
+    f = Fake()
+    out = bot.configure_profile(f.api)
+    assert set(out) == {"default", "ru", "en"}
+    methods = [m for m, _ in f.calls]
+    assert methods.count("setMyDescription") == 3 and methods.count("setMyCommands") == 3
+    assert {p.get("language_code") for m, p in f.calls} == {None, "ru", "en"}

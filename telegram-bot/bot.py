@@ -30,6 +30,59 @@ START = ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögir
          "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi (ÖRQ-1184-son qonun). Matnlaringiz saqlanmaydi.")
 LABELS = {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"}
 
+# Bot profile shown in Telegram, per app language ("" = default, used for Uzbek and everyone else).
+# Limits: name 64, description 512, short description 120 characters.
+PROFILE = {
+    "": {
+        "name": "Yozuv — yangi alifbo",
+        "description": ("Özbekça matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) ögiradi.\n\n"
+                        "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
+                        "• Tugmalar bilan eski lotin va kirill yozuviga ham ötkazadi\n"
+                        "• Word (.docx) va .txt fayllarni formatini saqlab ögiradi\n"
+                        "• Istalgan çatda: @yozuv_official_bot va matn\n\n"
+                        "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
+        "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
+        "commands": [("start", "Bot haqida"), ("help", "Qanday foydalaniş")],
+    },
+    "ru": {
+        "name": "Yozuv — новый узбекский алфавит",
+        "description": ("Конвертирует узбекский текст в новый латинский алфавит 2027 года (Ö, Ğ, Ş, Ç).\n\n"
+                        "• Отправьте текст на кириллице или старой латинице — бот вернёт его в новом алфавите\n"
+                        "• Кнопками можно переключить на старую латиницу или кириллицу\n"
+                        "• Конвертирует файлы Word (.docx) и .txt с сохранением форматирования\n"
+                        "• В любом чате: @yozuv_official_bot и текст\n\n"
+                        "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
+        "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
+        "commands": [("start", "О боте"), ("help", "Как пользоваться")],
+    },
+    "en": {
+        "name": "Yozuv — new Uzbek alphabet",
+        "description": ("Converts Uzbek text to the 2027 Latin alphabet (Ö, Ğ, Ş, Ç).\n\n"
+                        "• Send text in Cyrillic or the old Latin alphabet and get it back in the new one\n"
+                        "• Buttons switch it to the old Latin alphabet or Cyrillic\n"
+                        "• Converts Word (.docx) and .txt files, keeping their formatting\n"
+                        "• In any chat: @yozuv_official_bot followed by your text\n\n"
+                        "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
+        "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
+        "commands": [("start", "About the bot"), ("help", "How to use it")],
+    },
+}
+
+
+def configure_profile(api_fn=None) -> dict:
+    """Set the bot's name, descriptions and commands in every language. Returns Telegram's answers."""
+    api_fn = api_fn or api
+    results = {}
+    for lang, p in PROFILE.items():
+        extra = {"language_code": lang} if lang else {}
+        results[lang or "default"] = {
+            "name": api_fn("setMyName", name=p["name"], **extra).get("ok"),
+            "description": api_fn("setMyDescription", description=p["description"], **extra).get("ok"),
+            "short_description": api_fn("setMyShortDescription", short_description=p["short"], **extra).get("ok"),
+            "commands": api_fn("setMyCommands", commands=[{"command": c, "description": d} for c, d in p["commands"]], **extra).get("ok"),
+        }
+    return results
+
 
 # --------------------------------------------------------------------------- Bot API transport
 def api(method: str, **params):
