@@ -1,6 +1,8 @@
 // yozuv: Uzbek text in Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç).
 // Port of the Python package; both are tested against ../tests/vectors.json.
 
+import CYRILLIC_WORDS from "./cyrillic-words.js";
+
 export const TUTUQ = "\u02bc"; // ʼ official tutuq sign
 const TURNED_COMMA = "\u02bb"; // ʻ mark in oʻ and gʻ (1995 alphabet)
 const APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032";
@@ -20,6 +22,7 @@ const LAT_TO_CYR = {
   n: "н", o: "о", ö: "ў", p: "п", q: "қ", r: "р", s: "с", ş: "ш", ç: "ч", t: "т", u: "у", v: "в", x: "х",
   y: "й", z: "з", [TUTUQ]: "ъ",
 };
+const LAT_CONSONANTS = new Set("bdfghjklmnpqrstvxzşçğ");
 const NEW_TO_OLD = { ö: "o" + TURNED_COMMA, ğ: "g" + TURNED_COMMA, ş: "sh", ç: "ch" };
 
 const PROTECT = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.-]+|(?<!\w)@\w+|`[^`]*`/gu;
@@ -37,16 +40,28 @@ function wordScript(w) {
   if (cyr && lat) return "mixed";
   return cyr ? "cyrillic" : "latin";
 }
-// Spellings Uzbek never produces (w, th, ph, gh, c outside ch), and brand names that
-// start with a small letter followed by a capital (iPhone, eBay, iOS).
+const UZ_LATIN = new Set("abcdefghijklmnopqrstuvwxyzöğşç");
+const AP_NO_TUTUQ = AP.replace(TUTUQ, "");
+const UZBEK_MARK = new RegExp(`[og][${AP_NO_TUTUQ}].|[öğ]`, "u");
+// Spellings Uzbek never produces (w, th, ph, gh, c outside ch, letters outside the Uzbek
+// alphabet), and brand names: small i or e then a capital, or any small letter then a
+// capital in words of 4+ letters (iPhone, iOS, eBay, xBet; not kVt). oʻ gʻ ö ğ mean Uzbek.
 function looksForeign(w) {
+  const l = w.toLowerCase();
+  if (UZBEK_MARK.test(l)) return false;
+  const letters = [...l].filter((c) => isAlpha(c) && !isAp(c));
   const [first, ...rest] = [...w];
-  if (first !== first.toUpperCase() && rest.some(isUpper)) return true;
-  return /w|th|ph|gh|c(?!h)/u.test(w.toLowerCase());
+  if (first !== first.toUpperCase() && rest.some(isUpper) && (letters.length >= 4 || "ie".includes(l[0]))) return true;
+  if (letters.some((c) => !UZ_LATIN.has(c))) return true;
+  return /w|th|ph|gh|c(?!h)/u.test(l);
 }
 function capsWord(w) {
-  const letters = [...w].filter(isAlpha);
+  const letters = [...w].filter((c) => isAlpha(c) && !isAp(c)); // ʻ ʼ count as letters in Unicode
   return letters.length > 1 && letters.every(isUpper);
+}
+function sameCase(src, out) {
+  if (capsWord(src)) return out.toUpperCase();
+  return isUpper([...src][0]) ? out[0].toUpperCase() + out.slice(1) : out;
 }
 function applyCase(src, out, caps) {
   if (!isUpper(src)) return out;
@@ -88,7 +103,8 @@ function latWordToNew(word, issues, offset) {
   let i = 0;
   while (i < chars.length) {
     const ch = chars[i], lo = ch.toLowerCase(), nxt = chars[i + 1] ?? "";
-    if ((lo === "o" || lo === "g") && isAp(nxt)) {
+    // any apostrophe after o or g means oʻ/gʻ, except the tutuq sign itself (Moʼiz, from Моъиз)
+    if ((lo === "o" || lo === "g") && isAp(nxt) && nxt !== TUTUQ) {
       if (lo === "o" && i + 2 >= chars.length) {
         issues.push({ start: offset + i, end: offset + i + 2, kind: "ambiguous", message: "o followed by an apostrophe at the end of a word: kept as written", suggestion: "ö" });
         out.push(ch + nxt);
@@ -111,20 +127,26 @@ function newWordToOld(word) {
 }
 
 function newWordToCyr(word) {
-  const chars = [...word], lw = word.toLowerCase(), lchars = [...lw];
+  const chars = [...word], lw = word.toLowerCase(), lchars = [...lw], caps = capsWord(word);
   const out = [];
   let i = 0;
   while (i < chars.length) {
     const ch = chars[i], lo = lchars[i], two = lo + (lchars[i + 1] ?? ""), prev = i > 0 ? lchars[i - 1] : "";
     const Y = { yo: "ё", yu: "ю", ya: "я", ye: "е" };
-    if (two in Y) { out.push(isUpper(ch) ? Y[two].toUpperCase() : Y[two]); i += 2; continue; }
+    if (two in Y) {
+      let r = Y[two];
+      // е after a consonant reads "e", so "ye" there was ъе or ье (объект, съезд, премьер)
+      if (two === "ye" && prev && LAT_CONSONANTS.has(prev)) r = ("bsd".includes(prev) ? "ъ" : "ь") + r;
+      out.push(isUpper(ch) ? (caps || r.length === 1 ? r.toUpperCase() : r[0].toUpperCase() + r.slice(1)) : r);
+      i += 2; continue;
+    }
     if (two === "ts" && /^ts(iya|ion|ent)/u.test(lchars.slice(i).join(""))) { out.push(isUpper(ch) ? "Ц" : "ц"); i += 2; continue; }
     if (lo === TUTUQ && prev === "s" && lchars[i + 1] === "h") { i++; continue; } // Isʼhoq -> Исҳоқ
     let r;
     if (lo === "e") r = i === 0 || "aeiouö".includes(prev) && prev ? "э" : "е";
     else if (lo in LAT_TO_CYR) r = LAT_TO_CYR[lo];
     else { out.push(ch); i++; continue; }
-    out.push(isUpper(ch) ? r.toUpperCase() : r);
+    out.push(isUpper(ch) || (caps && ch === TUTUQ) ? r.toUpperCase() : r);
     i++;
   }
   return out.join("");
@@ -148,7 +170,7 @@ export function detectScript(text) {
   if (cyr && lat && Math.min(cyr, lat) / Math.max(cyr, lat) > 0.2) return "mixed";
   if (cyr > lat) return "cyrillic";
   const hasNew = /[öğşçÖĞŞÇ]/u.test(text);
-  const hasOld = new RegExp(`[oOgG][${AP}]|sh|ch|Sh|Ch|SH|CH`, "u").test(text);
+  const hasOld = new RegExp(`[oOgG][${AP_NO_TUTUQ}]|sh|ch|Sh|Ch|SH|CH`, "u").test(text);
   if (hasNew && hasOld) return "mixed";
   return hasNew ? "new" : "latin";
 }
@@ -160,16 +182,24 @@ export function convert(text, to = "new", keep = null) {
   const src = text.normalize("NFC").replace(/\u0219/gu, "ş").replace(/\u0218/gu, "Ş");
   const nw = mapWords(src, (w, s, e, prot) => {
     if (prot || keepL.has(w.toLowerCase().replace(AP_RE, ""))) return w;
+    // x'' (double prime): keep the trailing apostrophe as written
+    if (isAp([...w].at(-1)) && isAp(src.slice(e, e + 1))) return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
+    return wordToNew(w, s, e);
+  });
+  function wordToNew(w, s, e) {
     const script = wordScript(w);
     if (script === "mixed") { issues.push({ start: s, end: e, kind: "mixed_script", message: "Word mixes Cyrillic and Latin letters (often a look-alike letter typed by mistake)", suggestion: null }); return w; }
     if (script === "cyrillic") return cyrWordToNew(w, issues, s);
     if (looksForeign(w)) return w;
     return latWordToNew(w, issues, s);
-  });
+  }
   if (to === "new") return { text: nw, issues };
   const out = mapWords(nw, (w, s, e, prot) => {
-    if (prot || keepL.has(w.toLowerCase()) || wordScript(w) !== "latin" || looksForeign(w)) return w;
-    return to === "latin" ? newWordToOld(w) : newWordToCyr(w);
+    // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
+    const known = to === "cyrillic" && Object.hasOwn(CYRILLIC_WORDS, w.toLowerCase()) ? CYRILLIC_WORDS[w.toLowerCase()] : null;
+    if (prot || keepL.has(w.toLowerCase()) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
+    if (to === "latin") return newWordToOld(w);
+    return known ? sameCase(w, known) : newWordToCyr(w);
   });
   return { text: out, issues };
 }

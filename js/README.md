@@ -66,18 +66,18 @@ Also included:
 
 ## Rules
 
-- **Latin input** may mix the 1995 and 2027 alphabets. Every apostrophe variant after o or g (ʻ ‘ ’ ' \`) is read as Ö or Ğ; other apostrophes become the tutuq sign ʼ (U+02BC). `sʼh` stays separate (Isʼhoq).
+- **Latin input** may mix the 1995 and 2027 alphabets. Every apostrophe variant after o or g (ʻ ‘ ’ ' \`) is read as Ö or Ğ, except the tutuq sign ʼ (U+02BC) itself (Moʼiz); other apostrophes become ʼ. `sʼh` stays separate (Isʼhoq = Исҳоқ).
 - **Cyrillic input** follows the 1995 spelling rules: е → ye at the start of a word and after a vowel; ц → s at the start and after a consonant, ts after a vowel; ъ → ʼ (dropped after ў and before е, ё, ю, я); ь is dropped; ё, ю, я → yo, yu, ya.
-- **Left unchanged:** URLs, e-mail addresses, @handles, `code`, words you pass in `keep`, and Latin words with spellings Uzbek never uses (w, th, or c outside ch), such as WhatsApp or Chicago.
+- **Left unchanged:** URLs, e-mail addresses, @handles, `code`, words you pass in `keep`, Latin words with spellings Uzbek never uses (w, th, ph, gh, c outside ch, or letters outside the alphabet such as ü or í), such as WhatsApp, Shanghai or Photoshop, and brand names like iPhone, iOS or eBay. A word with oʻ, gʻ, ö or ğ is always treated as Uzbek (koʻphad).
 
 ## Known limits
 
-- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot be restored (aprel = апрель). Cyrillic output for Russian loanwords needs checking.
+- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 660 words taken from a large Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, litsey = лицей), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). Other Russian loanwords need checking; where both spellings are common (апрел, апрель) the plain one is used.
 - **Foreign words without w/th/c** (English "she", brand "Chevrolet") are converted unless listed in `keep`.
 - **"o" + apostrophe at the end of a word** is treated as a closing quote, kept as written and reported for review.
 - Щ has no fixed Uzbek Latin form; it is converted to şç and reported.
 
-Found a word it gets wrong? Add it to [`tests/vectors.json`](tests/vectors.json): both the Python and JavaScript test suites read that file.
+Found a word it gets wrong? Add it to [`tests/vectors.json`](tests/vectors.json): both the Python and JavaScript test suites read that file. Both suites also check about 3,700 frequent words from the [Uzbek Language Corpus](https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus) (ODC-By), in [`tests/corpus/`](tests/corpus/).
 
 ## Özbekça
 

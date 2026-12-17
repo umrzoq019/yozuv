@@ -1,6 +1,6 @@
 {
   "name": "yozuv",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Uzbek text in Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç): conversion, search keys, sorting and checks",
   "type": "module",
   "main": "index.js",
@@ -13,6 +13,7 @@
   },
   "files": [
     "index.js",
+    "cyrillic-words.js",
     "index.d.ts",
     "README.md"
   ],
