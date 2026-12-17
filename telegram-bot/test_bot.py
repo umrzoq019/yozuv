@@ -69,7 +69,7 @@ def test_rejects_other_files():
 def test_setup_endpoint(monkeypatch):
     import importlib.util, threading, urllib.request
     from http.server import HTTPServer
-    monkeypatch.setenv("WEBHOOK_SECRET", "k1")
+    monkeypatch.setenv("WEBHOOK_SECRET", "k1"); monkeypatch.setattr("bot.TOKEN", "x", raising=False)
     spec = importlib.util.spec_from_file_location("idx", Path(__file__).parent / "api" / "index.py")
     idx = importlib.util.module_from_spec(spec); spec.loader.exec_module(idx)
     calls = []
@@ -84,3 +84,21 @@ def test_setup_endpoint(monkeypatch):
     urllib.request.urlopen(base + "?setup=k1").read()
     srv.shutdown()
     assert calls[0][0] == "setWebhook" and calls[0][1]["url"].endswith("/api") and calls[0][1]["secret_token"] == "k1"
+
+
+def test_setup_rejects_bad_secret_characters(monkeypatch):
+    import importlib.util, threading, urllib.request
+    from http.server import HTTPServer
+    monkeypatch.setenv("WEBHOOK_SECRET", "abc*def")
+    spec = importlib.util.spec_from_file_location("idx2", Path(__file__).parent / "api" / "index.py")
+    idx = importlib.util.module_from_spec(spec); spec.loader.exec_module(idx)
+    calls = []
+    monkeypatch.setattr(idx.bot, "api", lambda m, **p: calls.append(m) or {"ok": True})
+    srv = HTTPServer(("127.0.0.1", 0), idx.handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{srv.server_port}/api?setup=abc*def")
+        assert False
+    except urllib.error.HTTPError as e:
+        assert e.code == 400 and b"only letters" in e.read()
+    srv.shutdown()
+    assert calls == []

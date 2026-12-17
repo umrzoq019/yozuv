@@ -5,11 +5,39 @@
   "type": "module",
   "main": "index.js",
   "types": "index.d.ts",
-  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
-  "files": ["index.js", "index.d.ts", "README.md"],
-  "scripts": { "test": "node --test test.mjs" },
-  "keywords": ["uzbek", "alphabet", "transliteration", "cyrillic", "latin", "alifbo", "ozbek"],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "keywords": [
+    "uzbek",
+    "alphabet",
+    "transliteration",
+    "cyrillic",
+    "latin",
+    "alifbo",
+    "ozbek"
+  ],
   "author": "Umrzoq Primqulov",
   "license": "MIT",
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/umrzoq019/yozuv.git",
+    "directory": "js"
+  },
+  "homepage": "https://github.com/umrzoq019/yozuv",
+  "bugs": "https://github.com/umrzoq019/yozuv/issues"
 }

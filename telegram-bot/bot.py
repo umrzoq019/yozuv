@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
@@ -32,10 +33,17 @@ LABELS = {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирил�
 
 # --------------------------------------------------------------------------- Bot API transport
 def api(method: str, **params):
+    """Call the Bot API. Telegram's error replies (400, 401, …) are returned as dicts, not raised."""
     req = urllib.request.Request(f"{API}/{method}", data=json.dumps(params).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read())
+        except ValueError:
+            return {"ok": False, "error_code": e.code, "description": e.reason}
 
 
 def api_upload(method: str, field: str, filename: str, data: bytes, **params):

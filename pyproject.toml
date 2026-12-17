@@ -8,8 +8,13 @@ version = "0.1.0"
 description = "Uzbek text in Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç): conversion, search keys, sorting and checks"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Umrzoq Primqulov" }]
+
+[project.urls]
+Homepage = "https://github.com/umrzoq019/yozuv"
+Issues = "https://github.com/umrzoq019/yozuv/issues"
+"Telegram bot" = "https://t.me/yozuv_official_bot"
 keywords = ["uzbek", "alphabet", "transliteration", "cyrillic", "latin", "o'zbek", "alifbo"]
 classifiers = ["Natural Language :: Uzbek", "Programming Language :: Python :: 3", "Topic :: Text Processing :: Linguistic"]
 

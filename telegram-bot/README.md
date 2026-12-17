@@ -6,7 +6,7 @@ Converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin
 
 1. In Telegram, ask [@BotFather](https://t.me/BotFather) for a new bot (`/newbot`), and turn on inline mode (`/setinline`). Keep the token secret.
 2. Import this repository in Vercel and set the **Root Directory** to `telegram-bot`.
-3. Add environment variables: `BOT_TOKEN` (from BotFather), `BOT_USERNAME` (without @), `WEBHOOK_SECRET` (any long random string).
+3. Add environment variables: `BOT_TOKEN` (from BotFather), `BOT_USERNAME` (without @), `WEBHOOK_SECRET` (a long random string of letters, digits, `_` and `-` only: Telegram rejects other characters).
 4. Redeploy so the variables take effect, then open this link once in your browser:
    `https://YOUR-PROJECT.vercel.app/api?setup=YOUR_WEBHOOK_SECRET`
    It registers the webhook and the /start command, and shows Telegram's answer (`"ok": true`).

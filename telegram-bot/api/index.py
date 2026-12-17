@@ -6,6 +6,7 @@ GET  /api?setup=S   One-time setup: registers this URL as the bot's webhook when
 import hmac
 import json
 import os
+import re
 import sys
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
@@ -43,6 +44,11 @@ class handler(BaseHTTPRequestHandler):
             return self._reply(200, "yozuv bot is running")
         if not _ok(q["setup"][0]):
             return self._reply(403, "wrong setup key")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", SECRET):
+            return self._reply(400, "WEBHOOK_SECRET may contain only letters A-Z a-z, digits 0-9, _ and - "
+                                    "(Telegram's rule). Change it in Vercel, redeploy, then open this link again.")
+        if not bot.TOKEN:
+            return self._reply(400, "BOT_TOKEN is not set in Vercel. Add it, redeploy, then open this link again.")
         host = self.headers.get("x-forwarded-host") or self.headers.get("host")
         hook = bot.api("setWebhook", url=f"https://{host}/api", secret_token=SECRET,
                        allowed_updates=["message", "callback_query", "inline_query"])
