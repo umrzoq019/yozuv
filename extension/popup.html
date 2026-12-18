@@ -3,19 +3,26 @@
 <head>
 <meta charset="utf-8">
 <style>
-  body { width: 340px; margin: 0; padding: 14px; font: 14px/1.4 system-ui, sans-serif; color: #10212b; }
-  h1 { font-size: 15px; margin: 0 0 10px; }
+  :root { color-scheme: light dark; --ink: #10233f; --muted: #586478; --line: #d9dfe8; --bg: #fff; --wash: #f3f6fb; --gold: #a36a00; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8eef7; --muted: #9aa8bd; --line: #2a3a55; --bg: #0e1626; --wash: #142038; --gold: #f7c55c; } }
+  body { width: 340px; margin: 0; padding: 14px; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  h1 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h1 img { width: 24px; height: 24px; }
   label.t { display: block; font-weight: 600; margin: 8px 0 4px; }
-  textarea { width: 100%; box-sizing: border-box; height: 96px; padding: 8px; border: 1px solid #b9c7cf;
-             border-radius: 8px; font: inherit; resize: vertical; }
-  .opts { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
-  .out { background: #eef5f8; border-radius: 8px; padding: 8px; min-height: 40px; white-space: pre-wrap; word-break: break-word; }
-  button { margin-top: 8px; background: #0b6e86; color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
-  p.hint { color: #52646e; font-size: 12px; margin: 10px 0 0; }
+  textarea { width: 100%; box-sizing: border-box; height: 96px; padding: 9px; border: 1.5px solid var(--line); border-radius: 12px;
+             font: inherit; font-size: 15px; resize: vertical; background: var(--bg); color: var(--ink); }
+  textarea:focus { outline: none; border-color: #12a0b0; }
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .opts label { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
+  .opts label:has(input:checked) { background: linear-gradient(135deg, #0d2a6e, #12a0b0); color: #fff; border-color: transparent; }
+  .opts input { position: absolute; opacity: 0; }
+  .out { background: var(--wash); border: 1px solid var(--line); border-radius: 12px; padding: 9px; min-height: 42px; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+  button { margin-top: 8px; background: #1a4fb4; color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  p.hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
 </style>
 </head>
 <body>
-  <h1 data-i18n="extName"></h1>
+  <h1><img src="icons/icon-48.png" alt=""><span data-i18n="extName"></span></h1>
   <div class="opts">
     <label><input type="radio" name="to" value="new" checked> <span data-i18n="optNew"></span></label>
     <label><input type="radio" name="to" value="latin"> <span data-i18n="optLatin"></span></label>
