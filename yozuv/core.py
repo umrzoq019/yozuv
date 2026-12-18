@@ -221,8 +221,8 @@ def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
         # any apostrophe after o or g means oʻ/gʻ, except the tutuq sign itself (Moʼiz, from Моъиз)
         if lo in "og" and nxt and nxt in APOSTROPHES and nxt != TUTUQ:
             at_end = i + 2 >= n
-            if lo == "o" and at_end:
-                # "radio'" is far more often a closing quote than a word ending in oʻ
+            if lo == "o" and at_end and nxt != TURNED_COMMA:
+                # "radio'" is far more often a closing quote than a word ending in oʻ; the proper ʻ is never a quote
                 issues.append(Issue(offset + i, offset + i + 2, "ambiguous", "o followed by an apostrophe at the end of a word: kept as written", "ö"))
                 out.append(ch + nxt)
             else:

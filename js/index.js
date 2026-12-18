@@ -147,7 +147,7 @@ function latWordToNew(word, issues, offset) {
     const ch = chars[i], lo = ch.toLowerCase(), nxt = chars[i + 1] ?? "";
     // any apostrophe after o or g means oʻ/gʻ, except the tutuq sign itself (Moʼiz, from Моъиз)
     if ((lo === "o" || lo === "g") && isAp(nxt) && nxt !== TUTUQ) {
-      if (lo === "o" && i + 2 >= chars.length) {
+      if (lo === "o" && i + 2 >= chars.length && nxt !== TURNED_COMMA) { // the proper ʻ is never a closing quote
         issues.push({ start: offset + i, end: offset + i + 2, kind: "ambiguous", message: "o followed by an apostrophe at the end of a word: kept as written", suggestion: "ö" });
         out.push(ch + nxt);
       } else out.push(applyCase(ch, lo === "o" ? "ö" : "ğ", caps));

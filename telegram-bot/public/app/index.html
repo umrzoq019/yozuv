@@ -30,8 +30,8 @@
   .brand img { width: 30px; height: 30px; }
   .tg .brand, .desktop .brand { visibility: hidden; }
   main { padding: 6px 16px 18px; max-width: 1200px; margin: 0 auto; }
-  .tg .yz-split { display: none; }
-  .desktop .yz-split { display: none; }
+  /* Telegram's in-app browser and the desktop app's web view do not save downloads */
+  .tg .yz-card .yz-menu, .desktop .yz-card .yz-menu { display: none; }
 </style>
 </head>
 <body>
