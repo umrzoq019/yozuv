@@ -3,6 +3,8 @@
 Tested against 8,000 documents (6.6 million words) from the open Uzbek Language Corpus.
 
 - **Use it anywhere:** an online MCP server at `https://yozuv-bot.vercel.app/mcp` that you add to Claude (web, desktop, phone), ChatGPT, Cursor, VS Code or Claude Code by URL, with nothing to install, and a website at [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app) with setup steps and a converter that runs in the browser. The README starts with setup for every app.
+- **Apps:** the converter as an app for phones and computers, installable from the website (Android, iPhone, Windows, macOS, Linux; works offline, receives text shared from other apps), as desktop installers attached to each GitHub release, and inside Telegram (Mini App).
+- **Telegram bot:** replies in Uzbek, Russian or English; `/yangi`, `/lotin`, `/kirill` with text or as a reply (also in groups, where only commands are answered); converted files come with buttons for the other scripts; .srt, .md and .csv files; text already in the new alphabet gets buttons instead of an echo; the words worth checking are named.
 - MCP tools are marked read-only (apps can skip the permission prompt), `to` lists its three allowed values, and the server tells assistants when to use it.
 
 - Brand names and foreign words stay as written: iPhone, iOS, eBay, Shanghai, Photoshop, PhD, and words with letters outside the Uzbek alphabet (Açaí). Units still convert (kVt = кВт).

@@ -13,12 +13,14 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 | Where | How |
 |---|---|
 | **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text and convert; the text stays in your browser |
+| **Phone app** (Android, iPhone) | Open [yozuv-bot.vercel.app/app](https://yozuv-bot.vercel.app/app/), then **Install app** (Android, Chrome) or Share → **Add to Home Screen** (iPhone, Safari). Works offline |
+| **Desktop app** (Windows, macOS, Linux) | Installers (.exe, .msi, .dmg, .deb, .AppImage) on the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), or install the web app from Chrome or Edge |
 | **Claude** (web, desktop, phone) | Settings → Connectors → Add custom connector, URL `https://yozuv-bot.vercel.app/mcp` |
 | **ChatGPT** | Settings → Apps → turn on developer mode, create an app with the same URL, no authentication |
 | **Claude Code** | `claude mcp add --transport http yozuv https://yozuv-bot.vercel.app/mcp` |
 | **Cursor** | `~/.cursor/mcp.json`: `{ "mcpServers": { "yozuv": { "url": "https://yozuv-bot.vercel.app/mcp" } } }` |
 | **VS Code** | `code --add-mcp '{"name":"yozuv","type":"http","url":"https://yozuv-bot.vercel.app/mcp"}'` |
-| **Telegram** | [@yozuv_official_bot](https://t.me/yozuv_official_bot): messages, Word and .txt files, inline in any chat |
+| **Telegram** | [@yozuv_official_bot](https://t.me/yozuv_official_bot): messages, Word and text files, `/kirill` and `/lotin` in groups, inline in any chat; the app opens inside Telegram |
 | **Python / JavaScript** | `pip install yozuv` / `npm install yozuv` (examples below) |
 
 `https://yozuv-bot.vercel.app/mcp` is an MCP server: AI assistants get three tools, `convert_uzbek`, `check_uzbek` and `uzbek_alphabet`. Nothing to install, no account, and text is never stored. To run it on your own computer instead (works offline), use `yozuv-mcp` (`pip install "yozuv[mcp]"`), for example in Claude Desktop:
