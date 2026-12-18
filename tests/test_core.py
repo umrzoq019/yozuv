@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -72,3 +73,10 @@ def test_check_reports_old_letters():
 def test_long_cyrillic_paragraph():
     cyr = "Ўзбекистон Республикаси Президенти фармон имзолади. Янги алифбо 2027 йил 22 апрелдан кучга киради."
     assert yozuv.to_new(cyr) == "Özbekiston Respublikasi Prezidenti farmon imzoladi. Yangi alifbo 2027 yil 22 apreldan kuçga kiradi."
+
+
+def test_versions_match():
+    root = Path(__file__).resolve().parents[1]
+    py = re.search(r'^version = "(.+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
+    js = json.loads((root / "js" / "package.json").read_text())["version"]
+    assert py == js == yozuv.__version__

@@ -18,19 +18,22 @@
     ["@shahzod", "@shahzod"], ["salom@mail.uz", "salom@mail.uz"], ["`shell`", "`shell`"],
     ["Toshkent, 2027-yil 22-aprel.", "Toşkent, 2027-yil 22-aprel."],
     ["Oʻzbekiston Respublikasi Prezidenti", "Özbekiston Respublikasi Prezidenti"],
-    ["iPhone 15 Pro", "iPhone 15 Pro"], ["eBay va iOS", "eBay va iOS"], ["Shanghai", "Shanghai"], ["Photoshop", "Photoshop"], ["Исҳоқ", "Isʼhoq"], ["ИСҲОҚ", "ISʼHOQ"], ["Is'hoq", "Isʼhoq"], ["ToshDU", "ToşDU"], ["OʻzMU", "ÖzMU"], ["AQShda", "AQŞda"]
+    ["iPhone 15 Pro", "iPhone 15 Pro"], ["eBay va iOS", "eBay va iOS"], ["Shanghai", "Shanghai"], ["Photoshop", "Photoshop"], ["Исҳоқ", "Isʼhoq"], ["ИСҲОҚ", "ISʼHOQ"], ["Is'hoq", "Isʼhoq"], ["ToshDU", "ToşDU"], ["OʻzMU", "ÖzMU"], ["AQShda", "AQŞda"],
+    ["koʻphad", "köphad"], ["kVt", "kVt"], ["PhD", "PhD"], ["Açaí", "Açaí"], ["Moʼiz", "Moʼiz"], ["жоъме", "joʼme"], ["қатъ", "qatʼ"], ["МАШЪАЛ", "MAŞʼAL"]
   ],
   "to_latin": [
     ["özbek", "oʻzbek"], ["Özbekiston", "Oʻzbekiston"], ["şahar", "shahar"], ["Şahar", "Shahar"], ["ŞAHAR", "SHAHAR"],
     ["çoy", "choy"], ["boğ", "bogʻ"], ["ÖZBEKISTON", "OʻZBEKISTON"], ["шаҳар", "shahar"], ["o'zbek", "oʻzbek"],
     ["şeʼr", "sheʼr"],
-    ["Исҳоқ", "Isʼhoq"], ["ToşDU", "ToshDU"], ["ÖzMU", "OʻzMU"], ["iPhone", "iPhone"]
+    ["Исҳоқ", "Isʼhoq"], ["ToşDU", "ToshDU"], ["ÖzMU", "OʻzMU"], ["iPhone", "iPhone"],
+    ["köphad", "koʻphad"], ["MAŞʼAL", "MASHʼAL"], ["MASHʼAL", "MASHʼAL"]
   ],
   "to_cyrillic": [
     ["özbek", "ўзбек"], ["şahar", "шаҳар"], ["yer", "ер"], ["eʼlon", "эълон"], ["poeziya", "поэзия"], ["taʼlim", "таълим"],
     ["yoz", "ёз"], ["yöl", "йўл"], ["Toşkent", "Тошкент"], ["militsiya", "милиция"], ["ekran", "экран"],
     ["oʻzbek", "ўзбек"], ["shahar", "шаҳар"], ["ŞAHAR", "ШАҲАР"], ["YOZ", "ЁЗ"], ["Özbekiston", "Ўзбекистон"], ["şeʼr", "шеър"],
-    ["Isʼhoq", "Исҳоқ"], ["Is'hoq", "Исҳоқ"], ["ISʼHOQ", "ИСҲОҚ"], ["iPhone 15 Pro", "iPhone 15 Про"], ["Shanghai", "Shanghai"], ["ToshDU", "ТошДУ"], ["OʻzMU", "ЎзМУ"], ["AQShda", "АҚШда"]
+    ["Isʼhoq", "Исҳоқ"], ["Is'hoq", "Исҳоқ"], ["ISʼHOQ", "ИСҲОҚ"], ["iPhone 15 Pro", "iPhone 15 Про"], ["Shanghai", "Shanghai"], ["ToshDU", "ТошДУ"], ["OʻzMU", "ЎзМУ"], ["AQShda", "АҚШда"],
+    ["koʻphad", "кўпҳад"], ["kVt", "кВт"], ["kPa", "кПа"], ["pH", "pH"], ["MAʼLUMOTNOMA", "МАЪЛУМОТНОМА"], ["sathi", "сатҳи"], ["rayonda", "районда"], ["sement", "цемент"], ["obyekt", "объект"], ["OBYEKT", "ОБЪЕКТ"], ["premyer", "премьер"], ["felyeton", "фельетон"], ["syezd", "съезд"], ["poyezd", "поезд"]
   ],
   "search_key_equal": [
     ["Shahar", "şahar", "SHAHAR", "шаҳар"], ["Ta'lim", "taʼlim", "talim", "таълим"], ["Oʻzbekiston", "Özbekiston", "o'zbekiston", "Ўзбекистон"]

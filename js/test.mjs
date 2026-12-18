@@ -22,3 +22,18 @@ test("cyrillic paragraph", () => {
   assert.equal(y.toNew("Ўзбекистон Республикаси Президенти фармон имзолади. Янги алифбо 2027 йил 22 апрелдан кучга киради."),
     "Özbekiston Respublikasi Prezidenti farmon imzoladi. Yangi alifbo 2027 yil 22 apreldan kuçga kiradi.");
 });
+
+// Real-world words from the Uzbek Language Corpus (tests/corpus/build.py); Python checks the same file.
+const C = JSON.parse(readFileSync(new URL("../tests/corpus/words.json", import.meta.url), "utf8"));
+test("corpus words match the shared snapshot", () => {
+  const rows = [...C.latin, ...C.cyrillic];
+  assert.ok(C.latin.length > 1000 && C.cyrillic.length > 1000);
+  for (const [fn, col] of [[y.toNew, 1], [y.toLatin, 2], [y.toCyrillic, 3]]) {
+    const wrong = rows.filter((r) => fn(r[0]) !== r[col]).map((r) => [r[0], fn(r[0]), r[col]]);
+    assert.deepEqual(wrong.slice(0, 5), [], `${fn.name}: ${wrong.length} words differ from Python`);
+  }
+});
+test("corpus words: toNew is idempotent", () => {
+  const wrong = [...C.latin, ...C.cyrillic].filter((r) => y.toNew(r[1]) !== r[1]).map((r) => r[0]);
+  assert.deepEqual(wrong.slice(0, 10), []);
+});

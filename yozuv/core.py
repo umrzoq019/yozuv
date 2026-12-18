@@ -9,6 +9,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from ._cyrillic_words import WORDS as CYRILLIC_WORDS
+
 # --------------------------------------------------------------------------- characters
 TUTUQ = "\u02bc"          # ʼ  MODIFIER LETTER APOSTROPHE: the official tutuq sign
 TURNED_COMMA = "\u02bb"   # ʻ  MODIFIER LETTER TURNED COMMA: the mark in oʻ and gʻ (1995 alphabet)
@@ -47,8 +49,22 @@ _PROTECT = re.compile(
     r"|(?<!\w)@\w+"
     r"|`[^`]*`"
 )
+
+
+def _numeric_ranges() -> str:
+    """Characters Python's \\w counts but that are not letters: ² ₆ ½ Ⅻ (as JavaScript's \\p{L} sees it)."""
+    cps = [c for c in range(0x30000) if chr(c).isnumeric() and not chr(c).isdecimal()]
+    out, start = [], cps[0]
+    for prev, cur in zip(cps, cps[1:] + [None]):
+        if cur != prev + 1 if cur is not None else True:
+            out.append(re.escape(chr(start)) + ("-" + re.escape(chr(prev)) if prev != start else ""))
+            start = cur
+    return "".join(out)
+
+
+_L = rf"[^\W\d_{_numeric_ranges()}]"   # a letter, as \p{L}
 # A word: letters (any script), optionally joined by apostrophes, with an optional trailing apostrophe.
-_WORD = re.compile(rf"[^\W\d_](?:[^\W\d_]|[{_AP}](?=[^\W\d_]))*[{_AP}]?")
+_WORD = re.compile(rf"{_L}(?:{_L}|[{_AP}](?={_L}))*[{_AP}]?")
 
 
 @dataclass
@@ -82,12 +98,23 @@ def _word_script(word: str) -> str:
     return "cyrillic" if cyr else "latin"
 
 
+_UZ_LATIN = set("abcdefghijklmnopqrstuvwxyzöğşç")
+_UZBEK_MARK = re.compile(rf"[og][{_AP.replace(TUTUQ, '')}].|[öğ]")
+
+
 def _looks_foreign(word: str) -> bool:
     """Latin words Uzbek spelling never produces are left alone: ones with w, th, ph, gh,
-    or c outside ch (WhatsApp, Shanghai, Photoshop), and brand names that start with a
-    small letter followed by a capital (iPhone, eBay, iOS)."""
+    c outside ch, or letters outside the Uzbek alphabet (WhatsApp, Shanghai, Photoshop, Açaí),
+    and brand names that start with a small i or e followed by a capital, or with any small
+    letter followed by a capital in words of 4+ letters (iPhone, iOS, eBay, xBet; not kVt).
+    A word with oʻ, gʻ, ö or ğ is always Uzbek (koʻphad)."""
     lw = word.lower()
-    if word[:1].islower() and any(c.isupper() for c in word[1:]):
+    if _UZBEK_MARK.search(lw):
+        return False
+    letters = [c for c in lw if c.isalpha() and c not in APOSTROPHES]
+    if word[:1].islower() and any(c.isupper() for c in word[1:]) and (len(letters) >= 4 or lw[0] in "ie"):
+        return True
+    if any(c not in _UZ_LATIN for c in letters):
         return True
     return re.search(r"w|th|ph|gh|c(?!h)", lw) is not None
 
@@ -99,8 +126,15 @@ def _apply_case(src: str, out: str, all_caps: bool) -> str:
     return out.upper() if all_caps else out[:1].upper() + out[1:]
 
 
+def _same_case(src: str, out: str) -> str:
+    """Give a lowercase word the case pattern of `src`: ALL CAPS, Capitalised or lowercase."""
+    if _caps_word(src):
+        return out.upper()
+    return out[:1].upper() + out[1:] if src[:1].isupper() else out
+
+
 def _caps_word(word: str) -> bool:
-    letters = [c for c in word if c.isalpha()]
+    letters = [c for c in word if c.isalpha() and c not in APOSTROPHES]   # ʻ ʼ count as letters in Unicode
     return len(letters) > 1 and all(c.isupper() for c in letters)
 
 
@@ -118,7 +152,7 @@ def _cyr_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
         elif lo == "ц":
             r = "ts" if prev and prev in "аеёиоуэюяў" else "s"
         elif lo == "ъ":
-            r = "" if (nxt in "еёюя" or prev == "ў") else TUTUQ
+            r = "" if ((nxt and nxt in "еёюя") or prev == "ў") else TUTUQ  # kept at the end: жомеъ -> jomeʼ
         elif lo == "ь":
             r = ""
         elif lo == "с" and nxt == "ҳ":
@@ -145,7 +179,8 @@ def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
         ch = word[i]
         lo = ch.lower()
         nxt = word[i + 1] if i + 1 < n else ""
-        if lo in "og" and nxt and nxt in APOSTROPHES:
+        # any apostrophe after o or g means oʻ/gʻ, except the tutuq sign itself (Moʼiz, from Моъиз)
+        if lo in "og" and nxt and nxt in APOSTROPHES and nxt != TUTUQ:
             at_end = i + 2 >= n
             if lo == "o" and at_end:
                 # "radio'" is far more often a closing quote than a word ending in oʻ
@@ -183,21 +218,30 @@ def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
         if in_protected(s, e) or word.lower().strip(APOSTROPHES) in keep_l:
             pieces.append(word)
             continue
-        script = _word_script(word)
-        if script == "mixed":
-            issues.append(Issue(s, e, "mixed_script", "Word mixes Cyrillic and Latin letters (often a look-alike letter typed by mistake)", None))
-            pieces.append(word)
-        elif script == "cyrillic":
-            pieces.append(_cyr_word_to_new(word, issues, s))
-        elif _looks_foreign(word):
-            pieces.append(word)
-        else:
-            pieces.append(_lat_word_to_new(word, issues, s))
+        tail = ""
+        nxt = text[e:e + 1]
+        if word[-1] in APOSTROPHES and nxt and nxt in APOSTROPHES:   # x'' (double prime): keep as written
+            word, tail = word[:-1], word[-1]
+        pieces.append(_word_to_new(word, issues, s))
+        pieces.append(tail)
     pieces.append(text[pos:])
     return "".join(pieces)
 
 
+def _word_to_new(word: str, issues: list[Issue], s: int) -> str:
+    script = _word_script(word)
+    if script == "mixed":
+        issues.append(Issue(s, s + len(word), "mixed_script", "Word mixes Cyrillic and Latin letters (often a look-alike letter typed by mistake)", None))
+        return word
+    if script == "cyrillic":
+        return _cyr_word_to_new(word, issues, s)
+    if _looks_foreign(word):
+        return word
+    return _lat_word_to_new(word, issues, s)
+
+
 # --------------------------------------------------------------------------- from the 2027 alphabet
+_LAT_CONSONANTS = set("bdfghjklmnpqrstvxzşçğ")
 _NEW_TO_OLD = {"ö": "o" + TURNED_COMMA, "ğ": "g" + TURNED_COMMA, "ş": "sh", "ç": "ch"}
 
 
@@ -224,7 +268,10 @@ def _new_word_to_cyr(word: str, issues: list[Issue], offset: int) -> str:
         prev = lw[i - 1] if i > 0 else ""
         if two in ("yo", "yu", "ya", "ye"):
             r = {"yo": "ё", "yu": "ю", "ya": "я", "ye": "е"}[two]
-            out.append(r.upper() if ch.isupper() else r)
+            if two == "ye" and prev in _LAT_CONSONANTS:
+                # е after a consonant reads "e", so "ye" there was ъе or ье (объект, съезд, премьер)
+                r = ("ъ" if prev in "bsd" else "ь") + r
+            out.append(r.upper() if (ch.isupper() and (caps or len(r) == 1)) else (r[0].upper() + r[1:] if ch.isupper() else r))
             i += 2
             continue
         if two == "ts" and re.match(r"ts(iya|ion|ent)", lw[i:]):
@@ -242,7 +289,7 @@ def _new_word_to_cyr(word: str, issues: list[Issue], offset: int) -> str:
             out.append(ch)
             i += 1
             continue
-        out.append(r.upper() if ch.isupper() else r)
+        out.append(r.upper() if (ch.isupper() or (caps and ch == TUTUQ)) else r)
         i += 1
     return "".join(out)
 
@@ -259,7 +306,7 @@ def detect_script(text: str) -> str:
     if cyr > lat:
         return "cyrillic"
     has_new = re.search(r"[öğşçÖĞŞÇ]", text) is not None
-    has_old = re.search(rf"[oOgG][{_AP}]|sh|ch|Sh|Ch|SH|CH", text) is not None
+    has_old = re.search(rf"[oOgG][{_AP.replace(TUTUQ, '')}]|sh|ch|Sh|Ch|SH|CH", text) is not None
     if has_new and has_old:
         return "mixed"
     return "new" if has_new else "latin"
@@ -287,14 +334,16 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         word = m.group()
         pieces.append(new[pos:s])
         pos = e
+        known_uzbek = to == "cyrillic" and word.lower() in CYRILLIC_WORDS   # sath, fath: Uzbek despite "th"
         skip = (any(ps <= s < pe for ps, pe in protected) or word.lower() in keep_l
-                or _word_script(word) != "latin" or _looks_foreign(word))
+                or _word_script(word) != "latin" or (_looks_foreign(word) and not known_uzbek))
         if skip:
             pieces.append(word)
         elif to == "latin":
             pieces.append(_new_word_to_old(word))
         else:
-            pieces.append(_new_word_to_cyr(word, issues, s))
+            known = CYRILLIC_WORDS.get(word.lower())   # апрель, цемент, объект: spellings Latin cannot show
+            pieces.append(_same_case(word, known) if known else _new_word_to_cyr(word, issues, s))
     pieces.append(new[pos:])
     return Result("".join(pieces), issues)
 

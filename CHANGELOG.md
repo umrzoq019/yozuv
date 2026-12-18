@@ -1,3 +1,12 @@
+## yozuv 0.1.1 (unreleased)
+
+Tested against 8,000 documents (6.6 million words) from the open Uzbek Language Corpus.
+
+- Brand names and foreign words stay as written: iPhone, iOS, eBay, Shanghai, Photoshop, PhD, and words with letters outside the Uzbek alphabet (Açaí). Units still convert (kVt = кВт).
+- Cyrillic output: about 660 corpus words whose spelling Latin cannot show (цемент, компьютер, район, лицей); "ye" after a consonant becomes ъе or ье (объект, премьер); Isʼhoq = Исҳоқ; hard sign in capitals (МАЪЛУМОТНОМА); Uzbek words with "th" such as sath and fath now convert.
+- Fixes: ъ at the end of a word is kept (жомеъ = jomeʼ); text with оъ or гъ (жоъме, Моъиз) no longer changes when converted twice; capitals in words with ʼ (MASHʼAL); Uzbek words like koʻphad are no longer mistaken for foreign.
+- Python and JavaScript give identical results on the whole sample; both test suites check about 3,700 real words.
+
 ## yozuv 0.1.0 (17 December 2026)
 
 First release, for Uzbekistan's revised Latin alphabet (Law ÖRQ-1184, in force 22 April 2027: Oʻ Gʻ Sh Ch → Ö Ğ Ş Ç).

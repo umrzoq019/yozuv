@@ -14,7 +14,7 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 
 ## Each release
 
-1. Raise the version in both `pyproject.toml` and `js/package.json` (they must match).
+1. Raise the version in `pyproject.toml`, `js/package.json` and `yozuv/__init__.py` (the tests check they match).
 2. Add a section at the top of `CHANGELOG.md`.
 3. Commit and push to `main`, and wait for the tests to pass.
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
