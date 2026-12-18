@@ -6,8 +6,8 @@ jobs:
     strategy:
       matrix: { python: ["3.10", "3.12", "3.13"] }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with: { python-version: "${{ matrix.python }}" }
       - run: pip install -e ".[docx,mcp,test]"
       - run: pytest -q tests telegram-bot
@@ -16,13 +16,13 @@ jobs:
     strategy:
       matrix: { node: ["18", "22", "24"] }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
         with: { node-version: "${{ matrix.node }}" }
       - run: cd js && npm test
   readme:
     # npm shows js/README.md and PyPI shows README.md: keep them identical.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cmp README.md js/README.md || { echo "Copy README.md to js/README.md"; exit 1; }
