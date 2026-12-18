@@ -76,7 +76,35 @@ function protectedSpans(text) {
 }
 const inSpans = (spans, s, e) => spans.some(([ps, pe]) => (ps <= s && s < pe) || (ps < e && e <= pe));
 
+// Official Latin spellings that drop the y of я: сентябрь = sentabr, октябрь = oktabr (also with suffixes)
+const MONTH_STEMS = [["сентябр", "sentabr", "сентабр"], ["октябр", "oktabr", "октабр"]];
+// Bare month names keep ь in Cyrillic; with a suffix it is dropped (сентябрда), as the rules already do
+const MONTHS_CYR = { sentabr: "сентябрь", oktabr: "октябрь", noyabr: "ноябрь", yanvar: "январь" };
+
 function cyrWordToNew(word, issues, offset) {
+  let out = cyrLettersToNew(word, issues, offset);
+  const lw = word.toLowerCase();
+  for (const [cyr, lat] of MONTH_STEMS) {
+    if (lw.startsWith(cyr)) {
+      const k = lat.indexOf("a"); // sentyabr -> sentabr: drop the y before that a
+      if (out.slice(k, k + 1).toLowerCase() === "y") out = out.slice(0, k) + out.slice(k + 1);
+      break;
+    }
+  }
+  return out;
+}
+
+function monthStemToCyr(lw, out) {
+  for (const [, lat, plain] of MONTH_STEMS) {
+    if (lw.startsWith(lat) && out.toLowerCase().startsWith(plain)) {
+      const k = plain.indexOf("а", 3); // sentabrda -> сентябрда, not сентабрда
+      return out.slice(0, k) + (out[k] === out[k].toUpperCase() ? "Я" : "я") + out.slice(k + 1);
+    }
+  }
+  return out;
+}
+
+function cyrLettersToNew(word, issues, offset) {
   const caps = capsWord(word);
   const chars = [...word];
   const out = [];
@@ -100,10 +128,20 @@ function cyrWordToNew(word, issues, offset) {
   return out.join("");
 }
 
+// Arabic loanwords where s and h are two sounds (Исҳоқ, асҳоб, исҳол, мусҳаф, тасҳиҳ). The 1995 spelling
+// separates them (Isʼhoq), but the tutuq is often dropped, and in the 2027 alphabet sh is never ş.
+const S_H_STEMS = ["ishoq", "ashob", "ishol", "mushaf", "tashih"];
+function sHSplit(word) {
+  const lw = word.toLowerCase();
+  for (const stem of S_H_STEMS) if (lw.startsWith(stem)) return stem.indexOf("sh");
+  return -1;
+}
+
 function latWordToNew(word, issues, offset) {
   const caps = capsWord(word);
   const chars = [...word];
   const out = [];
+  const split = sHSplit(word);
   let i = 0;
   while (i < chars.length) {
     const ch = chars[i], lo = ch.toLowerCase(), nxt = chars[i + 1] ?? "";
@@ -115,6 +153,7 @@ function latWordToNew(word, issues, offset) {
       } else out.push(applyCase(ch, lo === "o" ? "ö" : "ğ", caps));
       i += 2; continue;
     }
+    if (i === split) { out.push(ch + TUTUQ); i++; continue; } // Ishoq -> Isʼhoq, so it comes back as Исҳоқ
     if ((lo === "s" || lo === "c") && nxt.toLowerCase() === "h") {
       out.push(applyCase(ch, lo === "s" ? "ş" : "ç", caps));
       i += 2; continue;
@@ -200,10 +239,11 @@ export function convert(text, to = "new", keep = null) {
   if (to === "new") return { text: nw, issues };
   const out = mapWords(nw, (w, s, e, prot) => {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
-    const known = to === "cyrillic" && Object.hasOwn(CYRILLIC_WORDS, w.toLowerCase()) ? CYRILLIC_WORDS[w.toLowerCase()] : null;
+    const lw = w.toLowerCase();
+    const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(CYRILLIC_WORDS, lw) ? CYRILLIC_WORDS[lw] : null;
     if (prot || keepL.has(w.toLowerCase()) || isBrand(w) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
-    return known ? sameCase(w, known) : newWordToCyr(w);
+    return known ? sameCase(w, known) : monthStemToCyr(lw, newWordToCyr(w));
   });
   return { text: out, issues };
 }

@@ -9,6 +9,8 @@ Tested against 8,000 documents (6.6 million words) from the open Uzbek Language 
 - The online MCP server is listed in the official MCP Registry with each release (`server.json`).
 - MCP tools are marked read-only (apps can skip the permission prompt), `to` lists its three allowed values, and the server tells assistants when to use it.
 
+- Months: сентябрь = sentabr and октябрь = oktabr, the official Latin spellings (sentabrda, 21-oktabrda), and back (сентябрь, октябрда); noyabr and yanvar come back as ноябрь and январь.
+- Isʼhoq written without the tutuq (Ishoq, Ashob, mushaf, as in the 2027 alphabet or careless 1995 text) comes back as Исҳоқ, Асҳоб, мусҳаф and Isʼhoq instead of Ишоқ.
 - **Browser extension** for Chrome, Edge, Yandex, Opera and Brave: right-click selected text or press Alt+Shift+Y to convert it in place (text fields and rich-text editors) or copy it converted from any page; a popup converter; in Uzbek, Russian and English; asks only for access to the tab you use it on. Attached to each release as a zip.
 - Brand names written with sh or ch keep their spelling, also with a suffix: ChatGPT, Chrome’da, Chevrolet, Shopify, Shell (list in `yozuv/_brands.py` and `js/brands.js`).
 - Website: text that was still in the old alphabet (uchun, ochiq, nusxalash…) is now in the new alphabet; the offline app caches every library file.

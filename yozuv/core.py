@@ -145,7 +145,25 @@ def _caps_word(word: str) -> bool:
 
 
 # --------------------------------------------------------------------------- to the 2027 alphabet
+# Official Latin spellings that drop the y of я: сентябрь = sentabr, октябрь = oktabr (also with suffixes)
+_MONTH_STEMS = (("сентябр", "sentabr", "сентабр"), ("октябр", "oktabr", "октабр"))
+# Bare month names keep ь in Cyrillic; with a suffix it is dropped (сентябрда), as the rules already do
+_MONTHS_CYR = {"sentabr": "сентябрь", "oktabr": "октябрь", "noyabr": "ноябрь", "yanvar": "январь"}
+
+
 def _cyr_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
+    out = _cyr_letters_to_new(word, issues, offset)
+    lw = word.lower()
+    for cyr, lat, _ in _MONTH_STEMS:
+        if lw.startswith(cyr):
+            k = lat.index("a")          # sentyabr -> sentabr: drop the y before that a
+            if out[k:k + 1].lower() == "y":
+                out = out[:k] + out[k + 1:]
+            break
+    return out
+
+
+def _cyr_letters_to_new(word: str, issues: list[Issue], offset: int) -> str:
     caps = _caps_word(word)
     out = []
     n = len(word)
@@ -176,11 +194,26 @@ def _cyr_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
     return "".join(out)
 
 
+# Arabic loanwords where s and h are two sounds (Исҳоқ, асҳоб, исҳол, мусҳаф, тасҳиҳ). The 1995 spelling
+# separates them (Isʼhoq), but the tutuq is often dropped, and in the 2027 alphabet sh is never ş.
+_S_H_STEMS = ("ishoq", "ashob", "ishol", "mushaf", "tashih")
+
+
+def _s_h_split(word: str) -> int:
+    """Index of the s in a known s+h word written without the tutuq (Ishoq, ashoblar), or -1."""
+    lw = word.lower()
+    for stem in _S_H_STEMS:
+        if lw.startswith(stem):
+            return stem.index("sh")
+    return -1
+
+
 def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
     """Normalise a Latin word written in the 1995 alphabet, the 2027 alphabet or a mix of both."""
     caps = _caps_word(word)
     out = []
     i, n = 0, len(word)
+    split = _s_h_split(word)
     while i < n:
         ch = word[i]
         lo = ch.lower()
@@ -195,6 +228,10 @@ def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
             else:
                 out.append(_apply_case(ch, "ö" if lo == "o" else "ğ", caps))
             i += 2
+            continue
+        if i == split:
+            out.append(ch + TUTUQ)      # Ishoq -> Isʼhoq, so it comes back as Исҳоқ
+            i += 1
             continue
         if lo in "sc" and nxt.lower() == "h":
             out.append(_apply_case(ch, "ş" if lo == "s" else "ç", caps))
@@ -261,6 +298,15 @@ def _new_word_to_old(word: str) -> str:
         else:
             out.append(ch)
     return "".join(out)
+
+
+def _month_stem_to_cyr(lw: str, out: str) -> str:
+    """sentabrda -> сентябрда, not сентабрда."""
+    for _, lat, plain in _MONTH_STEMS:
+        if lw.startswith(lat) and out.lower().startswith(plain):
+            k = plain.index("а", 3)
+            return out[:k] + ("Я" if out[k].isupper() else "я") + out[k + 1:]
+    return out
 
 
 def _new_word_to_cyr(word: str, issues: list[Issue], offset: int) -> str:
@@ -348,8 +394,9 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         elif to == "latin":
             pieces.append(_new_word_to_old(word))
         else:
-            known = CYRILLIC_WORDS.get(word.lower())   # апрель, цемент, объект: spellings Latin cannot show
-            pieces.append(_same_case(word, known) if known else _new_word_to_cyr(word, issues, s))
+            lw = word.lower()
+            known = _MONTHS_CYR.get(lw) or CYRILLIC_WORDS.get(lw)   # апрель, цемент, объект: spellings Latin cannot show
+            pieces.append(_same_case(word, known) if known else _month_stem_to_cyr(lw, _new_word_to_cyr(word, issues, s)))
     pieces.append(new[pos:])
     return Result("".join(pieces), issues)
 
