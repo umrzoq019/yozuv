@@ -12,9 +12,15 @@
   header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
   header b { font-size: 18px; letter-spacing: -0.02em; margin-right: auto; }
   header img { width: 26px; height: 26px; }
-  .yz-targets { grid-template-columns: 1fr; }
-  .yz-targets label { flex-direction: row; align-items: baseline; gap: 8px; }
+  .yz-targets { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; }
+  .yz-targets label { display: flex; align-items: baseline; gap: 8px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--yz-line); cursor: pointer; }
+  .yz-targets input { position: absolute; opacity: 0; }
   .yz-targets b { font-size: 17px; }
+  .yz-targets small { color: var(--yz-muted); }
+  .yz-targets label:has(input:checked) { background: var(--yz-c-new); color: #fff; border-color: transparent; }
+  .yz-targets label:has(input:checked) small { color: #d6e6ff; }
+  .yz-targets label:has(input:focus-visible) { outline: 3px solid var(--yz-gold); outline-offset: 2px; }
+  .yz-primary { background: var(--yz-accent); border-color: var(--yz-accent); color: var(--yz-accent-ink); }
   .actions { display: grid; gap: 8px; margin: 14px 0; }
   .actions .yz-btn { width: 100%; padding: 11px; }
   #msg { min-height: 1.5em; font-size: 14px; color: var(--yz-muted); }

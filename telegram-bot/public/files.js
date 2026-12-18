@@ -119,15 +119,14 @@ const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : 
 
 /**
  * Wire a button (opens the file picker) and a drop area to file conversion.
- * One PDF goes into the text box (onText); one other file downloads converted; several files
- * download as one .zip.
+ * One PDF goes into the text box (onText); other files are converted to the script that target()
+ * resolves to (it may ask), one file as itself, several as one .zip.
  */
 export function setupFiles({ button, drop, target, notify, onText }) {
   const input = Object.assign(document.createElement("input"), { type: "file", accept: ACCEPT, multiple: true, hidden: true });
   document.body.append(input);
   async function handle(list) {
     if (!list.length) return;
-    const to = target();
     if (list.length === 1 && /\.pdf$/i.test(list[0].name) && onText) {
       notify(t("pdf_reading"));
       try {
@@ -138,6 +137,8 @@ export function setupFiles({ button, drop, target, notify, onText }) {
       } catch (e) { console.error(e); notify(t("file_failed", list[0].name)); }
       return;
     }
+    const to = await target(list);          // may ask which script; null cancels
+    if (!to) return;
     if (list.length === 1) {
       try {
         const r = await convertFile(list[0], to);

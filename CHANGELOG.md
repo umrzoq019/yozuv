@@ -1,8 +1,9 @@
 ## yozuv 0.1.2 (unreleased)
 
 - **New look:** a new logo, Ö with gold diamond dots, on the website, apps, browser extension, desktop installers and Telegram bot; link previews show a share card.
-- **Website converter, rebuilt** (home page and app): words worth checking are highlighted in the result, with a one-click fix where one exists; foreign words, names and links kept as written are marked; the detected script is shown; buttons for letters missing from the keyboard; choice of ʻ ʼ, ‘ ’ or a plain apostrophe; a sentence-by-sentence view; history of the last 15 texts (on the device only); share links that carry the text inside the link; download as .txt, Word or PDF; a link to report a mistake.
+- **Website converter, rebuilt:** type once in any script and read the text in all three at the same time, each with copy and download (.txt, Word, PDF); the new letters show in gold; words worth a look get a dotted underline, and a fix goes into your own text so every result follows; foreign words, names and links kept as written are marked; the detected script is shown and its card folds away; files ask which script to convert to; share links, history (on the device only) and the apostrophe style (ʻ ʼ, ‘ ’ or plain) are in one menu; a link to report a mistake.
 - **Files on the website, no limits:** PDF text, any number of files at once downloaded as one .zip, no size limit.
+- A word ending in oʻ written with the proper ʻ (U+02BB) converts to ö; with a plain apostrophe it is still flagged, since that is usually a closing quote.
 - **Interface in five languages:** Uzbek in the new alphabet, Latin and Cyrillic (made by yozuv itself from one text), Russian and English.
 - **Microsoft Word add-in** (`/word/`): convert the whole document, with tables, headers and footers, or just the selection, inside Word; formatting stays. Install by uploading the manifest from the website.
 - **Downloads on the website:** the installer for your system is offered first (Windows, macOS, Linux), plus the browser extension and the phone app.
