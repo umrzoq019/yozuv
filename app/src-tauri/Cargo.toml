@@ -2,6 +2,7 @@
 name = "yozuv-app"
 version = "0.0.0"   # the app's version comes from js/package.json (tauri.conf.json)
 description = "yozuv: Uzbek text in the 2027 alphabet, the 1995 Latin alphabet and Cyrillic"
+authors = ["Umrzoq Primqulov"]
 license = "MIT"
 edition = "2021"
 

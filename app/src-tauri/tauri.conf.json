@@ -27,7 +27,8 @@
     "category": "Productivity",
     "shortDescription": "Uzbek text: 2027 alphabet, 1995 Latin, Cyrillic",
     "longDescription": "Converts Uzbek text between the 2027 alphabet (Ö Ğ Ş Ç), the 1995 Latin alphabet and Cyrillic. Works offline.",
-    "copyright": "MIT License",
+    "publisher": "Umrzoq Primqulov",
+    "copyright": "© 2026 Umrzoq Primqulov, MIT License",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
