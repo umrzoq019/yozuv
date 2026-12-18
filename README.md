@@ -90,7 +90,7 @@ Also included:
 
 ## Known limits
 
-- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 660 words taken from a large Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, litsey = лицей), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). Other Russian loanwords need checking; where both spellings are common (апрел, апрель) the plain one is used.
+- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 5,600 words learned from 68,000 documents of the open Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, iyun = июнь, kompetensiya = компетенция), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). On documents the list was not built from, 99.7% of Cyrillic words come back exactly after a trip to Latin and back (99.1% without the list). Rarer Russian loanwords need checking; where both spellings are about equally common (модул, модуль) the plain one is used.
 - **Foreign words without w/th/c** (English "she", brand "Chevrolet") are converted unless listed in `keep`.
 - **"o" + apostrophe at the end of a word** is treated as a closing quote, kept as written and reported for review.
 - Щ has no fixed Uzbek Latin form; it is converted to şç and reported.

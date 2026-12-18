@@ -101,14 +101,20 @@ def pick(counts: collections.Counter, rules: dict[str, str]) -> list[str]:
     return sorted(chosen, key=lambda w: (-counts[w], w))
 
 
-LEX_MIN = 3   # times the Cyrillic spelling must occur
+LEX_MIN = 3        # times the Cyrillic spelling must occur
+LEX_MAJORITY = 1.5 # ... and how much more often than the plain letter-by-letter spelling
+LEX_FOREIGN = 4    # for words kept as written in Latin (PhD, sath): Cyrillic used at least 1/4 as often
+# Chosen on held-out documents (build on half the corpus sample, measure on the other half):
+# majority 3 -> 99.683% of Cyrillic words round-trip exactly, 2 -> 99.705%, 1.5 -> 99.715%.
 
 
 def cyrillic_words(lat: collections.Counter, cyr: collections.Counter) -> dict[str, str]:
     """2027-alphabet word -> Cyrillic spelling, for words the letter rules get wrong.
 
-    Kept only when the spelling clearly dominates, the plain letter-by-letter spelling is
-    rare, the Latin form is used in Latin texts, and the word has no Russian-only letters.
+    Kept only when the spelling clearly dominates other irregular spellings, is used more often
+    than the plain letter-by-letter one (июнь over июн), the Latin form is used in Latin texts,
+    and the word has no Russian-only letters. A word that otherwise stays as written in Latin
+    (sath, PhD) needs its Cyrillic spelling to be common next to the Latin one: сатҳ is, ПҲД is not.
     """
     latin_forms = collections.Counter()
     for w, n in lat.items():
@@ -126,8 +132,12 @@ def cyrillic_words(lat: collections.Counter, cyr: collections.Counter) -> dict[s
     lex = {}
     for key, spellings in cand.items():
         (best, n), total = spellings.most_common(1)[0], sum(spellings.values())
-        if n >= LEX_MIN and n >= 0.9 * total and n > 3 * cyr_lower[yozuv.to_cyrillic(key)] and latin_forms[key]:
-            lex[key] = best
+        if not (n >= LEX_MIN and n >= 0.9 * total and n > LEX_MAJORITY * cyr_lower[yozuv.to_cyrillic(key)]
+                and latin_forms[key]):
+            continue
+        if yozuv.core._looks_foreign(key) and n * LEX_FOREIGN < latin_forms[key]:
+            continue
+        lex[key] = best
     return dict(sorted(lex.items()))
 
 
