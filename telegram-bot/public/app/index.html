@@ -54,6 +54,7 @@
   output:empty::before { content: attr(data-empty); color: var(--muted); }
   .issues { font-size: 14px; color: var(--muted); margin: 6px 2px 0; max-height: 4.5em; overflow: auto; }
   .issues:empty { display: none; }
+  textarea.drag { outline: 2px dashed var(--accent, #007a94); outline-offset: -6px; }
   footer { display: flex; gap: 8px; padding: 8px 16px 14px; flex-wrap: wrap; align-items: center; }
   button {
     font: inherit; font-size: 16px; cursor: pointer; border-radius: 12px; padding: 10px 16px; border: 1px solid var(--line);
@@ -101,6 +102,7 @@
   <button type="button" class="primary" id="copy">Nusxalaş</button>
   <button type="button" id="paste">Qöyiş</button>
   <button type="button" id="share" hidden>Ulaşiş</button>
+  <button type="button" id="file" title="Word (.docx), .txt, .srt, .md, .csv">Fayl</button>
   <button type="button" id="clear">Tozalaş</button>
   <span class="count" id="count"></span>
 </footer>
@@ -108,6 +110,7 @@
 
 <script type="module">
   import { convert } from "/yozuv/index.js";
+  import { setupFiles } from "/files.js";
 
   const $ = (id) => document.getElementById(id);
   const src = $("src"), out = $("out"), issues = $("issues"), count = $("count"), status = $("status");
@@ -117,9 +120,9 @@
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
                   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
-  function toast(text) {
+  function toast(text, ms = 1400) {
     status.textContent = text; status.classList.add("on");
-    clearTimeout(toast.t); toast.t = setTimeout(() => status.classList.remove("on"), 1400);
+    clearTimeout(toast.t); toast.t = setTimeout(() => status.classList.remove("on"), ms);
   }
 
   function run() {
@@ -167,8 +170,11 @@
   if (shared) src.value = shared;
   run();
 
-  // Desktop app (Tauri): no website link, no service worker
-  if (window.__TAURI_INTERNALS__) document.documentElement.classList.add("desktop");
+  setupFiles({ button: $("file"), drop: src, target: () => radios.find((r) => r.checked).value,
+               notify: (m) => toast(m, 5000) });
+
+  // Desktop app (Tauri): no website link, no service worker; its web view does not save downloads
+  if (window.__TAURI_INTERNALS__) { document.documentElement.classList.add("desktop"); $("file").hidden = true; }
   // Telegram Mini App: load Telegram's script only when opened from the bot
   else if (location.hash.includes("tgWebAppData") || window.TelegramWebviewProxy) {
     const s = document.createElement("script");
@@ -177,6 +183,7 @@
       const tg = window.Telegram?.WebApp;
       if (!tg) return;
       document.documentElement.classList.add("tg");
+      $("file").hidden = true;            // files go to the bot itself; Mini Apps cannot save downloads
       tg.ready(); tg.expand();
     };
     document.head.append(s);

@@ -37,3 +37,7 @@ test("corpus words: toNew is idempotent", () => {
   const wrong = [...C.latin, ...C.cyrillic].filter((r) => y.toNew(r[1]) !== r[1]).map((r) => r[0]);
   assert.deepEqual(wrong.slice(0, 10), []);
 });
+
+test("formatted pieces convert as one text, same as Python", () => {
+  for (const [texts, to, want] of V.runs) assert.deepEqual(y.convertRuns(texts, to), want, texts.join("|"));
+});

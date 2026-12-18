@@ -282,3 +282,101 @@ export function check(text) {
   });
   return issues;
 }
+
+// ------------------------------------------------------------------ formatted pieces (Word runs)
+// Same algorithm as Python's difflib.SequenceMatcher(autojunk=False), so both libraries put
+// each converted character into the same piece.
+function matchingBlocks(a, b) {
+  const b2j = new Map();
+  b.forEach((c, j) => { if (!b2j.has(c)) b2j.set(c, []); b2j.get(c).push(j); });
+  const longest = (alo, ahi, blo, bhi) => {
+    let bi = alo, bj = blo, size = 0, j2len = new Map();
+    for (let i = alo; i < ahi; i++) {
+      const next = new Map();
+      for (const j of b2j.get(a[i]) ?? []) {
+        if (j < blo) continue;
+        if (j >= bhi) break;
+        const k = (j2len.get(j - 1) ?? 0) + 1;
+        next.set(j, k);
+        if (k > size) { bi = i - k + 1; bj = j - k + 1; size = k; }
+      }
+      j2len = next;
+    }
+    return [bi, bj, size];
+  };
+  const blocks = [], queue = [[0, a.length, 0, b.length]];
+  while (queue.length) {
+    const [alo, ahi, blo, bhi] = queue.pop();
+    const [i, j, k] = longest(alo, ahi, blo, bhi);
+    if (!k) continue;
+    blocks.push([i, j, k]);
+    if (alo < i && blo < j) queue.push([alo, i, blo, j]);
+    if (i + k < ahi && j + k < bhi) queue.push([i + k, ahi, j + k, bhi]);
+  }
+  blocks.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const merged = [];
+  for (const blk of blocks) {
+    const last = merged.at(-1);
+    if (last && last[0] + last[2] === blk[0] && last[1] + last[2] === blk[1]) last[2] += blk[2];
+    else merged.push([...blk]);
+  }
+  merged.push([a.length, b.length, 0]);
+  return merged;
+}
+
+function opcodes(a, b) {
+  const ops = [];
+  let i = 0, j = 0;
+  for (const [ai, bj, size] of matchingBlocks(a, b)) {
+    const tag = i < ai && j < bj ? "replace" : i < ai ? "delete" : j < bj ? "insert" : "";
+    if (tag) ops.push([tag, i, ai, j, bj]);
+    i = ai + size; j = bj + size;
+    if (size) ops.push(["equal", ai, i, bj, j]);
+  }
+  return ops;
+}
+
+// Conversion never adds or removes whitespace, so words line up and are aligned one pair at a time.
+function wordOpcodes(a, b) {
+  const split = (cps) => cps.join("").split(/(\s+)/u).map((t) => [...t]);
+  const ta = split(a), tb = split(b);
+  const sameSpaces = ta.length === tb.length && ta.every((t, k) => k % 2 === 0 || t.join("") === tb[k].join(""));
+  if (!sameSpaces) return opcodes(a, b);
+  const ops = [];
+  let ia = 0, ib = 0;
+  ta.forEach((wa, k) => {
+    const wb = tb[k];
+    if (wa.join("") === wb.join("")) { if (wa.length) ops.push(["equal", ia, ia + wa.length, ib, ib + wb.length]); }
+    else for (const [op, i1, i2, j1, j2] of opcodes(wa, wb)) ops.push([op, ia + i1, ia + i2, ib + j1, ib + j2]);
+    ia += wa.length; ib += wb.length;
+  });
+  return ops;
+}
+
+/**
+ * Convert text split into formatted pieces (Word runs, Google Docs text runs) as one text.
+ * Words split across pieces convert as whole words (Ўзб|екистон -> Özb|ekiston), and each
+ * output character goes to the piece its source character came from, so formatting stays put.
+ */
+export function convertRuns(texts, to = "new", keep = null) {
+  const full = texts.join("");
+  if (!full) return [...texts];
+  const out = convert(full, to, keep).text;
+  if (out === full) return [...texts];
+  const owner = [];
+  texts.forEach((t, i) => { for (const _ of t) owner.push(i); });
+  const a = [...full], b = [...out];
+  const pieces = texts.map(() => "");
+  for (const [op, i1, i2, j1, j2] of wordOpcodes(a, b)) {
+    if (op === "equal") for (let k = 0; k < j2 - j1; k++) pieces[owner[i1 + k]] += b[j1 + k];
+    else if (op === "replace" || op === "insert") {
+      const srcLen = i2 - i1;
+      for (let k = 0; k < j2 - j1; k++) {
+        // spread the replacement over the replaced characters (sh -> ş keeps the first run)
+        const src = srcLen ? i1 + Math.floor((k * srcLen) / (j2 - j1)) : Math.max(i1 - 1, 0);
+        pieces[owner[Math.min(src, owner.length - 1)]] += b[j1 + k];
+      }
+    }
+  }
+  return pieces;
+}

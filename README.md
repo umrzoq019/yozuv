@@ -12,7 +12,7 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 
 | Where | How |
 |---|---|
-| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text and convert; the text stays in your browser |
+| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text or drop a Word (.docx), .txt, .srt, .md or .csv file; Word formatting is kept, and nothing leaves your browser |
 | **Phone app** (Android, iPhone) | Open [yozuv-bot.vercel.app/app](https://yozuv-bot.vercel.app/app/), then **Install app** (Android, Chrome) or Share → **Add to Home Screen** (iPhone, Safari). Works offline |
 | **Desktop app** (Windows, macOS, Linux) | Installers (.exe, .msi, .dmg, .deb, .AppImage) on the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), or install the web app from Chrome or Edge |
 | **Browser** (Chrome, Edge, Yandex, Opera, Brave) | Select text on any page, right-click → **yozuv**, or press Alt+Shift+Y: text in a field or editor is replaced in place, other text is copied converted. Download `yozuv-extension-*.zip` from the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked** |

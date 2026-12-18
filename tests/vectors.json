@@ -43,5 +43,18 @@
   ],
   "loose_key_equal": [["sahar", "şahar", "shahar"], ["xamma", "hamma"], ["ozbek", "özbek"]],
   "sorted": ["bahor", "gul", "ğalaba", "hamma", "oila", "özbek", "sabzi", "şahar", "çoy", "tong"],
-  "detect": [["shahar", "latin"], ["şahar", "new"], ["шаҳар", "cyrillic"], ["123", "unknown"]]
+  "detect": [["shahar", "latin"], ["şahar", "new"], ["шаҳар", "cyrillic"], ["123", "unknown"]],
+  "runs": [
+    [["Ўзб", "екистон"], "new", ["Özb", "ekiston"]],
+    [["ТОШ", "КЕНТ ш", "аҳри"], "new", ["TOŞ", "KENT ş", "ahri"]],
+    [["Tos", "hkent"], "new", ["Toş", "kent"]],
+    [["O", "ʻzbekiston ", "shahar"], "new", ["Ö", "zbekiston ", "şahar"]],
+    [["Ўзбекистон ", "Республикаси", " Президенти"], "latin", ["Oʻzbekiston ", "Respublikasi", " Prezidenti"]],
+    [["Oʻz", "bek", "iston"], "cyrillic", ["Ўзб", "еки", "стон"]],
+    [["Is", "ʼh", "oq"], "cyrillic", ["Ис", "ҳо", "қ"]],
+    [["цемент ", "заводи"], "new", ["sement ", "zavodi"]],
+    [["sh", "ahar va ch", "oy"], "cyrillic", ["ша", "ҳар ва чо", "й"]],
+    [["", "şahar", ""], "latin", ["", "shahar", ""]],
+    [["😀 Тош", "кент"], "new", ["😀 Toş", "kent"]]
+  ]
 }

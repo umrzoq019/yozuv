@@ -4,6 +4,8 @@ export interface Result { text: string; issues: Issue[]; }
 export const TUTUQ: string;
 export const ALPHABET: string[];
 export function convert(text: string, to?: Target, keep?: string[] | null): Result;
+/** Convert text split into formatted pieces (Word runs) as one text; returns one string per piece. */
+export function convertRuns(texts: string[], to?: Target, keep?: string[] | null): string[];
 export function toNew(text: string, keep?: string[]): string;
 export function toLatin(text: string, keep?: string[]): string;
 export function toCyrillic(text: string, keep?: string[]): string;

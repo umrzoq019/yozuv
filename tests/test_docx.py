@@ -99,3 +99,10 @@ def test_merged_cells_convert_once(tmp_path):
     d.save(src)
     assert convert_docx(str(src), str(dst)) == 1
     assert docx.Document(dst).tables[0].cell(0, 0).text == "Özbekiston"
+
+
+def test_runs_vectors_shared_with_javascript():
+    import json
+    from pathlib import Path
+    for texts, to, expected in json.loads((Path(__file__).parent / "vectors.json").read_text(encoding="utf-8"))["runs"]:
+        assert convert_runs(texts, to) == expected, texts
