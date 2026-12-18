@@ -15,6 +15,22 @@
 <meta property="og:image" content="https://yozuv-bot.vercel.app/og.png">
 <meta property="og:url" content="https://yozuv-bot.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://yozuv-bot.vercel.app/">
+<link rel="alternate" hreflang="uz" href="https://yozuv-bot.vercel.app/?hl=uz">
+<link rel="alternate" hreflang="uz-Latn" href="https://yozuv-bot.vercel.app/?hl=uz-Latn">
+<link rel="alternate" hreflang="uz-Cyrl" href="https://yozuv-bot.vercel.app/?hl=uz-Cyrl">
+<link rel="alternate" hreflang="ru" href="https://yozuv-bot.vercel.app/?hl=ru">
+<link rel="alternate" hreflang="en" href="https://yozuv-bot.vercel.app/?hl=en">
+<link rel="alternate" hreflang="x-default" href="https://yozuv-bot.vercel.app/">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebApplication", "name": "yozuv",
+  "url": "https://yozuv-bot.vercel.app/", "image": "https://yozuv-bot.vercel.app/og.png",
+  "description": "Uzbek text converter between Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç): text, Word and PDF files, in the browser, apps, Word, Telegram and AI assistants.",
+  "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web, Windows, macOS, Linux, Android, iOS",
+  "inLanguage": ["uz", "ru", "en"], "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "UZS" },
+  "author": { "@type": "Person", "name": "Umrzoq Primqulov" } }
+</script>
 <link rel="stylesheet" href="/converter.css">
 <style>
   * { box-sizing: border-box; }
@@ -201,6 +217,7 @@
     <div>
       <p><a href="https://github.com/umrzoq019/yozuv">GitHub</a> · <a href="https://pypi.org/project/yozuv/">PyPI</a> · <a href="https://www.npmjs.com/package/yozuv">npm</a> · <a href="https://t.me/yozuv_official_bot">Telegram</a></p>
       <p data-i="f_license"></p>
+      <p><a href="/privacy/" data-i="f_privacy"></a> · <a href="/word/">Word</a></p>
     </div>
   </div>
 </footer>
@@ -250,7 +267,7 @@
     f_tag: "Oʻzbek yozuvlari uchun ochiq vosita.", f_free: "Bepul va cheklovsiz.",
     f_author: "Muallif:", f_contact: "Aloqa:",
     f_credit: "Claude (Anthropic) yordamida yaratilgan.",
-    f_license: "Ochiq kod, MIT litsenziyasi.",
+    f_license: "Ochiq kod, MIT litsenziyasi.", f_privacy: "Maxfiylik",
   }, {
     nav_convert: "Перевести", nav_download: "Скачать", nav_ai: "ИИ-ассистенты",
     hero_title: "Кириллица, латиница и новый алфавит:",
@@ -285,7 +302,7 @@
     local_1: "На компьютере, без интернета (нужен uv). Настройка Claude Desktop:",
     ai_note: "Инструменты: convert_uzbek (перевод), check_uzbek (поиск слов в старой записи), uzbek_alphabet (порядок алфавита). Текст не сохраняется.",
     f_tag: "Открытый инструмент для узбекской письменности.", f_free: "Бесплатно и без ограничений.",
-    f_author: "Автор:", f_contact: "Связь:", f_credit: "Создано с помощью Claude (Anthropic).", f_license: "Открытый код, лицензия MIT.",
+    f_author: "Автор:", f_contact: "Связь:", f_credit: "Создано с помощью Claude (Anthropic).", f_license: "Открытый код, лицензия MIT.", f_privacy: "Конфиденциальность",
   }, {
     nav_convert: "Convert", nav_download: "Download", nav_ai: "AI assistants",
     hero_title: "Cyrillic, Latin and the new alphabet:",
@@ -320,7 +337,7 @@
     local_1: "On your computer, offline (needs uv). Claude Desktop config:",
     ai_note: "Tools: convert_uzbek, check_uzbek (finds words in the old spelling), uzbek_alphabet (alphabetical order). Text is not stored.",
     f_tag: "An open tool for Uzbek scripts.", f_free: "Free and unlimited.",
-    f_author: "Author:", f_contact: "Contact:", f_credit: "Built with Claude (Anthropic).", f_license: "Open source, MIT license.",
+    f_author: "Author:", f_contact: "Contact:", f_credit: "Built with Claude (Anthropic).", f_license: "Open source, MIT license.", f_privacy: "Privacy",
   });
 
   document.getElementById("lang").append(languageSelect());

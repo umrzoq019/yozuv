@@ -229,6 +229,30 @@ def test_interface_languages(site, lang, clear):
 def test_download_links_point_to_this_release(site):
     page = open_page(site, "/")
     hrefs = page.eval_on_selector_all("[data-dl]", "els => els.map((a) => a.href)")
-    version = (ROOT / "js" / "package.json").read_text().split('"version": "')[1].split('"')[0]
+    # the newest release in the changelog that has a date (published), not the version being worked on
+    import re
+    version = re.search(r"^## yozuv (\S+) \((?!unreleased)", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M).group(1)
     assert hrefs and all(f"/releases/download/v{version}/" in h and version in h.rsplit("/", 1)[1] for h in hrefs)
     page.close()
+
+
+def test_language_link_and_privacy_page(site):
+    browser, url = site
+    page = browser.new_page()
+    page.goto(url + "/?hl=ru")
+    page.wait_for_selector(".yz-src")
+    assert page.inner_text('[data-act="clear"]') == "Очистить"
+    page.goto(url + "/privacy/?hl=uz")
+    assert page.inner_text("h1") == "Maxfiylik"
+    assert "saqlamaydi" in page.inner_text(".short")
+    page.close()
+
+
+def test_sitemap_lists_pages_that_exist():
+    import xml.etree.ElementTree as ET
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    locs = [e.text for e in ET.parse(PUBLIC / "sitemap.xml").getroot().findall("s:url/s:loc", ns)]
+    for loc in locs:
+        path = loc.split("vercel.app/", 1)[1]
+        assert (PUBLIC / path / "index.html").is_file() or (PUBLIC / path).is_file(), loc
+    assert "sitemap.xml" in (PUBLIC / "robots.txt").read_text()

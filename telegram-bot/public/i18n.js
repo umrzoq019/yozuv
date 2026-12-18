@@ -227,6 +227,8 @@ const store = {
 };
 
 function initial() {
+  const hl = new URLSearchParams(location.search).get("hl");      // links like /?hl=ru choose the language
+  if (hl && LANGS[hl]) { store.set("yozuv-lang", hl); return hl; }
   const saved = store.get("yozuv-lang");
   if (saved && LANGS[saved]) return saved;
   const nav = (navigator.language || "").toLowerCase();

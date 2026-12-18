@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yozuv — maxfiylik</title>
+<meta name="description" content="yozuv matningizni saqlamaydi: sayt, ilovalar, brauzer kengaytmasi va Word qöşimçasi matnni qurilmangizda ögiradi.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/converter.css">
+<style>
+  body { margin: 0; color: var(--yz-ink); background: var(--yz-bg); font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; color: inherit; text-decoration: none; letter-spacing: -0.02em; }
+  .brand img { width: 36px; height: 36px; }
+  h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.02em; margin: 16px 0 6px; }
+  .date { color: var(--yz-muted); margin: 0 0 22px; }
+  .short { padding: 16px 20px; border-radius: 16px; background: var(--yz-wash); border: 1px solid var(--yz-line); font-weight: 600; }
+  h2 { font-size: 20px; margin: 28px 0 6px; }
+  p { margin: 0 0 10px; }
+  a { color: var(--yz-accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="brand" href="/"><img src="/icon.svg" alt="">yozuv</a><span id="lang"></span></header>
+  <h1 data-i="pv_title"></h1>
+  <p class="date" data-i="pv_date"></p>
+  <p class="short" data-i="pv_short"></p>
+  <h2 data-i="pv_h_local"></h2><p data-i="pv_local"></p>
+  <h2 data-i="pv_h_device"></h2><p data-i="pv_device"></p>
+  <h2 data-i="pv_h_bot"></h2><p data-i="pv_bot"></p>
+  <h2 data-i="pv_h_mcp"></h2><p data-i="pv_mcp"></p>
+  <h2 data-i="pv_h_hosting"></h2><p data-i="pv_hosting"></p>
+  <h2 data-i="pv_h_ext"></h2><p data-i="pv_ext"></p>
+  <h2 data-i="pv_h_none"></h2><p data-i="pv_none"></p>
+  <h2 data-i="pv_h_contact"></h2><p><span data-i="pv_contact"></span> <a href="mailto:umrzoqprimqulov48@gmail.com">umrzoqprimqulov48@gmail.com</a></p>
+</div>
+<script type="module">
+  import { addStrings, applyI18n, onLang, languageSelect } from "/i18n.js";
+  addStrings({
+    pv_title: "Maxfiylik",
+    pv_date: "Oxirgi oʻzgarish: 18-dekabr 2026",
+    pv_short: "Qisqasi: yozuv matningizni saqlamaydi, sotmaydi va hech kimga bermaydi. Roʻyxatdan oʻtish, reklama va kuzatuv yoʻq.",
+    pv_h_local: "Sayt, ilovalar va Word qoʻshimchasi",
+    pv_local: "Matn va fayllar (Word, PDF, matn fayllari) brauzeringizda yoki Word ichida oʻgiriladi va serverga yuborilmaydi. Telefon va kompyuter ilovalari ham internetsiz ishlaydi.",
+    pv_h_device: "Qurilmangizda saqlanadigan narsalar",
+    pv_device: "Til, tutuq belgisi va fayllar uchun tanlangan yozuv kabi sozlamalar hamda soʻnggi 15 ta matn tarixi faqat brauzeringizda (localStorage) saqlanadi. Tarixni «Yana → Tarix → Tarixni tozalash» orqali yoki brauzer maʼlumotlarini oʻchirib yoʻq qilishingiz mumkin. Havola orqali ulashilgan matn havolaning oʻzida boʻladi va serverga yuborilmaydi.",
+    pv_h_bot: "Telegram bot",
+    pv_bot: "Botga yuborgan xabar va fayllaringiz javob tayyorlash uchun serverda oʻgiriladi va darhol unutiladi: ular saqlanmaydi va jurnallarga yozilmaydi (xato boʻlsa faqat xato turi yoziladi). Telegramning oʻzi xabarlarni oʻz qoidalari asosida saqlaydi.",
+    pv_h_mcp: "AI yordamchilar uchun server (MCP)",
+    pv_mcp: "AI yordamchi yuborgan matn faqat oʻgirish uchun ishlatiladi va saqlanmaydi.",
+    pv_h_hosting: "Xosting",
+    pv_hosting: "Sayt Vercel’da joylashgan. Vercel xizmatni ishlatish va himoyalash uchun soʻrovlarning texnik maʼlumotlarini (masalan, IP manzil va sahifa manzili) qisqa muddat saqlashi mumkin. Yuklab olinadigan fayllar GitHub orqali beriladi.",
+    pv_h_ext: "Brauzer kengaytmasi",
+    pv_ext: "Kengaytma faqat siz soʻraganingizda (oʻng tugma menyusi yoki Alt+Shift+Y) ochiq sahifadagi belgilangan matnni oʻqiydi va oʻsha yerning oʻzida oʻgiradi. Hech narsa yuborilmaydi, saqlanmaydi; boshqa saytlarga ruxsati yoʻq.",
+    pv_h_none: "Yoʻq narsalar",
+    pv_none: "Hisob, cookie orqali kuzatish, reklama, tahlil xizmatlari va maʼlumot sotish yoʻq.",
+    pv_h_contact: "Aloqa",
+    pv_contact: "Savol boʻlsa yozing:",
+  }, {
+    pv_title: "Конфиденциальность",
+    pv_date: "Последнее изменение: 18 декабря 2026",
+    pv_short: "Коротко: yozuv не хранит, не продаёт и никому не передаёт ваш текст. Нет регистрации, рекламы и слежки.",
+    pv_h_local: "Сайт, приложения и надстройка Word",
+    pv_local: "Текст и файлы (Word, PDF, текстовые) переводятся в вашем браузере или внутри Word и на сервер не отправляются. Приложения для телефона и компьютера работают и без интернета.",
+    pv_h_device: "Что хранится на вашем устройстве",
+    pv_device: "Настройки (язык, знак тутук, письменность для файлов) и история последних 15 текстов хранятся только в браузере (localStorage). Историю можно удалить через «Ещё → История → Очистить историю» или очистив данные браузера. Текст в ссылке «Поделиться» находится внутри самой ссылки и на сервер не отправляется.",
+    pv_h_bot: "Telegram-бот",
+    pv_bot: "Сообщения и файлы, отправленные боту, переводятся на сервере только для ответа и сразу забываются: они не сохраняются и не пишутся в журналы (при ошибке записывается только её тип). Сам Telegram хранит сообщения по своим правилам.",
+    pv_h_mcp: "Сервер для ИИ-ассистентов (MCP)",
+    pv_mcp: "Текст от ИИ-ассистента используется только для перевода и не сохраняется.",
+    pv_h_hosting: "Хостинг",
+    pv_hosting: "Сайт размещён на Vercel. Vercel может недолго хранить технические данные запросов (например, IP-адрес и адрес страницы) для работы и защиты сервиса. Файлы для скачивания отдаются через GitHub.",
+    pv_h_ext: "Расширение для браузера",
+    pv_ext: "Расширение читает выделенный текст на открытой странице только по вашей команде (меню правой кнопки или Alt+Shift+Y) и переводит его там же. Ничего не отправляется и не сохраняется; доступа к другим сайтам у него нет.",
+    pv_h_none: "Чего нет",
+    pv_none: "Нет аккаунтов, слежки через cookie, рекламы, сервисов аналитики и продажи данных.",
+    pv_h_contact: "Связь", pv_contact: "Вопросы пишите на",
+  }, {
+    pv_title: "Privacy",
+    pv_date: "Last changed: 18 December 2026",
+    pv_short: "In short: yozuv does not store, sell or share your text. No sign-up, ads or tracking.",
+    pv_h_local: "Website, apps and Word add-in",
+    pv_local: "Text and files (Word, PDF, text files) are converted in your browser or inside Word and are not sent to a server. The phone and computer apps work offline too.",
+    pv_h_device: "What is kept on your device",
+    pv_device: "Settings (language, apostrophe style, the script chosen for files) and a history of your last 15 texts are kept only in your browser (localStorage). Remove the history with More → History → Clear history, or by clearing your browser data. Text in a share link is inside the link itself and is not sent to a server.",
+    pv_h_bot: "Telegram bot",
+    pv_bot: "Messages and files you send the bot are converted on the server only to reply, then forgotten: they are not stored or written to logs (on an error, only the kind of error is logged). Telegram itself keeps messages under its own rules.",
+    pv_h_mcp: "Server for AI assistants (MCP)",
+    pv_mcp: "Text an AI assistant sends is used only for the conversion and is not stored.",
+    pv_h_hosting: "Hosting",
+    pv_hosting: "The website is hosted on Vercel, which may briefly keep technical request data (such as IP address and page address) to run and protect the service. Downloads are served through GitHub.",
+    pv_h_ext: "Browser extension",
+    pv_ext: "The extension reads the selected text on the open page only when you ask (right-click menu or Alt+Shift+Y) and converts it in place. Nothing is sent or stored, and it has no access to other sites.",
+    pv_h_none: "What there isn't",
+    pv_none: "No accounts, no cookie tracking, no ads, no analytics services, no selling of data.",
+    pv_h_contact: "Contact", pv_contact: "Questions:",
+  });
+  document.getElementById("lang").append(languageSelect());
+  applyI18n(); onLang(() => applyI18n());
+</script>
+</body>
+</html>

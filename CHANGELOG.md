@@ -6,6 +6,8 @@
 - A word ending in oʻ written with the proper ʻ (U+02BB) converts to ö; with a plain apostrophe it is still flagged, since that is usually a closing quote.
 - **Interface in five languages:** Uzbek in the new alphabet, Latin and Cyrillic (made by yozuv itself from one text), Russian and English.
 - **Microsoft Word add-in** (`/word/`): convert the whole document, with tables, headers and footers, or just the selection, inside Word; formatting stays. Install by uploading the manifest from the website.
+- **Privacy page** (`/privacy/`) in all five interface languages, linked from the footer.
+- **Easier to find:** a sitemap, robots.txt, structured data for search engines, and language links (`/?hl=ru`, `/?hl=en`, `/?hl=uz-Cyrl`) that open the site in that language.
 - **Downloads on the website:** the installer for your system is offered first (Windows, macOS, Linux), plus the browser extension and the phone app.
 - **Telegram bot, easier for everyone:** a short /start with three steps and an **Example** button that shows a conversion in one tap; the full guide moved behind **More** and /help. PDF files now come back as a Word file in the new alphabet. Instead of silence, the bot explains what to do with a photo, a sticker, an old .doc file or a scanned PDF.
 - **Website wording:** the apostrophe choices say what they mean in plain words.
