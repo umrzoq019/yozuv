@@ -72,7 +72,13 @@ jobs:
         run: |
           cd js && npm test
           v=$(node -p "require('./package.json').version")
-          if npm view "yozuv@$v" version >/dev/null 2>&1; then echo "yozuv@$v is already on npm; skipping"; else npm publish --provenance --access public; fi
+          if npm view "yozuv@$v" version >/dev/null 2>&1; then echo "yozuv@$v is already on npm; skipping"
+          elif [ -n "$NODE_AUTH_TOKEN" ]; then
+            # npm tries trusted publishing first whenever GitHub offers an OIDC token, and does
+            # not fall back to the token if npmjs.com refuses it. Hide the OIDC variables so the
+            # saved token is used.
+            env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN npm publish --access public
+          else npm publish --provenance --access public; fi
 
   # The same package on GitHub Packages, as @umrzoq019/yozuv, so it shows under
   # "Packages" on the repository page. Uses the workflow's own token: nothing to set up.

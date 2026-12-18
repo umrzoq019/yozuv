@@ -1,0 +1,24 @@
+name: npm publish
+# Publishes the JavaScript library in js/ to npm by hand (Actions tab, "Run workflow"),
+# for when the npm job of a release failed. Skips a version that is already on npm.
+on:
+  workflow_dispatch:
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions: { id-token: write, contents: read }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with: { node-version: "24", registry-url: "https://registry.npmjs.org" }
+      - name: Publish unless this version is already on npm
+        env: { NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}" }
+        run: |
+          cd js && npm test
+          v=$(node -p "require('./package.json').version")
+          if npm view "yozuv@$v" version >/dev/null 2>&1; then echo "yozuv@$v is already on npm; skipping"
+          elif [ -n "$NODE_AUTH_TOKEN" ]; then
+            env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN npm publish --access public
+          else npm publish --provenance --access public; fi
