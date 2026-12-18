@@ -61,9 +61,9 @@ def test_docx_document():
 
 def test_rejects_other_files():
     f = Fake()
-    msg = {"message_id": 4, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "c.pdf", "file_size": 10}}
+    msg = {"message_id": 4, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "c.exe", "file_size": 10}}
     bot.handle({"message": msg}, f.api, f.upload, lambda *a: b"")
-    assert "Faqat" in f.calls[0][1]["text"]
+    assert "ögira olmayman" in f.calls[0][1]["text"] and "PDF" in f.calls[0][1]["text"]
 
 
 def test_setup_endpoint(monkeypatch, asgi):
@@ -124,9 +124,9 @@ def test_app_button_in_private_chats_only():
     bot.handle({"message": {"message_id": 2, "chat": {"id": 1, "type": "private"}, "text": "/app"}}, f.api)
     bot.handle({"message": {"message_id": 3, "chat": {"id": -5, "type": "group"}, "text": "/app@yozuvbot"}}, f.api)
     (_, start), (_, app), (_, group) = f.calls
-    url = start["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"]
+    url = start["reply_markup"]["inline_keyboard"][-1][0]["web_app"]["url"]
     assert url == bot.APP_URL and url.startswith("https://")
-    assert app["reply_markup"] == start["reply_markup"]
+    assert app["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"] == bot.APP_URL
     assert "reply_markup" not in group and bot.APP_URL in group["text"]
 
 
@@ -235,3 +235,79 @@ def test_long_text_splits_at_spaces_without_losing_words():
     parts = list(bot.chunks(bot.convert(text, "new").text))
     assert len(parts) > 1 and all(len(p) <= bot.LIMIT for p in parts)
     assert " ".join(parts).split() == bot.convert(text, "new").text.split()
+
+
+# --- made for people who are not technical -----------------------------------------------------------
+def _pdf(text: str | None) -> bytes:
+    """A one-page PDF with `text` in Helvetica, or with no text at all (like a scan)."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode() if text else b""
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>stream\n" % len(stream) + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % x for x in offsets)
+    return out + b"trailer << /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+
+def test_start_is_short_with_example_and_more_buttons():
+    f = Fake()
+    bot.handle({"message": {"message_id": 1, "chat": {"id": 1, "type": "private"}, "text": "/start"}}, f.api)
+    p = f.calls[0][1]
+    assert len(p["text"]) < 500 and "1️⃣" in p["text"]
+    first_row = [b["callback_data"] for b in p["reply_markup"]["inline_keyboard"][0]]
+    assert first_row == ["demo", "help"]
+
+
+def test_example_button_shows_a_conversion():
+    class WithIds(Fake):
+        def api(self, method, **p):
+            super().api(method, **p)
+            return {"ok": True, "result": {"message_id": 77}}
+    f = WithIds()
+    bot.handle({"callback_query": {"id": "q", "data": "demo", "message": {"message_id": 3, "chat": {"id": 1}}}}, f.api)
+    sent = [p for m, p in f.calls if m == "sendMessage"]
+    assert sent[0]["text"].startswith("Ўзбекистон")
+    assert sent[1]["text"].startswith("Özbekiston") and sent[1]["reply_to_message_id"] == 77
+    assert sent[1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == "to:new"
+
+
+def test_more_button_sends_the_full_guide():
+    f = Fake()
+    bot.handle({"callback_query": {"id": "q", "data": "help", "message": {"message_id": 3, "chat": {"id": 1}}}}, f.api)
+    assert "PDF" in f.calls[-1][1]["text"] and "{bot}" not in f.calls[-1][1]["text"]
+
+
+def test_pdf_comes_back_as_word_file():
+    from docx import Document
+    f = Fake()
+    msg = {"message_id": 6, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "hujjat.pdf", "file_size": 900}}
+    bot.handle({"message": msg}, f.api, f.upload, lambda *a: _pdf("Toshkent shahri, choy"))
+    m, p = f.calls[-1]
+    assert m == "sendDocument" and p["filename"] == "hujjat_yangi.docx"
+    assert "Toşkent şahri, çoy" in "\n".join(x.text for x in Document(io.BytesIO(p["data"])).paragraphs)
+    assert "Word" in p["caption"]
+
+
+def test_scanned_pdf_and_old_word_get_plain_advice():
+    f = Fake()
+    scan = {"message_id": 7, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "skan.pdf", "file_size": 500}}
+    bot.handle({"message": scan}, f.api, f.upload, lambda *a: _pdf(None))
+    assert "skaner" in f.calls[-1][1]["text"]
+    doc = {"message_id": 8, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "eski.doc", "file_size": 500}}
+    bot.handle({"message": doc}, f.api, f.upload, lambda *a: b"")
+    assert ".docx" in f.calls[-1][1]["text"]
+
+
+def test_photo_and_sticker_are_answered_not_ignored():
+    f = Fake()
+    bot.handle({"message": {"message_id": 9, "chat": {"id": 1, "type": "private"}, "photo": [{"file_id": "p"}]}}, f.api)
+    bot.handle({"message": {"message_id": 10, "chat": {"id": 1, "type": "private"}, "sticker": {"file_id": "s"}}}, f.api)
+    assert "Rasmdagi" in f.calls[0][1]["text"] and "matn yoki fayl" in f.calls[1][1]["text"]
+    g = Fake()   # in groups the bot stays quiet
+    bot.handle({"message": {"message_id": 11, "chat": {"id": -5, "type": "group"}, "sticker": {"file_id": "s"}}}, g.api)
+    assert g.calls == []
