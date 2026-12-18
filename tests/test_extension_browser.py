@@ -4,7 +4,9 @@ The test loads a copy of the extension with host access added: in normal use the
 same access comes from activeTab when the person right-clicks or presses the shortcut.
 """
 import json
+import os
 import shutil
+import subprocess
 import threading
 from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -13,8 +15,6 @@ from pathlib import Path
 import pytest
 
 pw = pytest.importorskip("playwright.sync_api")
-CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
-pytestmark = pytest.mark.skipif(not CHROME, reason="needs Chrome")
 ROOT = Path(__file__).resolve().parents[1]
 
 PAGE = """<!doctype html><meta charset="utf-8">
@@ -38,8 +38,15 @@ def browser(tmp_path_factory):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
     with pw.sync_playwright() as p:
+        # Branded Google Chrome ignores --load-extension, so use Playwright's Chromium
+        # (`playwright install chromium`) or else Chrome for Testing.
+        chrome = p.chromium.executable_path
+        if not Path(chrome).exists():
+            chrome = os.environ.get("YOZUV_TEST_CHROME") or shutil.which("google-chrome")
+            if not chrome or "for Testing" not in subprocess.run([chrome, "--version"], capture_output=True, text=True).stdout:
+                pytest.skip("needs Chromium: python -m playwright install chromium")
         ctx = p.chromium.launch_persistent_context(
-            str(tmp_path_factory.mktemp("profile")), executable_path=CHROME, headless=True,
+            str(tmp_path_factory.mktemp("profile")), executable_path=chrome, headless=True,
             args=["--headless=new", f"--disable-extensions-except={ext}", f"--load-extension={ext}"])
         worker = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
         page = ctx.new_page()
