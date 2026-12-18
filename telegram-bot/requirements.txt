@@ -1,1 +1,2 @@
-yozuv[docx]>=0.1.0
+yozuv[docx,mcp]>=0.1.0
+mcp>=2.3,<3

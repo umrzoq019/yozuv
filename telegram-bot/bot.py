@@ -27,6 +27,7 @@ START = ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögir
          "Pastdagi tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
          "Word (.docx) va .txt fayllarni ham yuboring: formatini saqlagan holda ögiraman.\n\n"
          "Istalgan çatda: @{bot} va matnni yozing.\n\n"
+         "Claude, ChatGPT va boşqa AI yordamchilarga ulaş, saytda ögiriş: yozuv-bot.vercel.app\n\n"
          "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi (ÖRQ-1184-son qonun). Matnlaringiz saqlanmaydi.")
 LABELS = {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"}
 
@@ -39,7 +40,8 @@ PROFILE = {
                         "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
                         "• Tugmalar bilan eski lotin va kirill yozuviga ham ötkazadi\n"
                         "• Word (.docx) va .txt fayllarni formatini saqlab ögiradi\n"
-                        "• Istalgan çatda: @yozuv_official_bot va matn\n\n"
+                        "• Istalgan çatda: @yozuv_official_bot va matn\n"
+                        "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
         "commands": [("start", "Bot haqida"), ("help", "Qanday foydalaniş")],
@@ -50,7 +52,8 @@ PROFILE = {
                         "• Отправьте текст на кириллице или старой латинице — бот вернёт его в новом алфавите\n"
                         "• Кнопками можно переключить на старую латиницу или кириллицу\n"
                         "• Конвертирует файлы Word (.docx) и .txt с сохранением форматирования\n"
-                        "• В любом чате: @yozuv_official_bot и текст\n\n"
+                        "• В любом чате: @yozuv_official_bot и текст\n"
+                        "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
         "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
         "commands": [("start", "О боте"), ("help", "Как пользоваться")],
@@ -61,7 +64,8 @@ PROFILE = {
                         "• Send text in Cyrillic or the old Latin alphabet and get it back in the new one\n"
                         "• Buttons switch it to the old Latin alphabet or Cyrillic\n"
                         "• Converts Word (.docx) and .txt files, keeping their formatting\n"
-                        "• In any chat: @yozuv_official_bot followed by your text\n\n"
+                        "• In any chat: @yozuv_official_bot followed by your text\n"
+                        "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
         "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
         "commands": [("start", "About the bot"), ("help", "How to use it")],

@@ -8,6 +8,25 @@ Uzbek text in **Cyrillic**, the **1995 Latin alphabet** (Oʻ Gʻ Sh Ch) and the 
 
 The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 April 2027**: Oʻ, Gʻ, Sh and Ch become Ö, Ğ, Ş and Ç. Websites, apps and databases will hold text in all three forms for years. `yozuv` converts between them and makes search and sorting treat them as the same words.
 
+## Use it anywhere
+
+| Where | How |
+|---|---|
+| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text and convert; the text stays in your browser |
+| **Claude** (web, desktop, phone) | Settings → Connectors → Add custom connector, URL `https://yozuv-bot.vercel.app/mcp` |
+| **ChatGPT** | Settings → Apps → turn on developer mode, create an app with the same URL, no authentication |
+| **Claude Code** | `claude mcp add --transport http yozuv https://yozuv-bot.vercel.app/mcp` |
+| **Cursor** | `~/.cursor/mcp.json`: `{ "mcpServers": { "yozuv": { "url": "https://yozuv-bot.vercel.app/mcp" } } }` |
+| **VS Code** | `code --add-mcp '{"name":"yozuv","type":"http","url":"https://yozuv-bot.vercel.app/mcp"}'` |
+| **Telegram** | [@yozuv_official_bot](https://t.me/yozuv_official_bot): messages, Word and .txt files, inline in any chat |
+| **Python / JavaScript** | `pip install yozuv` / `npm install yozuv` (examples below) |
+
+`https://yozuv-bot.vercel.app/mcp` is an MCP server: AI assistants get three tools, `convert_uzbek`, `check_uzbek` and `uzbek_alphabet`. Nothing to install, no account, and text is never stored. To run it on your own computer instead (works offline), use `yozuv-mcp` (`pip install "yozuv[mcp]"`), for example in Claude Desktop:
+
+```json
+{ "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
+```
+
 ## Install
 
 ```bash
@@ -57,11 +76,8 @@ Also included:
 
 - **Word files:** `yozuv new report.docx` converts a .docx and keeps its formatting (`pip install yozuv[docx]`).
 - **Command line:** `yozuv {new,latin,cyrillic,check} [files]`, or pipe text through it.
-- **MCP server** for Claude and other AI assistants: `yozuv-mcp` (`pip install yozuv[mcp]`). Claude Desktop config:
-  ```json
-  { "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
-  ```
-- **Telegram bot** in [`telegram-bot/`](telegram-bot/): converts messages, works inline in any chat, converts .docx and .txt files. Deploys free on Vercel.
+- **MCP server** for AI assistants: online at `https://yozuv-bot.vercel.app/mcp`, or locally with `yozuv-mcp` (see [Use it anywhere](#use-it-anywhere)).
+- **Telegram bot, website and online MCP server** in [`telegram-bot/`](telegram-bot/), deployed together on Vercel.
 - **Telegram AI style** text in [`docs/telegram-ai-style.md`](docs/telegram-ai-style.md).
 
 ## Rules

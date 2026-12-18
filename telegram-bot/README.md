@@ -1,6 +1,12 @@
-# yozuv Telegram bot
+# yozuv Telegram bot, website and online MCP server
 
-Converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin alphabet or Cyrillic; works inline in any chat (`@yourbot text`); converts .docx (keeping formatting) and .txt files. Message text is never stored or logged.
+One Vercel project serves three things:
+
+- `/`: the website (`public/index.html`), with setup steps for AI assistants and a converter that runs in the browser.
+- `/mcp`: the online MCP server (`api/mcp_http.py`, mapped in `vercel.json`). Stateless, no sessions, nothing stored; it serves the tools of `yozuv-mcp`. Opening it in a browser leads to the setup steps.
+- `/api`: the Telegram bot webhook (`api/index.py`).
+
+The bot converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin alphabet or Cyrillic; works inline in any chat (`@yourbot text`); converts .docx (keeping formatting) and .txt files. Message text is never stored or logged.
 
 ## Deploy on Vercel (free)
 
@@ -12,7 +18,7 @@ Converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin
    It registers the webhook and sets the bot's name, descriptions and commands in Uzbek, Russian and English (texts in `PROFILE` in `bot.py`), and shows Telegram's answers.
 5. Profile picture: in @BotFather send `/setuserpic`, choose the bot and send [`assets/avatar.png`](assets/avatar.png). Inline placeholder: `/setinline`, then `Matn yozing — yangi alifboga ögiraman`.
 
-`requirements.txt` installs `yozuv` from PyPI.
+`requirements.txt` installs `yozuv` and `mcp` from PyPI. The website and MCP server need no settings.
 
 ## Run on your computer instead
 
@@ -22,4 +28,4 @@ BOT_TOKEN=... BOT_USERNAME=... python run_polling.py
 
 ## Tests
 
-`pytest test_bot.py` runs offline against a fake Bot API.
+`pytest test_bot.py test_mcp_http.py` runs offline: the bot against a fake Bot API, the MCP server as an ASGI app.

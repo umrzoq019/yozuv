@@ -20,8 +20,20 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
 5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/) and [npm](https://www.npmjs.com/package/yozuv).
 
+6. The Telegram bot, website and online MCP server (`telegram-bot/`) install `yozuv` from PyPI. Raise the minimum in `telegram-bot/requirements.txt` to the new version and push, so Vercel redeploys with it.
+
 If a job fails after the other registry has published, fix the cause and re-run only the failed job from the Actions tab: each job skips a version that is already published.
 
 ## README
 
 PyPI shows `README.md` and npm shows `js/README.md`. Edit `README.md`, then copy it over `js/README.md`; the tests fail if the two differ.
+
+## Website
+
+The converter on the home page (`telegram-bot/public/`) runs a copy of the JavaScript library. After changing `js/index.js` or `js/cyrillic-words.js`, copy them over:
+
+```bash
+cp js/index.js js/cyrillic-words.js telegram-bot/public/yozuv/
+```
+
+The tests fail if the copies differ.
