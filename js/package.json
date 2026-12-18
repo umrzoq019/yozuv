@@ -15,7 +15,8 @@
     "index.js",
     "cyrillic-words.js",
     "index.d.ts",
-    "README.md"
+    "README.md",
+    "brands.js"
   ],
   "scripts": {
     "test": "node --test test.mjs"

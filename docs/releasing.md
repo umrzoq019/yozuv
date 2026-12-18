@@ -30,10 +30,10 @@ PyPI shows `README.md` and npm shows `js/README.md`. Edit `README.md`, then copy
 
 ## Website
 
-The converter on the home page (`telegram-bot/public/`) runs a copy of the JavaScript library. After changing `js/index.js` or `js/cyrillic-words.js`, copy them over:
+The converter on the home page (`telegram-bot/public/`) runs a copy of the JavaScript library. After changing `js/index.js`, `js/cyrillic-words.js` or `js/brands.js`, copy them over (and when adding a file, list it in `telegram-bot/public/sw.js` and raise `CACHE`):
 
 ```bash
-cp js/index.js js/cyrillic-words.js telegram-bot/public/yozuv/
+cp js/index.js js/cyrillic-words.js js/brands.js telegram-bot/public/yozuv/
 ```
 
 The tests fail if the copies differ.

@@ -2,6 +2,7 @@
 // Port of the Python package; both are tested against ../tests/vectors.json.
 
 import CYRILLIC_WORDS from "./cyrillic-words.js";
+import BRANDS from "./brands.js";
 
 export const TUTUQ = "\u02bc"; // ʼ official tutuq sign
 const TURNED_COMMA = "\u02bb"; // ʻ mark in oʻ and gʻ (1995 alphabet)
@@ -28,6 +29,9 @@ const NEW_TO_OLD = { ö: "o" + TURNED_COMMA, ğ: "g" + TURNED_COMMA, ş: "sh", �
 const PROTECT = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.-]+|(?<!\w)@\w+|`[^`]*`/gu;
 const WORD = new RegExp(`\\p{L}(?:\\p{L}|[${AP}](?=\\p{L}))*[${AP}]?`, "gu");
 const AP_RE = new RegExp(`[${AP}]`, "gu");
+
+/** ChatGPT, Chrome, Chevrolet… also with a suffix after an apostrophe (Chrome’da). */
+const isBrand = (w) => BRANDS.has(w.toLowerCase().split(new RegExp(`[${AP}]`, "u"))[0]);
 
 const isCyr = (c) => c >= "\u0400" && c <= "\u04ff";
 const isAlpha = (c) => /\p{L}/u.test(c);
@@ -181,7 +185,7 @@ export function convert(text, to = "new", keep = null) {
   const issues = [];
   const src = text.normalize("NFC").replace(/\u0219/gu, "ş").replace(/\u0218/gu, "Ş");
   const nw = mapWords(src, (w, s, e, prot) => {
-    if (prot || keepL.has(w.toLowerCase().replace(AP_RE, ""))) return w;
+    if (prot || keepL.has(w.toLowerCase().replace(AP_RE, "")) || isBrand(w)) return w;
     // x'' (double prime): keep the trailing apostrophe as written
     if (isAp([...w].at(-1)) && isAp(src.slice(e, e + 1))) return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
     return wordToNew(w, s, e);
@@ -197,7 +201,7 @@ export function convert(text, to = "new", keep = null) {
   const out = mapWords(nw, (w, s, e, prot) => {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
     const known = to === "cyrillic" && Object.hasOwn(CYRILLIC_WORDS, w.toLowerCase()) ? CYRILLIC_WORDS[w.toLowerCase()] : null;
-    if (prot || keepL.has(w.toLowerCase()) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
+    if (prot || keepL.has(w.toLowerCase()) || isBrand(w) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
     return known ? sameCase(w, known) : newWordToCyr(w);
   });

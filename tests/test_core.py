@@ -80,3 +80,10 @@ def test_versions_match():
     py = re.search(r'^version = "(.+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
     js = json.loads((root / "js" / "package.json").read_text())["version"]
     assert py == js == yozuv.__version__
+
+
+def test_brand_lists_match_between_python_and_js():
+    import re
+    from yozuv._brands import BRANDS
+    js = (Path(__file__).parents[1] / "js" / "brands.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'"([a-z]+)"', js)) == set(BRANDS)

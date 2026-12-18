@@ -7,6 +7,8 @@ Tested against 8,000 documents (6.6 million words) from the open Uzbek Language 
 - **Telegram bot:** replies in Uzbek, Russian or English; `/yangi`, `/lotin`, `/kirill` with text or as a reply (also in groups, where only commands are answered); converted files come with buttons for the other scripts; .srt, .md and .csv files; text already in the new alphabet gets buttons instead of an echo; the words worth checking are named.
 - MCP tools are marked read-only (apps can skip the permission prompt), `to` lists its three allowed values, and the server tells assistants when to use it.
 
+- Brand names written with sh or ch keep their spelling, also with a suffix: ChatGPT, Chrome’da, Chevrolet, Shopify, Shell (list in `yozuv/_brands.py` and `js/brands.js`).
+- Website: text that was still in the old alphabet (uchun, ochiq, nusxalash…) is now in the new alphabet; the offline app caches every library file.
 - Brand names and foreign words stay as written: iPhone, iOS, eBay, Shanghai, Photoshop, PhD, and words with letters outside the Uzbek alphabet (Açaí). Units still convert (kVt = кВт).
 - Cyrillic output: about 5,600 words whose spelling Latin cannot show (цемент, компьютер, район, июнь, компетенция), learned from 68,000 corpus documents; on held-out documents 99.7% of Cyrillic words survive a round trip through Latin unchanged (99.1% without the list); "ye" after a consonant becomes ъе or ье (объект, премьер); Isʼhoq = Исҳоқ; hard sign in capitals (МАЪЛУМОТНОМА); Uzbek words with "th" such as sath and fath now convert.
 - Fixes: ъ at the end of a word is kept (жомеъ = jomeʼ); text with оъ or гъ (жоъме, Моъиз) no longer changes when converted twice; capitals in words with ʼ (MASHʼAL); Uzbek words like koʻphad are no longer mistaken for foreign.

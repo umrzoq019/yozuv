@@ -1,7 +1,7 @@
 // Offline support for the yozuv app: the converter runs in the page, so caching these files is enough.
 // Network first (updates arrive at once), the cache when offline. /api and /mcp are never cached.
-const CACHE = "yozuv-v1";
-const FILES = ["/", "/app/", "/yozuv/index.js", "/yozuv/cyrillic-words.js", "/manifest.webmanifest",
+const CACHE = "yozuv-v2";
+const FILES = ["/", "/app/", "/yozuv/index.js", "/yozuv/cyrillic-words.js", "/yozuv/brands.js", "/manifest.webmanifest",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/icon.png"];
 
 self.addEventListener("install", (e) => {
