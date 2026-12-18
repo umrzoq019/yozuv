@@ -61,7 +61,7 @@ const HTML = `
       </label>
       <span class="yz-count yz-count-out"></span>
     </div>
-    <p class="yz-hint" data-i="copy_hint"></p>
+    <p class="yz-hint yz-keyhint" data-i="copy_hint"></p>
   </div>
 </div>
 <section class="yz-review" hidden>

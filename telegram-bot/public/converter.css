@@ -77,6 +77,8 @@
 .yz-ap select, .yz-lang { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--yz-line); background: var(--yz-bg); color: var(--yz-ink); }
 .yz-count { font-size: 13px; color: var(--yz-muted); margin-left: auto; }
 .yz-hint { margin: 6px 0 0; font-size: 13px; color: var(--yz-muted); }
+/* Keyboard shortcuts mean nothing on a phone or tablet. */
+@media (hover: none) and (pointer: coarse) { .yz-keyhint { display: none; } }
 .yz-view { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; margin-bottom: 8px; border-radius: 999px; background: var(--yz-wash); border: 1px solid var(--yz-line); }
 .yz-view button { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 999px; border: 0; background: transparent; color: var(--yz-muted); cursor: pointer; }
 .yz-view button[aria-selected="true"] { background: var(--yz-bg); color: var(--yz-ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }

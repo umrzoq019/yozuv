@@ -2,7 +2,7 @@
 
 Features: convert messages and photo captions (buttons switch between scripts); /yangi, /lotin, /kirill
 with text or as a reply (works in groups, where only commands are answered); inline mode in any chat;
-.docx, .txt, .srt, .md and .csv files, with buttons for the other scripts; the converter app as a Mini App;
+.docx, .txt, .srt, .md and .csv files, and the text of PDFs as a Word file, with buttons for the other scripts; the converter app as a Mini App;
 replies in Uzbek, Russian or English from the user's Telegram language. Text is never stored or logged.
 """
 from __future__ import annotations
@@ -34,33 +34,55 @@ FILE_TAG = {"new": "yangi", "latin": "lotin", "cyrillic": "kirill"}
 # Replies in the user's Telegram language: Uzbek (default), Russian, English.
 TEXTS = {
     "uz": {
-        "start": ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
+        "start": ("Assalomu alaykum! 👋\nMen özbekça matnni yangi alifboga (Ö, Ğ, Ş, Ç) ögiraman.\n\n"
+                  "1️⃣ Matnni şu yerga yozing yoki nusxalab qöying: kirillda ham, lotinda ham bölaveradi.\n"
+                  "2️⃣ Men uni darhol yangi alifboda qaytaraman.\n"
+                  "3️⃣ Lotin yoki kirill kerak bölsa, javob tagidagi tugmani bosing.\n\n"
+                  "📄 Word yoki PDF fayl yuborsangiz, uni ham ögiraman.\n\n"
+                  "Sinab köring: pastdagi «Misol» tugmasini bosing."),
+        "help": ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
                   "Kirill yoki eski lotin yozuvidagi matnni yuboring: yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
                   "Tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
-                  "Word (.docx), .txt, .srt, .md va .csv fayllarni ham yuboring: formatini saqlab ögiraman.\n\n"
+                  "Word (.docx) fayllarni formatini saqlab ögiraman. PDF faylning matnini Word faylda qaytaraman. "
+                  ".txt, .srt (subtitr), .md va .csv fayllar ham bölaveradi.\n\n"
                   "Guruhlarda: xabarga javoban /yangi, /lotin yoki /kirill yozing.\n"
                   "Istalgan çatda: @{bot} va matn.\n\n"
-                  "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamchilarga "
+                  "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamçilarga "
                   "(Claude, ChatGPT) ulaş: yozuv-bot.vercel.app\n\n"
                   "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "labels": {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"},
-        "already": "Matn allaqachon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
+        "already": "Matn allaqaçon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
         "review": "⚠️ Tekşirib köring: {words}",
         "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki ögiriladigan xabarga javoban yuboring.",
-        "only_files": "Faqat .docx, .txt, .srt, .md va .csv fayllarni ögiraman.",
+        "only_files": "Bu turdagi faylni ögira olmayman. Word (.docx), PDF yoki matn (.txt) fayl yuboring.",
+        "old_word": "Bu eski Word fayli (.doc). Uni Word’da oçib, «Saqlaş» → «Word hujjati (.docx)» qilib qayta yuboring.",
+        "pdf_scanned": "Bu PDF faylda matn yöq: u skaner qilingan rasmga öxşaydi. Rasmdagi matnni öqiy olmayman.",
+        "pdf_note": "PDF faylning matni Word faylda (bezaklari saqlanmaydi).",
+        "photo": "Rasmdagi yozuvni öqiy olmayman. Matnni yozib yoki nusxalab yuboring.",
+        "send_text": "Menga matn yoki fayl yuboring: men uni yangi alifboga ögiraman.",
+        "demo_button": "✍️ Misol",
+        "help_button": "❓ Batafsil",
+        "demo": "Ўзбекистон — гўзал юрт. Шаҳар ва қишлоқларда чойхоналар бор.",
         "too_big": "Fayl juda katta (20 MB dan oşmasin).",
         "bad_file": "Faylni öqib bölmadi. U buzilmaganini tekşiring va qaytadan yuboring.",
         "done": "Tayyor ✓ {label}",
         "lost_text": "Asl matn topilmadi. Matnni qaytadan yuboring.",
         "lost_file": "Asl fayl topilmadi. Faylni qaytadan yuboring.",
-        "app": "Ilovada matnni yozing yoki qöying: natija darhol chiqadi.",
-        "app_button": "Ilovani ochish",
+        "app": "Ilovada matnni yozing yoki qöying: natija darhol çiqadi.",
+        "app_button": "Ilovani oçiş",
     },
     "ru": {
-        "start": ("Здравствуйте! Я перевожу узбекский текст на новый латинский алфавит 2027 года.\n\n"
+        "start": ("Здравствуйте! 👋\nЯ перевожу узбекский текст на новый алфавит (Ö, Ğ, Ş, Ç).\n\n"
+                  "1️⃣ Напишите или вставьте текст сюда: на кириллице или латинице, неважно.\n"
+                  "2️⃣ Я сразу верну его в новом алфавите.\n"
+                  "3️⃣ Нужна латиница или кириллица? Нажмите кнопку под ответом.\n\n"
+                  "📄 Пришлите файл Word или PDF, его я тоже переведу.\n\n"
+                  "Попробуйте: нажмите кнопку «Пример» ниже."),
+        "help": ("Здравствуйте! Я перевожу узбекский текст на новый латинский алфавит 2027 года.\n\n"
                   "Отправьте текст на кириллице или старой латинице: верну его в новом алфавите (Ö, Ğ, Ş, Ç). "
                   "Кнопками можно переключить на старую латиницу или кириллицу.\n\n"
-                  "Файлы Word (.docx), .txt, .srt, .md и .csv тоже конвертирую, с сохранением оформления.\n\n"
+                  "Файлы Word (.docx) перевожу с сохранением оформления. Текст из PDF верну в файле Word. "
+                  "Подходят и .txt, .srt (субтитры), .md и .csv.\n\n"
                   "В группах: ответьте на сообщение командой /yangi, /lotin или /kirill.\n"
                   "В любом чате: @{bot} и текст.\n\n"
                   "Приложение: кнопка «Ilova» внизу. Установка на телефон и компьютер, подключение к ИИ "
@@ -70,7 +92,15 @@ TEXTS = {
         "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
         "review": "⚠️ Проверьте: {words}",
         "usage": "Напишите текст после команды ({cmd} Salom) или отправьте её ответом на сообщение.",
-        "only_files": "Принимаю только файлы .docx, .txt, .srt, .md и .csv.",
+        "only_files": "Такой файл я перевести не могу. Пришлите Word (.docx), PDF или текстовый файл (.txt).",
+        "old_word": "Это старый файл Word (.doc). Откройте его в Word, сохраните как «Документ Word (.docx)» и пришлите снова.",
+        "pdf_scanned": "В этом PDF нет текста: похоже, это скан. Текст на картинках я читать не умею.",
+        "pdf_note": "Текст из PDF в файле Word (оформление не сохраняется).",
+        "photo": "Текст на фото я читать не умею. Напишите или скопируйте текст и пришлите его.",
+        "send_text": "Пришлите мне текст или файл: я переведу его в новый алфавит.",
+        "demo_button": "✍️ Пример",
+        "help_button": "❓ Подробнее",
+        "demo": "Ўзбекистон — гўзал юрт. Шаҳар ва қишлоқларда чойхоналар бор.",
         "too_big": "Файл слишком большой (до 20 МБ).",
         "bad_file": "Не удалось прочитать файл. Проверьте, что он не повреждён, и отправьте снова.",
         "done": "Готово ✓ {label}",
@@ -80,10 +110,17 @@ TEXTS = {
         "app_button": "Открыть приложение",
     },
     "en": {
-        "start": ("Hello! I convert Uzbek text to the 2027 Latin alphabet.\n\n"
+        "start": ("Hello! 👋\nI convert Uzbek text to the new alphabet (Ö, Ğ, Ş, Ç).\n\n"
+                  "1️⃣ Type or paste text here, in Cyrillic or Latin: either works.\n"
+                  "2️⃣ I send it straight back in the new alphabet.\n"
+                  "3️⃣ Need Latin or Cyrillic instead? Tap a button under my reply.\n\n"
+                  "📄 Send a Word or PDF file and I'll convert that too.\n\n"
+                  "Try it: tap «Example» below."),
+        "help": ("Hello! I convert Uzbek text to the 2027 Latin alphabet.\n\n"
                   "Send text in Cyrillic or the old Latin alphabet and get it back in the new one (Ö, Ğ, Ş, Ç). "
                   "Buttons switch it to the old Latin alphabet or Cyrillic.\n\n"
-                  "I also convert Word (.docx), .txt, .srt, .md and .csv files, keeping their formatting.\n\n"
+                  "Word (.docx) files keep their formatting. Text from a PDF comes back as a Word file. "
+                  ".txt, .srt (subtitles), .md and .csv files work too.\n\n"
                   "In groups: reply to a message with /yangi, /lotin or /kirill.\n"
                   "In any chat: @{bot} followed by your text.\n\n"
                   "App: the «Ilova» button below. Install it on your phone or computer, or connect AI assistants "
@@ -93,7 +130,15 @@ TEXTS = {
         "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
         "review": "⚠️ Please check: {words}",
         "usage": "Write text after the command ({cmd} Salom) or send it as a reply to a message.",
-        "only_files": "I convert .docx, .txt, .srt, .md and .csv files only.",
+        "only_files": "I can't convert this kind of file. Send a Word (.docx), PDF or text (.txt) file.",
+        "old_word": "This is an old Word file (.doc). Open it in Word, save it as «Word Document (.docx)» and send it again.",
+        "pdf_scanned": "This PDF has no text: it looks like a scan. I can't read text in pictures.",
+        "pdf_note": "The PDF's text, as a Word file (its layout is not kept).",
+        "photo": "I can't read text in photos. Type or copy the text and send it.",
+        "send_text": "Send me text or a file and I'll convert it to the new alphabet.",
+        "demo_button": "✍️ Example",
+        "help_button": "❓ More",
+        "demo": "Ўзбекистон — гўзал юрт. Шаҳар ва қишлоқларда чойхоналар бор.",
         "too_big": "The file is too large (20 MB at most).",
         "bad_file": "I couldn't read this file. Check that it isn't damaged and send it again.",
         "done": "Done ✓ {label}",
@@ -125,12 +170,12 @@ PROFILE = {
         "description": ("Özbekça matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) ögiradi.\n\n"
                         "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
                         "• Tugmalar bilan eski lotin va kirill yozuviga ham ötkazadi\n"
-                        "• Word (.docx) va .txt fayllarni formatini saqlab ögiradi\n"
+                        "• Word (.docx) fayllarni formatini saqlab ögiradi; PDF va .txt ham\n"
                         "• Istalgan çatda: @yozuv_official_bot va matn\n"
                         "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
-        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("yangi", "Yangi alifboga (javoban ham)"),
+        "commands": [("start", "Bot haqida"), ("app", "Ilovani oçiş"), ("yangi", "Yangi alifboga (javoban ham)"),
                      ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("help", "Qanday foydalaniş")],
     },
     "ru": {
@@ -138,7 +183,7 @@ PROFILE = {
         "description": ("Конвертирует узбекский текст в новый латинский алфавит 2027 года (Ö, Ğ, Ş, Ç).\n\n"
                         "• Отправьте текст на кириллице или старой латинице — бот вернёт его в новом алфавите\n"
                         "• Кнопками можно переключить на старую латиницу или кириллицу\n"
-                        "• Конвертирует файлы Word (.docx) и .txt с сохранением форматирования\n"
+                        "• Переводит файлы Word (.docx) с сохранением оформления, а также PDF и .txt\n"
                         "• В любом чате: @yozuv_official_bot и текст\n"
                         "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
@@ -151,7 +196,7 @@ PROFILE = {
         "description": ("Converts Uzbek text to the 2027 Latin alphabet (Ö, Ğ, Ş, Ç).\n\n"
                         "• Send text in Cyrillic or the old Latin alphabet and get it back in the new one\n"
                         "• Buttons switch it to the old Latin alphabet or Cyrillic\n"
-                        "• Converts Word (.docx) and .txt files, keeping their formatting\n"
+                        "• Converts Word (.docx) files keeping their formatting, plus PDF and .txt\n"
                         "• In any chat: @yozuv_official_bot followed by your text\n"
                         "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
@@ -182,6 +227,15 @@ def configure_profile(api_fn=None) -> dict:
 
 def app_button(lang: str = "uz") -> dict:
     return {"inline_keyboard": [[{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}]]}
+
+
+def start_buttons(lang: str = "uz", private: bool = True) -> dict:
+    """Under /start: try an example, read more, and (private chats only) open the app."""
+    rows = [[{"text": t(lang, "demo_button"), "callback_data": "demo"},
+             {"text": t(lang, "help_button"), "callback_data": "help"}]]
+    if private:
+        rows.append([{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}])
+    return {"inline_keyboard": rows}
 
 
 # --------------------------------------------------------------------------- Bot API transport
@@ -310,8 +364,10 @@ def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
     if text.startswith("/"):
         command = text.split()[0].split("@")[0].lower()
         button = {"reply_markup": app_button(lang)} if private else {}   # Mini App buttons: private chats only
-        if command in ("/start", "/help"):
-            api_fn("sendMessage", chat_id=chat, text=t(lang, "start").replace("{bot}", BOT_USERNAME), **button)
+        if command == "/start":
+            api_fn("sendMessage", chat_id=chat, text=t(lang, "start"), reply_markup=start_buttons(lang, private))
+        elif command == "/help":
+            api_fn("sendMessage", chat_id=chat, text=t(lang, "help").replace("{bot}", BOT_USERNAME), **button)
         elif command == "/app":
             api_fn("sendMessage", chat_id=chat, **button,
                    text=t(lang, "app") if button else f"{t(lang, 'app_button')}: {APP_URL}")
@@ -336,6 +392,10 @@ def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
         handle_document(msg, api_fn, upload_fn, download_fn, "new", lang)
     elif message_text(msg) and has_letters(message_text(msg)):
         send_converted(api_fn, chat, message_text(msg), "new", lang, msg["message_id"], already_note=True)
+    elif "photo" in msg:
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "photo"), reply_to_message_id=msg["message_id"])
+    else:                                                 # voice, sticker, emoji only…: say what works
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "send_text"), reply_to_message_id=msg["message_id"])
 
 
 def _current(cq: dict) -> str | None:
@@ -352,6 +412,19 @@ def handle_callback(cq: dict, api_fn, upload_fn, download_fn) -> None:
     kind, _, target = cq.get("data", "").partition(":")
     message = cq.get("message") or {}
     original = message.get("reply_to_message") or {}
+    if kind in ("demo", "help") and message.get("chat"):
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        chat = message["chat"]["id"]
+        if kind == "help":
+            api_fn("sendMessage", chat_id=chat, text=t(lang, "help").replace("{bot}", BOT_USERNAME))
+            return
+        sent = api_fn("sendMessage", chat_id=chat, text=t(lang, "demo"))   # the example, then its conversion
+        example_id = (sent.get("result") or {}).get("message_id")
+        if example_id:
+            send_converted(api_fn, chat, t(lang, "demo"), "new", lang, example_id)
+        else:
+            api_fn("sendMessage", chat_id=chat, text=convert(t(lang, "demo"), "new").text)
+        return
     if target not in TARGETS:
         api_fn("answerCallbackQuery", callback_query_id=cq["id"])
         return
@@ -391,6 +464,26 @@ def handle_inline(iq: dict, api_fn) -> None:
     api_fn("answerInlineQuery", inline_query_id=iq["id"], results=results, cache_time=30, is_personal=False)
 
 
+def pdf_text(data: bytes) -> str:
+    """The text of a PDF, page by page (empty for a scanned PDF)."""
+    import io
+    from pypdf import PdfReader
+    pages = [(page.extract_text() or "").strip() for page in PdfReader(io.BytesIO(data)).pages]
+    return "\n\n".join(p for p in pages if p)
+
+
+def text_to_docx(text: str) -> bytes:
+    """A Word file with one paragraph per line of `text`."""
+    import io
+    from docx import Document
+    doc = Document()
+    for line in text.split("\n"):
+        doc.add_paragraph(line)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()
+
+
 def decode_text(data: bytes) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):    # UTF-16 (Windows "Unicode")
         return data.decode("utf-16")
@@ -405,7 +498,10 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
     doc = msg["document"]
     name = doc.get("file_name") or "matn.txt"
     suffix = Path(name).suffix.lower()
-    if suffix != ".docx" and suffix not in TEXT_FILES:
+    if suffix == ".doc":
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "old_word"), reply_to_message_id=msg["message_id"])
+        return
+    if suffix not in (".docx", ".pdf") and suffix not in TEXT_FILES:
         api_fn("sendMessage", chat_id=chat, text=t(lang, "only_files"), reply_to_message_id=msg["message_id"])
         return
     if doc.get("file_size", 0) > MAX_FILE:
@@ -415,10 +511,18 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
     stem = Path(name).stem
     for tag in FILE_TAG.values():                         # a_yangi.txt -> a_kirill.txt, not a_yangi_kirill.txt
         stem = stem.removesuffix(f"_{tag}")
-    out_name = f"{stem}_{FILE_TAG[target]}{suffix}"
+    out_name = f"{stem}_{FILE_TAG[target]}{'.docx' if suffix == '.pdf' else suffix}"
     try:
         data = download_fn(doc["file_id"], api_fn)
-        if suffix in TEXT_FILES:
+        if suffix == ".pdf":
+            text = pdf_text(data)
+            if not has_letters(text):
+                api_fn("sendMessage", chat_id=chat, text=t(lang, "pdf_scanned"), reply_to_message_id=msg["message_id"])
+                return
+            res = convert(text, target)
+            out = text_to_docx(res.text)
+            note = "\n" + t(lang, "pdf_note") + review_note(res.issues, text, lang)
+        elif suffix in TEXT_FILES:
             text = decode_text(data)
             res = convert(text, target)
             out = res.text.encode("utf-8-sig" if suffix == ".csv" else "utf-8")   # Excel needs the BOM
