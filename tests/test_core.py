@@ -81,3 +81,10 @@ def test_versions_match():
     js = json.loads((root / "js" / "package.json").read_text())["version"]
     mcp = json.loads((root / "server.json").read_text())["version"]  # MCP Registry listing
     assert py == js == mcp == yozuv.__version__
+
+
+def test_brand_lists_match_between_python_and_js():
+    import re
+    from yozuv._brands import BRANDS
+    js = (Path(__file__).parents[1] / "js" / "brands.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'"([a-z]+)"', js)) == set(BRANDS)

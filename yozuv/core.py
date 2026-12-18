@@ -10,6 +10,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from ._cyrillic_words import WORDS as CYRILLIC_WORDS
+from ._brands import BRANDS
 
 # --------------------------------------------------------------------------- characters
 TUTUQ = "\u02bc"          # ʼ  MODIFIER LETTER APOSTROPHE: the official tutuq sign
@@ -100,6 +101,11 @@ def _word_script(word: str) -> str:
 
 _UZ_LATIN = set("abcdefghijklmnopqrstuvwxyzöğşç")
 _UZBEK_MARK = re.compile(rf"[og][{_AP.replace(TUTUQ, '')}].|[öğ]")
+
+
+def _is_brand(word: str) -> bool:
+    """ChatGPT, Chrome, Chevrolet… also with a suffix after an apostrophe (Chrome’da)."""
+    return re.split(f"[{_AP}]", word.lower(), maxsplit=1)[0] in BRANDS
 
 
 def _looks_foreign(word: str) -> bool:
@@ -215,7 +221,7 @@ def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
         word = m.group()
         pieces.append(text[pos:s])
         pos = e
-        if in_protected(s, e) or word.lower().strip(APOSTROPHES) in keep_l:
+        if in_protected(s, e) or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word):
             pieces.append(word)
             continue
         tail = ""
@@ -335,7 +341,7 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         pieces.append(new[pos:s])
         pos = e
         known_uzbek = to == "cyrillic" and word.lower() in CYRILLIC_WORDS   # sath, fath: Uzbek despite "th"
-        skip = (any(ps <= s < pe for ps, pe in protected) or word.lower() in keep_l
+        skip = (any(ps <= s < pe for ps, pe in protected) or word.lower() in keep_l or _is_brand(word)
                 or _word_script(word) != "latin" or (_looks_foreign(word) and not known_uzbek))
         if skip:
             pieces.append(word)
