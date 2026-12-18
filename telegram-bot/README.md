@@ -6,7 +6,7 @@ One Vercel project serves three things:
 - `/mcp`: the online MCP server (`mcp_http.py`; `api/index.py` receives every request that is not a file in `public/` and sends `/mcp` there). Stateless, no sessions, nothing stored; it serves the tools of `yozuv-mcp`. Opening it in a browser leads to the setup steps.
 - `/api`: the Telegram bot webhook (`api/index.py`).
 
-The bot converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin alphabet or Cyrillic; works inline in any chat (`@yourbot text`); converts .docx (keeping formatting) and .txt files. Message text is never stored or logged.
+The bot replies in Uzbek, Russian or English (from the user's Telegram language) and converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin alphabet or Cyrillic; photo captions too. In groups it answers only commands: reply to any message with `/yangi`, `/lotin` or `/kirill`. Works inline in any chat (`@yourbot text`); converts .docx (keeping formatting), .txt, .srt, .md and .csv files, with buttons to get the file in the other scripts; `/app` and the menu button open the converter app inside Telegram. Text already in the new alphabet gets buttons instead of an echo, and the words worth checking are named. Message text is never stored or logged.
 
 ## Deploy on Vercel (free)
 

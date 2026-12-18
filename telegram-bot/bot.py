@@ -1,7 +1,9 @@
 """Telegram bot logic for yozuv. Transport-agnostic: `handle(update, api)` where `api` calls the Bot API.
 
-Features: convert messages (reply buttons switch between scripts), inline mode in any chat,
-.docx/.txt file conversion. Message text is never stored or logged.
+Features: convert messages and photo captions (buttons switch between scripts); /yangi, /lotin, /kirill
+with text or as a reply (works in groups, where only commands are answered); inline mode in any chat;
+.docx, .txt, .srt, .md and .csv files, with buttons for the other scripts; the converter app as a Mini App;
+replies in Uzbek, Russian or English from the user's Telegram language. Text is never stored or logged.
 """
 from __future__ import annotations
 
@@ -23,15 +25,97 @@ APP_URL = os.environ.get("APP_URL", "https://yozuv-bot.vercel.app/app/")   # the
 MAX_FILE = 20 * 1024 * 1024
 LIMIT = 4096
 
-START = ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
-         "Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
-         "Pastdagi tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
-         "Word (.docx) va .txt fayllarni ham yuboring: formatini saqlagan holda ögiraman.\n\n"
-         "Istalgan çatda: @{bot} va matnni yozing.\n\n"
-         "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamchilarga (Claude, ChatGPT) ulaş: "
-         "yozuv-bot.vercel.app\n\n"
-         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi (ÖRQ-1184-son qonun). Matnlaringiz saqlanmaydi.")
-LABELS = {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"}
+TARGETS = ("new", "latin", "cyrillic")
+COMMANDS = {"/yangi": "new", "/new": "new", "/lotin": "latin", "/latin": "latin",
+            "/kirill": "cyrillic", "/cyrillic": "cyrillic"}
+TEXT_FILES = {".txt", ".srt", ".md", ".csv"}
+FILE_TAG = {"new": "yangi", "latin": "lotin", "cyrillic": "kirill"}
+
+# Replies in the user's Telegram language: Uzbek (default), Russian, English.
+TEXTS = {
+    "uz": {
+        "start": ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
+                  "Kirill yoki eski lotin yozuvidagi matnni yuboring: yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
+                  "Tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
+                  "Word (.docx), .txt, .srt, .md va .csv fayllarni ham yuboring: formatini saqlab ögiraman.\n\n"
+                  "Guruhlarda: xabarga javoban /yangi, /lotin yoki /kirill yozing.\n"
+                  "Istalgan çatda: @{bot} va matn.\n\n"
+                  "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamchilarga "
+                  "(Claude, ChatGPT) ulaş: yozuv-bot.vercel.app\n\n"
+                  "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
+        "labels": {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"},
+        "already": "Matn allaqachon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
+        "review": "⚠️ Tekşirib köring: {words}",
+        "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki ögiriladigan xabarga javoban yuboring.",
+        "only_files": "Faqat .docx, .txt, .srt, .md va .csv fayllarni ögiraman.",
+        "too_big": "Fayl juda katta (20 MB dan oşmasin).",
+        "bad_file": "Faylni öqib bölmadi. U buzilmaganini tekşiring va qaytadan yuboring.",
+        "done": "Tayyor ✓ {label}",
+        "lost_text": "Asl matn topilmadi. Matnni qaytadan yuboring.",
+        "lost_file": "Asl fayl topilmadi. Faylni qaytadan yuboring.",
+        "app": "Ilovada matnni yozing yoki qöying: natija darhol chiqadi.",
+        "app_button": "Ilovani ochish",
+    },
+    "ru": {
+        "start": ("Здравствуйте! Я перевожу узбекский текст на новый латинский алфавит 2027 года.\n\n"
+                  "Отправьте текст на кириллице или старой латинице: верну его в новом алфавите (Ö, Ğ, Ş, Ç). "
+                  "Кнопками можно переключить на старую латиницу или кириллицу.\n\n"
+                  "Файлы Word (.docx), .txt, .srt, .md и .csv тоже конвертирую, с сохранением оформления.\n\n"
+                  "В группах: ответьте на сообщение командой /yangi, /lotin или /kirill.\n"
+                  "В любом чате: @{bot} и текст.\n\n"
+                  "Приложение: кнопка «Ilova» внизу. Установка на телефон и компьютер, подключение к ИИ "
+                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
+                  "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
+        "labels": {"new": "Новый алфавит", "latin": "Старая латиница", "cyrillic": "Кириллица"},
+        "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
+        "review": "⚠️ Проверьте: {words}",
+        "usage": "Напишите текст после команды ({cmd} Salom) или отправьте её ответом на сообщение.",
+        "only_files": "Принимаю только файлы .docx, .txt, .srt, .md и .csv.",
+        "too_big": "Файл слишком большой (до 20 МБ).",
+        "bad_file": "Не удалось прочитать файл. Проверьте, что он не повреждён, и отправьте снова.",
+        "done": "Готово ✓ {label}",
+        "lost_text": "Исходный текст не найден. Отправьте его ещё раз.",
+        "lost_file": "Исходный файл не найден. Отправьте его ещё раз.",
+        "app": "Пишите или вставляйте текст в приложении: результат появится сразу.",
+        "app_button": "Открыть приложение",
+    },
+    "en": {
+        "start": ("Hello! I convert Uzbek text to the 2027 Latin alphabet.\n\n"
+                  "Send text in Cyrillic or the old Latin alphabet and get it back in the new one (Ö, Ğ, Ş, Ç). "
+                  "Buttons switch it to the old Latin alphabet or Cyrillic.\n\n"
+                  "I also convert Word (.docx), .txt, .srt, .md and .csv files, keeping their formatting.\n\n"
+                  "In groups: reply to a message with /yangi, /lotin or /kirill.\n"
+                  "In any chat: @{bot} followed by your text.\n\n"
+                  "App: the «Ilova» button below. Install it on your phone or computer, or connect AI assistants "
+                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
+                  "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
+        "labels": {"new": "New alphabet", "latin": "Old Latin", "cyrillic": "Cyrillic"},
+        "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
+        "review": "⚠️ Please check: {words}",
+        "usage": "Write text after the command ({cmd} Salom) or send it as a reply to a message.",
+        "only_files": "I convert .docx, .txt, .srt, .md and .csv files only.",
+        "too_big": "The file is too large (20 MB at most).",
+        "bad_file": "I couldn't read this file. Check that it isn't damaged and send it again.",
+        "done": "Done ✓ {label}",
+        "lost_text": "The original text is gone. Please send it again.",
+        "lost_file": "The original file is gone. Please send it again.",
+        "app": "Type or paste text in the app: the result appears at once.",
+        "app_button": "Open the app",
+    },
+}
+START = TEXTS["uz"]["start"]
+LABELS = TEXTS["uz"]["labels"]
+_RU_READERS = {"ru", "uk", "be", "kk", "ky", "tg"}
+
+
+def lang_of(user: dict | None) -> str:
+    code = ((user or {}).get("language_code") or "uz").split("-")[0].lower()
+    return "uz" if code == "uz" else "ru" if code in _RU_READERS else "en"
+
+
+def t(lang: str, key: str, **kw) -> str:
+    return TEXTS[lang][key].format(**kw) if kw else TEXTS[lang][key]
+
 
 # Bot profile shown in Telegram, per app language ("" = default, used for Uzbek and everyone else).
 # Limits: name 64, description 512, short description 120 characters.
@@ -46,7 +130,8 @@ PROFILE = {
                         "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
-        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("help", "Qanday foydalaniş")],
+        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("yangi", "Yangi alifboga (javoban ham)"),
+                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("help", "Qanday foydalaniş")],
     },
     "ru": {
         "name": "Yozuv — новый узбекский алфавит",
@@ -58,7 +143,8 @@ PROFILE = {
                         "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
         "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
-        "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("help", "Как пользоваться")],
+        "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("yangi", "В новый алфавит (можно ответом)"),
+                     ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("help", "Как пользоваться")],
     },
     "en": {
         "name": "Yozuv — new Uzbek alphabet",
@@ -70,7 +156,8 @@ PROFILE = {
                         "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
         "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
-        "commands": [("start", "About the bot"), ("app", "Open the app"), ("help", "How to use it")],
+        "commands": [("start", "About the bot"), ("app", "Open the app"), ("yangi", "To the new alphabet (also as a reply)"),
+                     ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("help", "How to use it")],
     },
 }
 
@@ -93,8 +180,8 @@ def configure_profile(api_fn=None) -> dict:
     return results
 
 
-def app_button() -> dict:
-    return {"inline_keyboard": [[{"text": "Ilovani ochish", "web_app": {"url": APP_URL}}]]}
+def app_button(lang: str = "uz") -> dict:
+    return {"inline_keyboard": [[{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}]]}
 
 
 # --------------------------------------------------------------------------- Bot API transport
@@ -132,101 +219,220 @@ def download(file_id: str, api_fn=api) -> bytes:
 
 
 # --------------------------------------------------------------------------- helpers
-def keyboard(current: str) -> dict:
-    return {"inline_keyboard": [[{"text": ("✓ " if k == current else "") + v, "callback_data": f"to:{k}"}
-                                 for k, v in LABELS.items()]]}
+def keyboard(current: str, lang: str = "uz", prefix: str = "to") -> dict:
+    """Buttons for the three scripts; prefix "to" re-converts a text, "f" a file."""
+    labels = TEXTS[lang]["labels"]
+    return {"inline_keyboard": [[{"text": ("✓ " if k == current else "") + labels[k], "callback_data": f"{prefix}:{k}"}
+                                 for k in TARGETS]]}
 
 
 def chunks(text: str):
-    for i in range(0, len(text), LIMIT):
-        yield text[i:i + LIMIT]
+    """Pieces of at most LIMIT characters, cut at a line break or space where possible."""
+    while len(text) > LIMIT:
+        cut = text.rfind("\n", 0, LIMIT)
+        if cut < LIMIT // 2:
+            cut = text.rfind(" ", 0, LIMIT)
+        if cut <= 0:
+            cut = LIMIT
+        yield text[:cut]
+        text = text[cut + 1:] if text[cut] in " \n" else text[cut:]
+    yield text
 
 
-def review_note(issues) -> str:
-    n = sum(1 for i in issues if i.kind in ("ambiguous", "mixed_script"))
-    return f"\n\n⚠️ {n} ta joyni tekşirib çiqing." if n else ""
+def _word_at(text: str, start: int, end: int) -> str:
+    """The whole word around text[start:end] (an issue can mark one letter, such as Щ)."""
+    inside = lambda c: c.isalpha() or c in "'ʻʼ‘’`"
+    while start > 0 and inside(text[start - 1]):
+        start -= 1
+    while end < len(text) and inside(text[end]):
+        end += 1
+    return text[start:end]
+
+
+def review_note(issues, source: str = "", lang: str = "uz") -> str:
+    """Names the words to check (up to five)."""
+    words = []
+    for i in issues:
+        if i.kind in ("ambiguous", "mixed_script"):
+            w = _word_at(source, i.start, i.end) if source else i.suggestion or "?"
+            if w and f"«{w}»" not in words:
+                words.append(f"«{w}»")
+    if not words:
+        return ""
+    more = f" +{len(words) - 5}" if len(words) > 5 else ""
+    return "\n\n" + t(lang, "review", words=", ".join(words[:5]) + more)
+
+
+def message_text(msg: dict | None) -> str:
+    """The text of a message, or the caption of a photo or video."""
+    msg = msg or {}
+    return msg.get("text") or msg.get("caption") or ""
+
+
+def strip_command(text: str) -> str:
+    return text.split(maxsplit=1)[1] if text.startswith("/") and len(text.split(maxsplit=1)) > 1 else (
+        "" if text.startswith("/") else text)
+
+
+def send_converted(api_fn, chat, text: str, target: str, lang: str, reply_to: int, already_note: bool = False):
+    """Send `text` converted to `target`; buttons switch scripts when it fits in one message."""
+    res = convert(text, target)
+    if already_note and res.text == text:
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "already"), reply_to_message_id=reply_to,
+               reply_markup=keyboard(target, lang))
+        return
+    parts = list(chunks(res.text + review_note(res.issues, text, lang)))
+    for j, part in enumerate(parts):
+        extra = {"reply_markup": keyboard(target, lang)} if len(parts) == 1 else {}
+        api_fn("sendMessage", chat_id=chat, text=part, reply_to_message_id=reply_to, **extra)
+
+
+def has_letters(text: str) -> bool:
+    return any(c.isalpha() for c in text)
 
 
 # --------------------------------------------------------------------------- handlers
 def handle(update: dict, api_fn=api, upload_fn=api_upload, download_fn=download) -> None:
     if "message" in update:
-        msg = update["message"]
-        chat = msg["chat"]["id"]
-        text = msg.get("text")
-        if text and text.startswith("/"):
-            command = text.split()[0].split("@")[0]
-            # Mini App buttons work in private chats only
-            button = {"reply_markup": app_button()} if msg["chat"].get("type") == "private" else {}
-            if command in ("/start", "/help"):
-                api_fn("sendMessage", chat_id=chat, text=START.replace("{bot}", BOT_USERNAME), **button)
-            elif command == "/app":
-                api_fn("sendMessage", chat_id=chat, **button, text=(
-                    "Ilovada matnni yozing yoki qöying: natija darhol chiqadi." if button
-                    else f"Ilova: {APP_URL}"))
-            return
-        if text:
-            res = convert(text, "new")
-            parts = list(chunks(res.text + review_note(res.issues)))
-            for j, part in enumerate(parts):
-                extra = {"reply_markup": keyboard("new")} if j == len(parts) - 1 and len(parts) == 1 else {}
-                api_fn("sendMessage", chat_id=chat, text=part, reply_to_message_id=msg["message_id"], **extra)
-            return
-        if "document" in msg:
-            handle_document(msg, api_fn, upload_fn, download_fn)
+        handle_message(update["message"], api_fn, upload_fn, download_fn)
+    elif "callback_query" in update:
+        handle_callback(update["callback_query"], api_fn, upload_fn, download_fn)
+    elif "inline_query" in update:
+        handle_inline(update["inline_query"], api_fn)
+
+
+def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
+    chat = msg["chat"]["id"]
+    private = msg["chat"].get("type", "private") == "private"
+    lang = lang_of(msg.get("from"))
+    text = msg.get("text") or ""
+
+    if text.startswith("/"):
+        command = text.split()[0].split("@")[0].lower()
+        button = {"reply_markup": app_button(lang)} if private else {}   # Mini App buttons: private chats only
+        if command in ("/start", "/help"):
+            api_fn("sendMessage", chat_id=chat, text=t(lang, "start").replace("{bot}", BOT_USERNAME), **button)
+        elif command == "/app":
+            api_fn("sendMessage", chat_id=chat, **button,
+                   text=t(lang, "app") if button else f"{t(lang, 'app_button')}: {APP_URL}")
+        elif command in COMMANDS:
+            target = COMMANDS[command]
+            replied = msg.get("reply_to_message")
+            if strip_command(text):                      # /kirill matn
+                send_converted(api_fn, chat, strip_command(text), target, lang, msg["message_id"])
+            elif message_text(replied):                  # /kirill as a reply: convert that message
+                send_converted(api_fn, chat, message_text(replied), target, lang, replied["message_id"])
+            elif replied and replied.get("document"):    # /kirill as a reply to a file
+                handle_document(replied, api_fn, upload_fn, download_fn, target, lang)
+            else:
+                api_fn("sendMessage", chat_id=chat, text=t(lang, "usage", cmd=command),
+                       reply_to_message_id=msg["message_id"])
         return
 
-    if "callback_query" in update:
-        cq = update["callback_query"]
-        target = cq.get("data", "").removeprefix("to:")
-        original = (cq.get("message") or {}).get("reply_to_message", {}).get("text")
-        if target not in LABELS or not original:
-            api_fn("answerCallbackQuery", callback_query_id=cq["id"], text="Asl matn topilmadi. Matnni qaytadan yuboring.")
-            return
-        res = convert(original, target)
-        api_fn("editMessageText", chat_id=cq["message"]["chat"]["id"], message_id=cq["message"]["message_id"],
-               text=(res.text + review_note(res.issues))[:LIMIT], reply_markup=keyboard(target))
+    # In groups only commands are answered, so the bot never floods a conversation.
+    if not private:
+        return
+    if "document" in msg:
+        handle_document(msg, api_fn, upload_fn, download_fn, "new", lang)
+    elif message_text(msg) and has_letters(message_text(msg)):
+        send_converted(api_fn, chat, message_text(msg), "new", lang, msg["message_id"], already_note=True)
+
+
+def _current(cq: dict) -> str | None:
+    """The script marked ✓ on the pressed message, if any."""
+    for row in ((cq.get("message") or {}).get("reply_markup") or {}).get("inline_keyboard", []):
+        for b in row:
+            if b.get("text", "").startswith("✓ "):
+                return b.get("callback_data", "").split(":")[-1]
+    return None
+
+
+def handle_callback(cq: dict, api_fn, upload_fn, download_fn) -> None:
+    lang = lang_of(cq.get("from"))
+    kind, _, target = cq.get("data", "").partition(":")
+    message = cq.get("message") or {}
+    original = message.get("reply_to_message") or {}
+    if target not in TARGETS:
         api_fn("answerCallbackQuery", callback_query_id=cq["id"])
         return
 
-    if "inline_query" in update:
-        iq = update["inline_query"]
-        q = iq.get("query", "").strip()
-        if not q:
-            api_fn("answerInlineQuery", inline_query_id=iq["id"], results=[], cache_time=300)
+    if kind == "f":                                       # a converted file: convert the original again
+        if not original.get("document"):
+            api_fn("answerCallbackQuery", callback_query_id=cq["id"], text=t(lang, "lost_file"), show_alert=True)
             return
-        results = []
-        for k, label in LABELS.items():
-            out = convert(q, k).text
-            results.append({"type": "article", "id": k, "title": label, "description": out[:100],
-                            "input_message_content": {"message_text": out}})
-        api_fn("answerInlineQuery", inline_query_id=iq["id"], results=results, cache_time=30, is_personal=False)
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        handle_document(original, api_fn, upload_fn, download_fn, target, lang)
+        return
+
+    source = strip_command(message_text(original))       # "/kirill matn" -> "matn"
+    if not source:
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"], text=t(lang, "lost_text"), show_alert=True)
+        return
+    if _current(cq) == target:                            # already showing this script
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        return
+    res = convert(source, target)
+    api_fn("editMessageText", chat_id=message["chat"]["id"], message_id=message["message_id"],
+           text=next(chunks(res.text + review_note(res.issues, source, lang))), reply_markup=keyboard(target, lang))
+    api_fn("answerCallbackQuery", callback_query_id=cq["id"])
 
 
-def handle_document(msg: dict, api_fn, upload_fn, download_fn) -> None:
+def handle_inline(iq: dict, api_fn) -> None:
+    lang = lang_of(iq.get("from"))
+    q = iq.get("query", "").strip()
+    if not q:
+        api_fn("answerInlineQuery", inline_query_id=iq["id"], results=[], cache_time=300)
+        return
+    results = []
+    for k in TARGETS:
+        out = convert(q, k).text
+        results.append({"type": "article", "id": k, "title": TEXTS[lang]["labels"][k], "description": out[:100],
+                        "input_message_content": {"message_text": out}})
+    api_fn("answerInlineQuery", inline_query_id=iq["id"], results=results, cache_time=30, is_personal=False)
+
+
+def decode_text(data: bytes) -> str:
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):    # UTF-16 (Windows "Unicode")
+        return data.decode("utf-16")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1251")                      # older Windows Cyrillic files
+
+
+def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "new", lang: str = "uz") -> None:
     chat = msg["chat"]["id"]
     doc = msg["document"]
     name = doc.get("file_name") or "matn.txt"
     suffix = Path(name).suffix.lower()
-    if suffix not in (".docx", ".txt"):
-        api_fn("sendMessage", chat_id=chat, text="Faqat .docx va .txt fayllar qabul qilinadi.")
+    if suffix != ".docx" and suffix not in TEXT_FILES:
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "only_files"), reply_to_message_id=msg["message_id"])
         return
     if doc.get("file_size", 0) > MAX_FILE:
-        api_fn("sendMessage", chat_id=chat, text="Fayl juda katta (20 MB dan oşmasin).")
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "too_big"), reply_to_message_id=msg["message_id"])
         return
-    data = download_fn(doc["file_id"], api_fn)
-    out_name = f"{Path(name).stem}_yangi{suffix}"
-    if suffix == ".txt":
-        try:
-            text = data.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            text = data.decode("cp1251")
-        res = convert(text, "new")
-        out, note = res.text.encode("utf-8"), review_note(res.issues)
-    else:
-        with tempfile.TemporaryDirectory() as d:
-            src, dst = Path(d) / "in.docx", Path(d) / "out.docx"
-            src.write_bytes(data)
-            convert_docx(str(src), str(dst), "new")
-            out, note = dst.read_bytes(), ""
-    upload_fn("sendDocument", "document", out_name, out, chat_id=chat,
-              reply_to_message_id=msg["message_id"], caption="Tayyor ✓ Yangi alifbo (Ö Ğ Ş Ç)" + note)
+    api_fn("sendChatAction", chat_id=chat, action="upload_document")
+    stem = Path(name).stem
+    for tag in FILE_TAG.values():                         # a_yangi.txt -> a_kirill.txt, not a_yangi_kirill.txt
+        stem = stem.removesuffix(f"_{tag}")
+    out_name = f"{stem}_{FILE_TAG[target]}{suffix}"
+    try:
+        data = download_fn(doc["file_id"], api_fn)
+        if suffix in TEXT_FILES:
+            text = decode_text(data)
+            res = convert(text, target)
+            out = res.text.encode("utf-8-sig" if suffix == ".csv" else "utf-8")   # Excel needs the BOM
+            note = review_note(res.issues, text, lang)
+        else:
+            with tempfile.TemporaryDirectory() as d:
+                src, dst = Path(d) / "in.docx", Path(d) / "out.docx"
+                src.write_bytes(data)
+                convert_docx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), ""
+    except Exception as e:  # damaged or not really a .docx; log the type only, never content
+        print("file error:", type(e).__name__)
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "bad_file"), reply_to_message_id=msg["message_id"])
+        return
+    caption = (t(lang, "done", label=TEXTS[lang]["labels"][target]) + note)[:1024]
+    upload_fn("sendDocument", "document", out_name, out, chat_id=chat, reply_to_message_id=msg["message_id"],
+              caption=caption, reply_markup=json.dumps(keyboard(target, lang, "f")))

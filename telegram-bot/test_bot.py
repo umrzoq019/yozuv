@@ -136,3 +136,102 @@ def test_menu_button_opens_the_app():
     assert out["menu_button"] is True
     (m, p), = [c for c in f.calls if c[0] == "setChatMenuButton"]
     assert p["menu_button"] == {"type": "web_app", "text": "Ilova", "web_app": {"url": bot.APP_URL}}
+
+
+def _msg(text, chat_type="private", lang=None, **extra):
+    m = {"message_id": 7, "chat": {"id": 1, "type": chat_type}, "text": text, **extra}
+    if lang:
+        m["from"] = {"id": 2, "language_code": lang}
+    return {"message": m}
+
+
+def test_text_already_in_new_alphabet_offers_buttons():
+    f = Fake()
+    bot.handle(_msg("Özbekiston şahri"), f.api)
+    m, p = f.calls[0]
+    assert p["text"] == bot.TEXTS["uz"]["already"]
+    assert [b["callback_data"] for b in p["reply_markup"]["inline_keyboard"][0]] == ["to:new", "to:latin", "to:cyrillic"]
+
+
+def test_replies_in_users_language():
+    f = Fake()
+    bot.handle(_msg("/start", lang="ru"), f.api)
+    bot.handle(_msg("Toshkent", lang="en"), f.api)
+    assert f.calls[0][1]["text"].startswith("Здравствуйте")
+    assert f.calls[1][1]["reply_markup"]["inline_keyboard"][0][2]["text"] == "Cyrillic"
+
+
+def test_groups_answer_commands_only():
+    f = Fake()
+    bot.handle(_msg("Toshkent shahri", chat_type="group"), f.api)
+    assert f.calls == []
+    replied = {"message_id": 3, "chat": {"id": 1}, "text": "Oʻzbekiston"}
+    bot.handle(_msg("/kirill@yozuvbot", chat_type="group", reply_to_message=replied), f.api)
+    (m, p), = f.calls
+    assert p["text"] == "Ўзбекистон" and p["reply_to_message_id"] == 3
+
+
+def test_command_with_text_and_usage_hint():
+    f = Fake()
+    bot.handle(_msg("/lotin Özbekiston şahri"), f.api)
+    bot.handle(_msg("/kirill"), f.api)
+    assert f.calls[0][1]["text"] == "Oʻzbekiston shahri"
+    assert "/kirill" in f.calls[1][1]["text"]
+
+
+def test_callback_on_command_reply_strips_command_and_skips_same_script():
+    f = Fake()
+    upd = {"callback_query": {"id": "q", "data": "to:cyrillic", "message": {
+        "message_id": 9, "chat": {"id": 1}, "reply_to_message": {"text": "/lotin Özbekiston"},
+        "reply_markup": bot.keyboard("latin")}}}
+    bot.handle(upd, f.api)
+    assert f.calls[0][1]["text"] == "Ўзбекистон"
+    f2 = Fake()
+    upd["callback_query"]["message"]["reply_markup"] = bot.keyboard("cyrillic")
+    bot.handle(upd, f2.api)
+    assert [m for m, _ in f2.calls] == ["answerCallbackQuery"]          # no "message is not modified" error
+
+
+def test_photo_caption_is_converted():
+    f = Fake()
+    bot.handle({"message": {"message_id": 4, "chat": {"id": 1, "type": "private"}, "photo": [{}],
+                            "caption": "Toshkent shahri"}}, f.api)
+    assert f.calls[0][1]["text"] == "Toşkent şahri"
+
+
+def test_review_note_names_the_words():
+    f = Fake()
+    bot.handle(_msg("Щётка ва тош"), f.api)
+    assert "«Щётка»" in f.calls[0][1]["text"]
+
+
+def test_file_buttons_convert_the_original_again():
+    f = Fake()
+    original = {"message_id": 2, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "a_yangi.txt", "file_size": 9}}
+    upd = {"callback_query": {"id": "q", "data": "f:cyrillic", "message": {"message_id": 8, "chat": {"id": 1},
+                                                                          "reply_to_message": original}}}
+    bot.handle(upd, f.api, f.upload, lambda fid, api: "Toshkent".encode())
+    m, p = f.calls[-1]
+    assert m == "sendDocument" and p["filename"] == "a_kirill.txt" and p["data"].decode() == "Тошкент"
+    assert '"f:cyrillic"' in p["reply_markup"]
+
+
+def test_text_file_encodings():
+    assert bot.decode_text("Тошкент".encode("utf-16")) == "Тошкент"
+    assert bot.decode_text("Тошкент".encode("cp1251")) == "Тошкент"
+    assert bot.decode_text("\ufeffshahar".encode("utf-8")) == "shahar"
+
+
+def test_damaged_docx_gets_an_answer():
+    f = Fake()
+    msg = {"message_id": 3, "chat": {"id": 1, "type": "private"},
+           "document": {"file_id": "x", "file_name": "b.docx", "file_size": 10}}
+    bot.handle({"message": msg}, f.api, f.upload, lambda fid, api: b"not a zip")
+    assert f.calls[-1][1]["text"] == bot.TEXTS["uz"]["bad_file"]
+
+
+def test_long_text_splits_at_spaces_without_losing_words():
+    text = ("soʻz " * 2000).strip()
+    parts = list(bot.chunks(bot.convert(text, "new").text))
+    assert len(parts) > 1 and all(len(p) <= bot.LIMIT for p in parts)
+    assert " ".join(parts).split() == bot.convert(text, "new").text.split()
