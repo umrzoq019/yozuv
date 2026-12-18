@@ -8,3 +8,4 @@ node_modules/
 .env
 tests/corpus/.sample.jsonl
 tests/corpus/.lexicon-sample.jsonl
+tests/corpus/.compare-sample.jsonl

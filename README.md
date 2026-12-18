@@ -29,6 +29,24 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 { "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
 ```
 
+## How it compares
+
+The same Uzbek text through yozuv and the two other open-source libraries, alifbo 0.6.1 and UzTransliterator 2.0.2 (December 2026):
+
+| | yozuv | alifbo | UzTransliterator |
+|---|---|---|---|
+| Cyrillic words back exactly after Cyrillic → Latin → Cyrillic¹ | **99.56%** | 97.57% | 94.74% |
+| Wrong words per 1,000 | **4.4** | 24.3 | 52.6 |
+| Words with a known correct spelling, 1995 alphabet² | **60/60** | 47/60 | 51/60 |
+| New alphabet (Ö Ğ Ş Ç) | yes, 10/10 | yes, 10/10 | no |
+| Python and JavaScript | yes | yes | Python |
+| Website, phone and desktop apps, Telegram bot, online MCP server | yes | no | no |
+
+¹ 1,457 Cyrillic documents (984,131 words) from the [Uzbek Language Corpus](https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus), none of them used to build yozuv's word list. A document a library crashes on counts as wrong (UzTransliterator: 2).
+² Typical misses elsewhere: sement → семент, kompyuter → компютер, iyun → июн, iPhone → иПҳоне, ШАҲАР → ShAHAR.
+
+UzTransliterator is about twice as fast (0.68 against 0.30 million characters a second); alifbo explains each guess with its alternatives. Run it yourself: `pip install alifbo UzTransliterator` and `python tests/corpus/compare.py`.
+
 ## Install
 
 ```bash
@@ -90,7 +108,7 @@ Also included:
 
 ## Known limits
 
-- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 5,600 words learned from 68,000 documents of the open Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, iyun = июнь, kompetensiya = компетенция), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). On documents the list was not built from, 99.7% of Cyrillic words come back exactly after a trip to Latin and back (99.1% without the list). Rarer Russian loanwords need checking; where both spellings are about equally common (модул, модуль) the plain one is used.
+- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 5,600 words learned from 68,000 documents of the open Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, iyun = июнь, kompetensiya = компетенция), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). On corpus documents the list was not built from, 99.6% of Cyrillic words come back exactly after a trip to Latin and back (see [How it compares](#how-it-compares)). Rarer Russian loanwords need checking; where both spellings are about equally common (модул, модуль) the plain one is used.
 - **Foreign words without w/th/c** (English "she", brand "Chevrolet") are converted unless listed in `keep`.
 - **"o" + apostrophe at the end of a word** is treated as a closing quote, kept as written and reported for review.
 - Щ has no fixed Uzbek Latin form; it is converted to şç and reported.
