@@ -1,15 +1,18 @@
 # Releasing
 
-Publishing a GitHub release builds the package, attaches the files to the release and publishes to PyPI and npm (`.github/workflows/publish.yml`). No tokens are stored in the repository: both registries trust this workflow directly (trusted publishing).
+Publishing a GitHub release builds the package, attaches the files to the release and publishes to PyPI, npm and GitHub Packages (`.github/workflows/publish.yml`). No tokens are stored in the repository: both registries trust this workflow directly (trusted publishing).
 
 ## One-time setup
 
 **PyPI:** done (0.1.0 was published by the workflow).
 
+**GitHub Packages:** nothing to set up. Each release also publishes `@umrzoq019/yozuv` there with the workflow's own token, and it shows under **Packages** on the repository page. The first time, open the package's **Package settings** and check that its visibility is **Public**.
+
 **npm:** 0.1.0 was published by hand, because npm only lets you link a package that already exists. Link it once:
 
 1. Sign in at [npmjs.com](https://www.npmjs.com), open the `yozuv` package, then **Settings → Trusted Publisher → GitHub Actions**.
 2. Fill in: organization or user `umrzoq019`, repository `yozuv`, workflow filename `publish.yml`, environment `npm`. Save.
+   If you'd rather not link it, use a token instead: on npmjs.com, **Access Tokens → Generate New Token → Granular Access Token** with read and write access to `yozuv`, then save it on GitHub under **Settings → Secrets and variables → Actions → New repository secret**, named `NPM_TOKEN`. The workflow uses it when trusted publishing isn't linked.
 3. Optional, on the same page: under **Publishing access**, choose to require two-factor authentication and disallow tokens. The workflow still works, and nobody can publish with a stolen token.
 
 ## Each release
@@ -18,7 +21,7 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 2. Add a section at the top of `CHANGELOG.md`.
 3. Commit and push to `main`, and wait for the tests to pass.
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
-5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/), [npm](https://www.npmjs.com/package/yozuv) and the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.umrzoq019/yozuv).
+5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/), [npm](https://www.npmjs.com/package/yozuv), [GitHub Packages](https://github.com/umrzoq019/yozuv/packages) and the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.umrzoq019/yozuv).
 
 6. The Telegram bot, website and online MCP server (`telegram-bot/`) install `yozuv` from PyPI. Raise the minimum in `telegram-bot/requirements.txt` to the new version and push, so Vercel redeploys with it.
 
