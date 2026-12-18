@@ -14,11 +14,11 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 
 ## Each release
 
-1. Raise the version in `pyproject.toml`, `js/package.json` and `yozuv/__init__.py` (the tests check they match).
+1. Raise the version in `pyproject.toml`, `js/package.json`, `server.json` and `yozuv/__init__.py` (the tests check they match).
 2. Add a section at the top of `CHANGELOG.md`.
 3. Commit and push to `main`, and wait for the tests to pass.
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
-5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/) and [npm](https://www.npmjs.com/package/yozuv).
+5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/), [npm](https://www.npmjs.com/package/yozuv) and the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.umrzoq019/yozuv).
 
 6. The Telegram bot, website and online MCP server (`telegram-bot/`) install `yozuv` from PyPI. Raise the minimum in `telegram-bot/requirements.txt` to the new version and push, so Vercel redeploys with it.
 
