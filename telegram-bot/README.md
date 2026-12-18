@@ -9,7 +9,8 @@ Converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin
 3. Add environment variables: `BOT_TOKEN` (from BotFather), `BOT_USERNAME` (without @), `WEBHOOK_SECRET` (a long random string of letters, digits, `_` and `-` only: Telegram rejects other characters).
 4. Redeploy so the variables take effect, then open this link once in your browser:
    `https://YOUR-PROJECT.vercel.app/api?setup=YOUR_WEBHOOK_SECRET`
-   It registers the webhook and the /start command, and shows Telegram's answer (`"ok": true`).
+   It registers the webhook and sets the bot's name, descriptions and commands in Uzbek, Russian and English (texts in `PROFILE` in `bot.py`), and shows Telegram's answers.
+5. Profile picture: in @BotFather send `/setuserpic`, choose the bot and send [`assets/avatar.png`](assets/avatar.png). Inline placeholder: `/setinline`, then `Matn yozing — yangi alifboga ögiraman`.
 
 `requirements.txt` installs `yozuv` from PyPI.
 

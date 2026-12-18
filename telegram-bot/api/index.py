@@ -52,5 +52,5 @@ class handler(BaseHTTPRequestHandler):
         host = self.headers.get("x-forwarded-host") or self.headers.get("host")
         hook = bot.api("setWebhook", url=f"https://{host}/api", secret_token=SECRET,
                        allowed_updates=["message", "callback_query", "inline_query"])
-        cmds = bot.api("setMyCommands", commands=[{"command": "start", "description": "Bot haqida"}])
-        self._reply(200, json.dumps({"webhook": hook, "commands": cmds}, ensure_ascii=False), "application/json")
+        profile = bot.configure_profile() if hook.get("ok") else "skipped: webhook failed"
+        self._reply(200, json.dumps({"webhook": hook, "profile": profile}, ensure_ascii=False, indent=1), "application/json")
