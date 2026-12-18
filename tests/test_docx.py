@@ -1,0 +1,101 @@
+"""Word conversion keeps formatting and converts words split across runs as whole words."""
+import pytest
+
+docx = pytest.importorskip("docx")
+from docx.oxml import OxmlElement  # noqa: E402
+from docx.oxml.ns import qn  # noqa: E402
+
+from yozuv.docx import convert_docx, convert_runs  # noqa: E402
+
+
+def test_split_words_convert_as_whole_words():
+    assert convert_runs(["Ўзб", "екистон"]) == ["Özb", "ekiston"]          # not Özbyekiston
+    assert convert_runs(["ТОШ", "КЕНТ ш", "аҳри"]) == ["TOŞ", "KENT ş", "ahri"]
+    assert convert_runs(["Tos", "hkent"]) == ["Toş", "kent"]                 # sh split: ş stays with s
+    assert convert_runs(["o", "'zbek"]) == ["ö", "zbek"]
+    assert convert_runs(["", "shahar", ""]) == ["", "şahar", ""]
+    assert convert_runs(["iPh", "one"]) == ["iPh", "one"]                  # brand kept whole
+
+
+def test_convert_runs_keeps_every_character():
+    texts = ["Oʻzbekiston ", "Respublikasi", " poytaxti ", "Toshkent", " shahri."]
+    out = convert_runs(texts)
+    assert "".join(out) == "Özbekiston Respublikasi poytaxti Toşkent şahri."
+    assert out[1] == "Respublikasi" and out[3] == "Toşkent"                # unchanged runs stay put
+
+
+def test_word_alignment_matches_whole_alignment():
+    from difflib import SequenceMatcher
+
+    from yozuv.docx import _opcodes
+
+    def apply(a, b, ops):
+        return "".join(b[j1:j2] for _, _, _, j1, j2 in ops)
+
+    for a, b in [("Тошкент  шаҳри\tва\nСамарқанд", "Toşkent  şahri\tva\nSamarqand"),
+                 (" сўз ", " söz "), ("a b", "ab")]:              # last: whitespace differs
+        ops = list(_opcodes(a, b))
+        assert apply(a, b, ops) == b
+        assert sum(i2 - i1 for _, i1, i2, _, _ in ops) == len(a)
+    a, b = "ТОШКЕНТ шаҳри", "TOŞKENT şahri"
+    whole = SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+    assert apply(a, b, _opcodes(a, b)) == apply(a, b, whole)
+
+
+def test_long_paragraph_is_fast():
+    import time
+    text = "Ўзбекистон Республикаси ТОШКЕНТ шаҳрида қўшиқ айтишди. " * 1000   # ~55,000 characters
+    pieces = [text[i:i + 37] for i in range(0, len(text), 37)]
+    t = time.perf_counter()
+    out = convert_runs(pieces, "latin")
+    assert time.perf_counter() - t < 5                                  # was ~45 s before
+    assert len(out) == len(pieces) and "".join(out).startswith("Oʻzbekiston Respublikasi TOSHKENT")
+
+
+def _hyperlink(paragraph, text):
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("w:anchor"), "x")
+    run = OxmlElement("w:r")
+    t = OxmlElement("w:t")
+    t.text = text
+    run.append(t)
+    link.append(run)
+    paragraph._p.append(link)
+
+
+def test_convert_docx_everywhere(tmp_path):
+    d = docx.Document()
+    p = d.add_paragraph()
+    p.add_run("Ўзб")
+    p.add_run("екистон").bold = True
+    _hyperlink(d.add_paragraph("Havola: "), "Toshkent shahri")
+    table = d.add_table(rows=1, cols=2)
+    table.cell(0, 0).text = "choy"
+    table.cell(0, 1).add_table(rows=1, cols=1).cell(0, 0).text = "bogʻ"         # nested table
+    section = d.sections[0]
+    section.different_first_page_header_footer = True
+    section.first_page_header.paragraphs[0].text = "Sheʼr"
+    src, dst = tmp_path / "a.docx", tmp_path / "b.docx"
+    d.save(src)
+
+    convert_docx(str(src), str(dst))
+    out = docx.Document(dst)
+    first = out.paragraphs[0]
+    assert first.text == "Özbekiston" and [r.bold for r in first.runs] == [None, True]
+    assert [r.text for r in first.runs] == ["Özb", "ekiston"]
+    assert "Toşkent şahri" in out.paragraphs[1]._p.xml                    # hyperlink text
+    assert out.tables[0].cell(0, 0).text == "çoy"
+    assert out.tables[0].cell(0, 1).tables[0].cell(0, 0).text == "boğ"
+    s = out.sections[0]
+    assert s.first_page_header.paragraphs[0].text == "Şeʼr"
+    assert s.header.is_linked_to_previous                                    # no header was added
+
+
+def test_merged_cells_convert_once(tmp_path):
+    d = docx.Document()
+    t = d.add_table(rows=1, cols=2)
+    t.cell(0, 0).merge(t.cell(0, 1)).text = "Ўзбекистон"
+    src, dst = tmp_path / "a.docx", tmp_path / "b.docx"
+    d.save(src)
+    assert convert_docx(str(src), str(dst)) == 1
+    assert docx.Document(dst).tables[0].cell(0, 0).text == "Özbekiston"
