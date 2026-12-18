@@ -3,341 +3,377 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>yozuv — özbekça matn: yangi alifbo, lotin, kirill</title>
-<meta name="description" content="Özbekça matnni 2027 yilgi yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotin alifbosiga va kirillga ögiring. Claude, ChatGPT va boşqa AI yordamchilarga ulang, Telegram botdan foydalaning.">
-<link rel="icon" href="/icon.png">
+<title>yozuv — kirill, lotin va yangi alifbo (Ö Ğ Ş Ç) ögirgiçi</title>
+<meta name="description" content="Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotinga va kirillga bepul va çeklovsiz ögiring: matn, Word, PDF. Telefon, kompyuter, brauzer, Word, Telegram va AI yordamçilar uçun.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" sizes="192x192">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0c5a68">
+<meta name="theme-color" content="#0d2a6e">
+<meta property="og:title" content="yozuv — kirill, lotin va yangi alifbo">
+<meta property="og:description" content="Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirillga bepul ögiring.">
+<meta property="og:image" content="https://yozuv-bot.vercel.app/og.png">
+<meta property="og:url" content="https://yozuv-bot.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/converter.css">
 <style>
-  :root {
-    --sky: #0099b5;      /* flag blue */
-    --sky-deep: #00708a;
-    --leaf: #1eb53a;     /* flag green */
-    --ink: #13252b;
-    --muted: #55686e;
-    --line: #d5e3e6;
-    --paper: #ffffff;
-    --wash: #eef6f7;
-    --stripe: #ce1126;   /* the thin red line of the flag */
-  }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; color: var(--ink); background: var(--paper);
+    margin: 0; color: var(--yz-ink); background: var(--yz-bg);
     font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   }
-  .flag { height: 10px; background: linear-gradient(var(--sky) 0 46%, var(--stripe) 46% 54%, var(--leaf) 54%); }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
-  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; }
-  .brand img { width: 32px; height: 32px; border-radius: 8px; }
-  nav a { color: var(--muted); margin-left: 18px; text-decoration: none; }
-  nav a:hover { color: var(--sky-deep); text-decoration: underline; }
-  h1 { font-size: clamp(30px, 5.4vw, 48px); line-height: 1.1; margin: 28px 0 12px; letter-spacing: -0.02em; }
-  h1 .letters { color: var(--sky-deep); }
-  .lead { font-size: 19px; color: var(--muted); max-width: 62ch; margin: 0 0 32px; }
-  h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); margin: 0 0 18px; }
-  section { margin: 0 0 56px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 0; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 23px; letter-spacing: -0.02em; color: var(--yz-ink); text-decoration: none; }
+  .brand img { width: 38px; height: 38px; }
+  nav { display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap; }
+  nav a { color: var(--yz-muted); text-decoration: none; font-size: 15.5px; }
+  nav a:hover { color: var(--yz-accent); }
+  .hero { padding: 18px 0 8px; }
+  h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -0.025em; max-width: 22ch; }
+  h1 .new { background: linear-gradient(135deg, var(--yz-cobalt), var(--yz-turq)); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+  @media (prefers-color-scheme: dark) { h1 .new { background: linear-gradient(135deg, #7fb2ff, #3fd0dc); -webkit-background-clip: text; background-clip: text; } }
+  .lead { font-size: 18.5px; color: var(--yz-muted); max-width: 68ch; margin: 0 0 22px; }
+  .wrap > section { margin: 0 0 64px; }
+  h2 { font-size: clamp(24px, 3vw, 30px); margin: 0 0 6px; letter-spacing: -0.015em; }
+  .sub { color: var(--yz-muted); margin: 0 0 20px; max-width: 70ch; }
+  #ogirish { padding: 22px; border-radius: 22px; background: var(--yz-paper); border: 1px solid var(--yz-line); }
 
-  /* Connect: the one prominent block */
-  .connect { background: var(--wash); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
-  .address { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 22px; }
-  .address code {
-    flex: 1 1 320px; display: flex; align-items: center; padding: 14px 16px; border-radius: 10px;
-    background: var(--paper); border: 2px solid var(--sky); font: 600 19px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    color: var(--ink); overflow-wrap: anywhere;
-  }
-  button {
-    font: inherit; cursor: pointer; border-radius: 10px; border: 0; padding: 12px 18px;
-    background: var(--sky-deep); color: #fff; font-weight: 600;
-  }
-  button:hover { background: #005a6f; }
-  button.ghost { background: transparent; color: var(--sky-deep); border: 1px solid var(--line); padding: 6px 12px; font-weight: 500; font-size: 15px; }
-  button.ghost:hover { background: var(--paper); }
-  :focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .tabs [role=tab] { background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-weight: 500; padding: 8px 14px; }
-  .tabs [role=tab][aria-selected=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .free { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .free li { padding: 16px 18px; border-radius: 16px; background: var(--yz-wash); border: 1px solid var(--yz-line); font-weight: 600; }
+  .free li::before { content: "✓"; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px; border-radius: 50%; background: var(--yz-gold); color: #3b2600; font-size: 14px; }
+
+  .primary-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 22px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 17px; text-decoration: none; cursor: pointer; border: 0; font-family: inherit; }
+  .btn-main { background: linear-gradient(135deg, var(--yz-cobalt), var(--yz-turq)); color: #fff; }
+  .btn-main:hover { filter: brightness(1.08); }
+  .btn-soft { background: var(--yz-bg); color: var(--yz-accent); border: 1.5px solid var(--yz-line); }
+  .btn-soft:hover { border-color: var(--yz-accent); }
+  [hidden] { display: none !important; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { padding: 18px 20px; border-radius: 18px; border: 1px solid var(--yz-line); background: var(--yz-bg); display: flex; flex-direction: column; gap: 8px; }
+  .card.me { border-color: var(--yz-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--yz-accent) 15%, transparent); }
+  .card h3 { margin: 0; font-size: 19px; }
+  .card p { margin: 0; color: var(--yz-muted); font-size: 15.5px; }
+  .card .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+  .chip { display: inline-flex; padding: 7px 12px; border-radius: 10px; background: var(--yz-wash); border: 1px solid var(--yz-line); color: var(--yz-accent); font-weight: 600; font-size: 14.5px; text-decoration: none; cursor: pointer; font-family: inherit; }
+  .chip:hover { border-color: var(--yz-accent); }
+  .chip.main { background: var(--yz-accent); color: var(--yz-accent-ink); border-color: var(--yz-accent); }
+  code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+  details.steps { font-size: 14.5px; color: var(--yz-muted); }
+  details.steps summary { cursor: pointer; color: var(--yz-accent); }
+
+  .connect { background: var(--yz-paper); border: 1px solid var(--yz-line); border-radius: 22px; padding: 26px; }
+  .address { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 18px; }
+  .address code { flex: 1 1 320px; display: flex; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--yz-bg); border: 2px solid var(--yz-turq); font-weight: 700; font-size: 18px; overflow-wrap: anywhere; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tabs button { font: inherit; font-size: 15px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--yz-line); background: var(--yz-bg); color: var(--yz-ink); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--yz-ink); color: var(--yz-bg); border-color: var(--yz-ink); }
   .panel ol { margin: 0; padding-left: 22px; }
-  .panel li + li { margin-top: 6px; }
-  .panel p { margin: 0 0 10px; }
-  .panel p:last-child { margin-bottom: 0; }
-  pre {
-    position: relative; margin: 10px 0 0; padding: 14px 16px; background: var(--ink); color: #e6f2f4;
-    border-radius: 10px; overflow-x: auto; font: 14.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  pre + .copyline { margin-top: 8px; }
-  .note, .panel .note { font-size: 15px; color: var(--muted); margin-top: 14px; }
-  kbd { font: inherit; font-weight: 600; }
+  .panel pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--yz-bg); border: 1px solid var(--yz-line); padding: 12px 14px; border-radius: 12px; margin: 6px 0; }
+  .note { color: var(--yz-muted); font-size: 15px; margin: 12px 0 0; }
 
-  /* Converter */
-  .targets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; border: 0; padding: 0; }
-  .targets label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-  .targets input { accent-color: var(--sky-deep); }
-  .targets label:has(input:checked) { border-color: var(--sky-deep); background: var(--wash); font-weight: 600; }
-  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  textarea, output {
-    display: block; width: 100%; min-height: 220px; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
-    font: inherit; font-size: 17px; line-height: 1.55; color: var(--ink); background: var(--paper); resize: vertical;
-  }
-  output { background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
-  output:empty::before { content: attr(data-empty); color: var(--muted); }
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 15px; }
-  .issues { margin: 12px 0 0; padding-left: 20px; font-size: 15px; color: var(--muted); }
-  .issues:empty { display: none; }
-  .files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; color: var(--muted); font-size: 15px; }
-  .file-status { margin: 8px 0 0; font-size: 15px; color: var(--ink); }
-  .file-status:empty { display: none; }
-  textarea.drag { border-color: var(--sky-deep); border-style: dashed; background: var(--wash); }
-
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: -12px 0 36px; }
-  .btn, .btn-ghost { display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 17px; }
-  .btn { background: var(--sky-deep); color: #fff; }
-  .btn:hover { background: #005a6f; }
-  .btn-ghost { background: var(--paper); color: var(--sky-deep); border: 1px solid var(--line); cursor: pointer; }
-  .btn-ghost:hover { background: var(--wash); }
-  .btn-ghost[hidden], .install[hidden] { display: none; }
-  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .apps div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-  .apps h3 { margin: 0 0 6px; font-size: 18px; }
-  .apps p { margin: 0; color: var(--muted); font-size: 15.5px; }
-  .apps b { color: var(--ink); font-weight: 600; }
-  .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-  .more div { border-top: 3px solid var(--sky); padding-top: 10px; }
-  .more h3 { margin: 0 0 4px; font-size: 18px; }
-  .more p { margin: 0; color: var(--muted); font-size: 15.5px; }
-  .more code { font-size: 14px; }
-  a { color: var(--sky-deep); }
-  footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 15px; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-  @media (max-width: 640px) {
-    .io { grid-template-columns: 1fr; }
-    nav a { margin-left: 12px; font-size: 15px; }
-    nav a[href="#ogirish"] { display: none; }
-    .apps { grid-template-columns: 1fr; }
-    .connect { padding: 18px; }
-  }
+  footer { border-top: 1px solid var(--yz-line); padding: 28px 0 44px; color: var(--yz-muted); font-size: 15px; }
+  footer .cols { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 30px; }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--yz-accent); }
+  footer .brand { font-size: 19px; margin-bottom: 8px; }
+  footer .brand img { width: 30px; height: 30px; }
+  @media (max-width: 640px) { #ogirish { padding: 14px; border-radius: 16px; } .connect { padding: 18px; } nav a.opt { display: none; } }
 </style>
 </head>
 <body>
-<div class="flag" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><img src="/icon.png" alt="">yozuv</a>
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="38" height="38">yozuv</a>
     <nav>
-      <a href="#ilova">Ilova</a>
-      <a href="#ogirish">Ögiriş</a>
+      <a href="#ogirish" data-i="nav_convert"></a>
+      <a href="#yuklab" data-i="nav_download"></a>
+      <a href="#ai" class="opt" data-i="nav_ai"></a>
       <a href="https://t.me/yozuv_official_bot">Telegram</a>
-      <a href="https://github.com/umrzoq019/yozuv">GitHub</a>
+      <span id="lang"></span>
     </nav>
   </header>
 
-  <h1>Özbekça matn: <span class="letters">Ö Ğ Ş Ç</span>, lotin va kirill</h1>
-  <p class="lead">22-aprel 2027 yildan yangi alifbo rasmiy. yozuv matnni yangi alifboga, 1995 yilgi lotinga va kirillga ögiradi: AI yordamçida, Telegramda, şu sahifada va dasturlarda.
-    <span lang="en">Uzbek script converter for AI assistants, Telegram and code.</span></p>
-  <p class="hero-actions">
-    <a class="btn" href="/app/">Ilovani oçiş</a>
-    <button type="button" class="btn-ghost install" hidden>Telefon yoki kompyuterga örnatiş</button>
-    <a class="btn-ghost" href="#ilova">Telefon va kompyuter uçun ilova</a>
-  </p>
+  <div class="hero">
+    <h1><span data-i="hero_title"></span> <span class="new">Ö Ğ Ş Ç</span></h1>
+    <p class="lead" data-i="hero_lead"></p>
+  </div>
+
+  <section id="ogirish" aria-label="yozuv"><div id="converter"></div></section>
+
+  <section aria-labelledby="free-h">
+    <h2 id="free-h" data-i="free_title"></h2>
+    <p class="sub" data-i="free_sub"></p>
+    <ul class="free">
+      <li data-i="free_1"></li><li data-i="free_2"></li><li data-i="free_3"></li>
+      <li data-i="free_4"></li><li data-i="free_5"></li><li data-i="free_6"></li>
+    </ul>
+  </section>
+
+  <section id="yuklab" aria-labelledby="dl-h">
+    <h2 id="dl-h" data-i="dl_title"></h2>
+    <p class="sub" data-i="dl_sub"></p>
+    <div class="primary-dl">
+      <a class="btn btn-main" id="dl-main" hidden></a>
+      <button type="button" class="btn btn-soft install" hidden data-i="install_app"></button>
+      <a class="btn btn-soft" href="/app/" data-i="open_app"></a>
+    </div>
+    <div class="cards">
+      <div class="card" data-os="windows"><h3>Windows</h3><p data-i="c_windows"></p>
+        <div class="links"><a class="chip main" data-dl="windows">.exe</a><a class="chip" data-dl="msi">.msi</a></div></div>
+      <div class="card" data-os="mac"><h3>macOS</h3><p data-i="c_mac"></p>
+        <div class="links"><a class="chip main" data-dl="mac">.dmg</a></div></div>
+      <div class="card" data-os="linux"><h3>Linux</h3><p data-i="c_linux"></p>
+        <div class="links"><a class="chip main" data-dl="deb">.deb</a><a class="chip" data-dl="rpm">.rpm</a><a class="chip" data-dl="appimage">.AppImage</a></div></div>
+      <div class="card" data-os="android"><h3>Android</h3><p data-i="c_android"></p>
+        <div class="links"><button type="button" class="chip main install" hidden data-i="install_app"></button><a class="chip" href="/app/" data-i="open_app"></a></div></div>
+      <div class="card" data-os="ios"><h3>iPhone, iPad</h3><p data-i="c_ios"></p>
+        <div class="links"><a class="chip" href="/app/" data-i="open_app"></a></div></div>
+      <div class="card"><h3 data-i="c_ext_t"></h3><p data-i="c_ext"></p>
+        <details class="steps"><summary data-i="how"></summary><p data-i="c_ext_steps"></p></details>
+        <div class="links"><a class="chip main" data-dl="extension">.zip</a></div></div>
+      <div class="card"><h3>Microsoft Word</h3><p data-i="c_word"></p>
+        <div class="links"><a class="chip main" href="/word/" data-i="c_word_go"></a></div></div>
+      <div class="card"><h3>Telegram</h3><p data-i="c_tg"></p>
+        <div class="links"><a class="chip main" href="https://t.me/yozuv_official_bot">@yozuv_official_bot</a></div></div>
+      <div class="card"><h3 data-i="c_dev_t"></h3><p><code>pip install yozuv</code> · <code>npm install yozuv</code></p><p data-i="c_dev"></p>
+        <div class="links"><a class="chip" href="https://pypi.org/project/yozuv/">PyPI</a><a class="chip" href="https://www.npmjs.com/package/yozuv">npm</a><a class="chip" href="https://github.com/umrzoq019/yozuv">GitHub</a></div></div>
+    </div>
+  </section>
 
   <section class="connect" id="ai" aria-labelledby="ai-h">
-    <h2 id="ai-h">AI yordamçiga ulang</h2>
-    <p class="sub">Bu manzilni Claude, ChatGPT, Cursor yoki VS Code’ga qöşing. Heç narsa örnatiş şart emas. <span lang="en">Add this MCP server URL to any AI app; nothing to install.</span></p>
+    <h2 id="ai-h" data-i="ai_title"></h2>
+    <p class="sub" data-i="ai_sub"></p>
     <div class="address">
       <code id="mcp-url">https://yozuv-bot.vercel.app/mcp</code>
-      <button type="button" data-copy="#mcp-url">Manzilni nusxalaş</button>
+      <button type="button" class="btn btn-main" data-copy="#mcp-url" data-i="copy_addr"></button>
     </div>
-
-    <div class="tabs" role="tablist" aria-label="Ilova">
+    <div class="tabs" role="tablist">
       <button role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true">Claude</button>
       <button role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" tabindex="-1">ChatGPT</button>
       <button role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1">Claude Code</button>
       <button role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" tabindex="-1">Cursor</button>
       <button role="tab" id="t-vscode" aria-controls="p-vscode" aria-selected="false" tabindex="-1">VS Code</button>
-      <button role="tab" id="t-local" aria-controls="p-local" aria-selected="false" tabindex="-1">Internetsiz</button>
+      <button role="tab" id="t-local" aria-controls="p-local" aria-selected="false" tabindex="-1" data-i="tab_local"></button>
     </div>
-
     <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude">
-      <ol>
-        <li>claude.ai yoki Claude ilovasida <kbd>Settings → Connectors</kbd> bölimini oçing.</li>
-        <li><kbd>Add custom connector</kbd> tugmasini bosing, nom: <b>yozuv</b>, manzil: yuqoridagi manzil.</li>
-        <li>Suhbatda yozing: «Bu matnni yangi alifboga ögir: …»</li>
-      </ol>
-      <p class="note">Bir marta qöşsangiz, kompyuterda ham, telefondagi Claude ilovasida ham işlaydi.</p>
+      <ol><li data-i="claude_1"></li><li data-i="claude_2"></li><li data-i="claude_3"></li></ol>
     </div>
     <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden>
-      <ol>
-        <li>ChatGPT sozlamalarida <kbd>Apps</kbd> (ilovalar) bölimini oçing va dasturçi rejimini (<kbd>Developer mode</kbd>) yoqing.</li>
-        <li>Yangi ilova yarating, manzil sifatida yuqoridagi manzilni qöying, autentifikatsiya: yöq.</li>
-        <li>Suhbatda yozuv ilovasini tanlab, matnni ögirişni söreng.</li>
-      </ol>
+      <ol><li data-i="gpt_1"></li><li data-i="gpt_2"></li><li data-i="gpt_3"></li></ol>
     </div>
     <div class="panel" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
-      <p>Terminalda bitta buyruq:</p>
       <pre id="cmd-code">claude mcp add --transport http yozuv https://yozuv-bot.vercel.app/mcp</pre>
-      <p class="copyline"><button type="button" class="ghost" data-copy="#cmd-code">Nusxalaş</button></p>
+      <button type="button" class="chip" data-copy="#cmd-code" data-i="copy"></button>
     </div>
     <div class="panel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" hidden>
-      <p><code>~/.cursor/mcp.json</code> fayliga qöşing:</p>
+      <p><code>~/.cursor/mcp.json</code></p>
       <pre id="cfg-cursor">{ "mcpServers": { "yozuv": { "url": "https://yozuv-bot.vercel.app/mcp" } } }</pre>
-      <p class="copyline"><button type="button" class="ghost" data-copy="#cfg-cursor">Nusxalaş</button></p>
+      <button type="button" class="chip" data-copy="#cfg-cursor" data-i="copy"></button>
     </div>
     <div class="panel" role="tabpanel" id="p-vscode" aria-labelledby="t-vscode" hidden>
-      <p>Terminalda bitta buyruq:</p>
       <pre id="cmd-vscode">code --add-mcp '{"name":"yozuv","type":"http","url":"https://yozuv-bot.vercel.app/mcp"}'</pre>
-      <p class="copyline"><button type="button" class="ghost" data-copy="#cmd-vscode">Nusxalaş</button></p>
+      <button type="button" class="chip" data-copy="#cmd-vscode" data-i="copy"></button>
     </div>
     <div class="panel" role="tabpanel" id="p-local" aria-labelledby="t-local" hidden>
-      <p>Kompyuteringizda, internetsiz işlaydi (<a href="https://docs.astral.sh/uv/">uv</a> kerak). Claude Desktop sozlamasi:</p>
+      <p data-i="local_1"></p>
       <pre id="cfg-local">{ "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }</pre>
-      <p class="copyline"><button type="button" class="ghost" data-copy="#cfg-local">Nusxalaş</button></p>
+      <button type="button" class="chip" data-copy="#cfg-local" data-i="copy"></button>
     </div>
-    <p class="note">Asboblar: <b>convert_uzbek</b> (ögiriş), <b>check_uzbek</b> (eski yozuvdagi sözlarni topiş), <b>uzbek_alphabet</b> (alifbo tartibi). Matn saqlanmaydi.</p>
-  </section>
-
-  <section id="ilova" aria-labelledby="app-h">
-    <h2 id="app-h">Telefon va kompyuter uçun ilova</h2>
-    <p class="sub">Bir xil ilova: Android, iPhone, Windows, macOS, Linux va Telegram. Internetsiz ham işlaydi, matn qurilmangizdan çiqmaydi.</p>
-    <p><button type="button" class="install" hidden>Ilovani örnatiş</button></p>
-    <div class="apps">
-      <div>
-        <h3>Android</h3>
-        <p>Şu sahifani Chrome’da oçing, <b>Ilovani örnatiş</b> tugmasini bosing (yoki menyu <b>⋮ → Install app</b>). Ilova boş ekranda paydo böladi.</p>
-      </div>
-      <div>
-        <h3>iPhone va iPad</h3>
-        <p>Safari’da oçing, <b>Ulaşiş</b> tugmasi (kvadrat va strelka), söng <b>Add to Home Screen</b> («На экран Домой»).</p>
-      </div>
-      <div>
-        <h3>Windows, macOS, Linux</h3>
-        <p><a href="https://github.com/umrzoq019/yozuv/releases/latest">Örnatuvçi faylni yuklab oling</a> (.exe, .dmg, .AppImage, .deb), yoki Chrome yoki Edge’da <b>Ilovani örnatiş</b> tugmasini bosing.</p>
-      </div>
-      <div>
-        <h3>Telegram</h3>
-        <p><a href="https://t.me/yozuv_official_bot">@yozuv_official_bot</a> içida pastdagi <b>Ilova</b> tugmasini bosing: ilova Telegramning özida oçiladi.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="ogirish" aria-labelledby="conv-h">
-    <h2 id="conv-h">Şu yerda ögiring</h2>
-    <p class="sub">Matn brauzeringizdan çiqmaydi.</p>
-    <fieldset class="targets">
-      <legend class="sr">Qaysi yozuvga</legend>
-      <label><input type="radio" name="to" value="new" checked> Yangi alifbo (2027)</label>
-      <label><input type="radio" name="to" value="latin"> Lotin (1995)</label>
-      <label><input type="radio" name="to" value="cyrillic"> Кирилл</label>
-    </fieldset>
-    <div class="io">
-      <div>
-        <label for="src" class="sr">Matn</label>
-        <textarea id="src" spellcheck="false" placeholder="Matnni yozing yoki qöying: Ўзбекистон, Oʻzbekiston, Özbekiston…"></textarea>
-      </div>
-      <div>
-        <output id="out" for="src" aria-live="polite" data-empty="Natija şu yerda chiqadi"></output>
-        <div class="row"><span id="count"></span><button type="button" class="ghost" data-copy="#out">Natijani nusxalaş</button></div>
-      </div>
-    </div>
-    <ul class="issues" id="issues" aria-label="Tekşirib köring"></ul>
-    <div class="files">
-      <button type="button" class="ghost" id="file">Faylni ögiriş</button>
-      <span>Word (.docx) formati, jadval va rasmlari bilan saqlanadi; .txt, .srt, .md, .csv ham bör. Faylni matn maydoniga taşlasangiz ham böladi. Fayl yuklanmaydi: brauzerda ögiriladi.</span>
-    </div>
-    <p class="file-status" id="file-status" role="status"></p>
-  </section>
-
-  <section aria-labelledby="more-h">
-    <h2 id="more-h">Boşqa joylarda</h2>
-    <p class="sub">Bir xil qoidalar, bir xil natija.</p>
-    <div class="more">
-      <div><h3><a href="https://t.me/yozuv_official_bot">Telegram bot</a></h3><p>Xabarlar, Word (.docx) va .txt fayllar; istalgan çatda <code>@yozuv_official_bot matn</code>.</p></div>
-      <div><h3>Python</h3><p><code>pip install yozuv</code>, buyruq qatori: <code>yozuv new fayl.docx</code></p></div>
-      <div><h3>JavaScript</h3><p><code>npm install yozuv</code>, brauzer va Node.js</p></div>
-    </div>
+    <p class="note" data-i="ai_note"></p>
   </section>
 </div>
+
 <footer>
-  <div class="wrap">yozuv: oçiq kod, MIT litsenziyasi. <a href="https://github.com/umrzoq019/yozuv">GitHub</a> · <a href="https://www.npmjs.com/package/yozuv">npm</a> · <a href="https://pypi.org/project/yozuv/">PyPI</a></div>
+  <div class="wrap cols">
+    <div>
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30">yozuv</a>
+      <p data-i="f_tag"></p>
+      <p data-i="f_free"></p>
+    </div>
+    <div>
+      <p><span data-i="f_author"></span> Umrzoq Primqulov</p>
+      <p><span data-i="f_contact"></span> <a href="mailto:umrzoqprimqulov48@gmail.com">umrzoqprimqulov48@gmail.com</a></p>
+      <p data-i="f_credit"></p>
+    </div>
+    <div>
+      <p><a href="https://github.com/umrzoq019/yozuv">GitHub</a> · <a href="https://pypi.org/project/yozuv/">PyPI</a> · <a href="https://www.npmjs.com/package/yozuv">npm</a> · <a href="https://t.me/yozuv_official_bot">Telegram</a></p>
+      <p data-i="f_license"></p>
+    </div>
+  </div>
 </footer>
 
 <script type="module">
-  import { convert } from "./yozuv/index.js";
-  import { setupFiles } from "./files.js";
+  import { addStrings, applyI18n, onLang, languageSelect, t } from "/i18n.js";
+  import { mountConverter } from "/converter.js";
+  import { url, detectOS, VERSION } from "/downloads.js";
 
-  // Copy buttons
-  document.querySelectorAll("[data-copy]").forEach((b) => {
-    const label = b.textContent;
-    b.addEventListener("click", async () => {
-      const text = document.querySelector(b.dataset.copy).textContent;
-      if (!text) return;
-      try { await navigator.clipboard.writeText(text); b.textContent = "Nusxa olindi"; }
-      catch { b.textContent = "Belgilab, Ctrl+C bosing"; }
-      setTimeout(() => (b.textContent = label), 1600);
-    });
+  addStrings({
+    nav_convert: "Oʻgirish", nav_download: "Yuklab olish", nav_ai: "AI yordamchilar",
+    hero_title: "Kirill, lotin va yangi alifbo:",
+    hero_lead: "22-aprel 2027-yildan yangi alifbo rasmiy. yozuv matnni, Word va PDF fayllarni bir zumda oʻgiradi: shu yerda, telefonda, kompyuterda, brauzerda, Wordda, Telegramda va AI yordamchida. Bepul, cheklovsiz, matn qurilmangizdan chiqmaydi.",
+    free_title: "Hammasi bepul. Hech qanday cheklov yoʻq.",
+    free_sub: "Pullik tarif yoʻq va boʻlmaydi: yozuv ochiq kodli loyiha.",
+    free_1: "Cheksiz matn: soʻz soni cheklanmagan",
+    free_2: "Istalgan hajmdagi Word, PDF va matn fayllari",
+    free_3: "Bir vaqtda istalgan sonli fayl, bitta .zip",
+    free_4: "Roʻyxatdan oʻtish, reklama va obuna yoʻq",
+    free_5: "Internetsiz ishlaydi, matn serverga yuborilmaydi",
+    free_6: "6,6 million soʻzli korpusda sinalgan",
+    dl_title: "Hamma qurilmada", dl_sub: "Bir xil qoidalar, bir xil natija. Ilovalar internetsiz ham ishlaydi.",
+    dl_for: "{0} uchun yuklab olish", install_app: "Ilovani oʻrnatish", open_app: "Ilovani ochish", how: "Qanday oʻrnatiladi?",
+    c_windows: "Windows 10 va 11 uchun oʻrnatuvchi.",
+    c_mac: "Apple Silicon va Intel kompyuterlar uchun.",
+    c_linux: "Ubuntu, Debian, Fedora va boshqalar.",
+    c_android: "Chrome’da «Ilovani oʻrnatish»: ilova bosh ekranga qoʻshiladi va internetsiz ishlaydi.",
+    c_ios: "Safari’da oching, Ulashish tugmasi, soʻng «Bosh ekranga qoʻshish».",
+    c_ext_t: "Brauzer kengaytmasi",
+    c_ext: "Chrome, Edge, Yandex, Opera, Brave: istalgan saytda matnni belgilang, oʻng tugma → yozuv yoki Alt+Shift+Y.",
+    c_ext_steps: "Zip faylni oching. chrome://extensions sahifasida «Developer mode»ni yoqing va «Load unpacked» orqali ochilgan papkani tanlang.",
+    c_word: "Hujjatni Word ichida bir tugma bilan oʻgiring: shrift, jadval va rasmlar joyida qoladi.",
+    c_word_go: "Oʻrnatish",
+    c_tg: "Xabarlar, Word va matn fayllari, guruhlarda /yangi /lotin /kirill, istalgan chatda inline. Rus, oʻzbek va ingliz tillarida.",
+    c_dev_t: "Dasturchilar uchun", c_dev: "Python va JavaScript kutubxonalari, buyruq qatori va MCP server.",
+    ai_title: "AI yordamchiga ulang",
+    ai_sub: "Bu manzilni Claude, ChatGPT, Cursor yoki VS Code’ga qoʻshing: hech narsa oʻrnatish shart emas.",
+    copy_addr: "Manzilni nusxalash", tab_local: "Internetsiz",
+    claude_1: "claude.ai yoki Claude ilovasida Settings → Connectors boʻlimini oching.",
+    claude_2: "Add custom connector, nom: yozuv, manzil: yuqoridagi manzil.",
+    claude_3: "Suhbatda yozing: «Bu matnni yangi alifboga oʻgir: …»",
+    gpt_1: "ChatGPT sozlamalarida Apps boʻlimini oching va Developer mode ni yoqing.",
+    gpt_2: "Yangi ilova yarating, manzil: yuqoridagi manzil, autentifikatsiya: yoʻq.",
+    gpt_3: "Suhbatda yozuv ilovasini tanlab, matnni oʻgirishni soʻrang.",
+    local_1: "Kompyuterda, internetsiz ishlaydi (uv kerak). Claude Desktop sozlamasi:",
+    ai_note: "Asboblar: convert_uzbek (oʻgirish), check_uzbek (eski yozuvdagi soʻzlarni topish), uzbek_alphabet (alifbo tartibi). Matn saqlanmaydi.",
+    f_tag: "Oʻzbek yozuvlari uchun ochiq vosita.", f_free: "Bepul va cheklovsiz.",
+    f_author: "Muallif:", f_contact: "Aloqa:",
+    f_credit: "Claude (Anthropic) yordamida yaratilgan.",
+    f_license: "Ochiq kod, MIT litsenziyasi.",
+  }, {
+    nav_convert: "Перевести", nav_download: "Скачать", nav_ai: "ИИ-ассистенты",
+    hero_title: "Кириллица, латиница и новый алфавит:",
+    hero_lead: "С 22 апреля 2027 года новый алфавит официален. yozuv мгновенно переводит текст, файлы Word и PDF: здесь, на телефоне, компьютере, в браузере, Word, Telegram и ИИ-ассистентах. Бесплатно, без ограничений, текст не покидает устройство.",
+    free_title: "Всё бесплатно. Никаких ограничений.",
+    free_sub: "Платного тарифа нет и не будет: yozuv — проект с открытым кодом.",
+    free_1: "Текст любой длины", free_2: "Файлы Word, PDF и текстовые любого размера",
+    free_3: "Сколько угодно файлов сразу, один .zip", free_4: "Без регистрации, рекламы и подписки",
+    free_5: "Работает без интернета, текст не отправляется на сервер", free_6: "Проверено на корпусе из 6,6 млн слов",
+    dl_title: "На всех устройствах", dl_sub: "Одни правила, один результат. Приложения работают и без интернета.",
+    dl_for: "Скачать для {0}", install_app: "Установить приложение", open_app: "Открыть приложение", how: "Как установить?",
+    c_windows: "Установщик для Windows 10 и 11.", c_mac: "Для компьютеров на Apple Silicon и Intel.",
+    c_linux: "Ubuntu, Debian, Fedora и другие.",
+    c_android: "В Chrome: «Установить приложение» — оно появится на главном экране и работает без интернета.",
+    c_ios: "Откройте в Safari, кнопка «Поделиться», затем «На экран Домой».",
+    c_ext_t: "Расширение для браузера",
+    c_ext: "Chrome, Edge, Яндекс, Opera, Brave: выделите текст на любом сайте, правая кнопка → yozuv или Alt+Shift+Y.",
+    c_ext_steps: "Распакуйте zip. На странице chrome://extensions включите «Режим разработчика» и выберите папку через «Загрузить распакованное».",
+    c_word: "Переводите документ прямо в Word одной кнопкой: шрифты, таблицы и картинки остаются на месте.",
+    c_word_go: "Установить",
+    c_tg: "Сообщения, файлы Word и текстовые, /yangi /lotin /kirill в группах, inline в любом чате. На узбекском, русском и английском.",
+    c_dev_t: "Разработчикам", c_dev: "Библиотеки Python и JavaScript, командная строка и MCP-сервер.",
+    ai_title: "Подключите к ИИ-ассистенту",
+    ai_sub: "Добавьте этот адрес в Claude, ChatGPT, Cursor или VS Code — ничего устанавливать не нужно.",
+    copy_addr: "Скопировать адрес", tab_local: "Без интернета",
+    claude_1: "В claude.ai или приложении Claude откройте Settings → Connectors.",
+    claude_2: "Add custom connector, имя: yozuv, адрес: адрес выше.",
+    claude_3: "Напишите в чате: «Переведи этот текст на новый алфавит: …»",
+    gpt_1: "В настройках ChatGPT откройте Apps и включите Developer mode.",
+    gpt_2: "Создайте приложение, адрес — адрес выше, без аутентификации.",
+    gpt_3: "Выберите yozuv в чате и попросите перевести текст.",
+    local_1: "На компьютере, без интернета (нужен uv). Настройка Claude Desktop:",
+    ai_note: "Инструменты: convert_uzbek (перевод), check_uzbek (поиск слов в старой записи), uzbek_alphabet (порядок алфавита). Текст не сохраняется.",
+    f_tag: "Открытый инструмент для узбекской письменности.", f_free: "Бесплатно и без ограничений.",
+    f_author: "Автор:", f_contact: "Связь:", f_credit: "Создано с помощью Claude (Anthropic).", f_license: "Открытый код, лицензия MIT.",
+  }, {
+    nav_convert: "Convert", nav_download: "Download", nav_ai: "AI assistants",
+    hero_title: "Cyrillic, Latin and the new alphabet:",
+    hero_lead: "From 22 April 2027 the new alphabet is official. yozuv converts text, Word and PDF files instantly: here, on your phone and computer, in the browser, Word, Telegram and AI assistants. Free, unlimited, and your text never leaves your device.",
+    free_title: "All free. No limits.",
+    free_sub: "There is no paid plan and there won't be: yozuv is open source.",
+    free_1: "Text of any length", free_2: "Word, PDF and text files of any size",
+    free_3: "Any number of files at once, one .zip", free_4: "No sign-up, ads or subscription",
+    free_5: "Works offline, text is never sent to a server", free_6: "Tested on a 6.6-million-word corpus",
+    dl_title: "On every device", dl_sub: "Same rules, same result. The apps work offline too.",
+    dl_for: "Download for {0}", install_app: "Install the app", open_app: "Open the app", how: "How to install?",
+    c_windows: "Installer for Windows 10 and 11.", c_mac: "For Apple Silicon and Intel Macs.",
+    c_linux: "Ubuntu, Debian, Fedora and others.",
+    c_android: "In Chrome: “Install app” adds it to your home screen, and it works offline.",
+    c_ios: "Open in Safari, tap Share, then “Add to Home Screen”.",
+    c_ext_t: "Browser extension",
+    c_ext: "Chrome, Edge, Yandex, Opera, Brave: select text on any site, right-click → yozuv, or press Alt+Shift+Y.",
+    c_ext_steps: "Unzip the file. On chrome://extensions turn on Developer mode and pick the folder with Load unpacked.",
+    c_word: "Convert a document inside Word with one button: fonts, tables and images stay in place.",
+    c_word_go: "Install",
+    c_tg: "Messages, Word and text files, /yangi /lotin /kirill in groups, inline in any chat. In Uzbek, Russian and English.",
+    c_dev_t: "For developers", c_dev: "Python and JavaScript libraries, a command line and an MCP server.",
+    ai_title: "Connect an AI assistant",
+    ai_sub: "Add this address to Claude, ChatGPT, Cursor or VS Code: nothing to install.",
+    copy_addr: "Copy address", tab_local: "Offline",
+    claude_1: "In claude.ai or the Claude app, open Settings → Connectors.",
+    claude_2: "Add custom connector, name: yozuv, URL: the address above.",
+    claude_3: "Ask in a chat: “Convert this text to the new alphabet: …”",
+    gpt_1: "In ChatGPT settings, open Apps and turn on Developer mode.",
+    gpt_2: "Create an app with the address above, no authentication.",
+    gpt_3: "Pick yozuv in a chat and ask it to convert text.",
+    local_1: "On your computer, offline (needs uv). Claude Desktop config:",
+    ai_note: "Tools: convert_uzbek, check_uzbek (finds words in the old spelling), uzbek_alphabet (alphabetical order). Text is not stored.",
+    f_tag: "An open tool for Uzbek scripts.", f_free: "Free and unlimited.",
+    f_author: "Author:", f_contact: "Contact:", f_credit: "Built with Claude (Anthropic).", f_license: "Open source, MIT license.",
   });
 
+  document.getElementById("lang").append(languageSelect());
+  mountConverter(document.getElementById("converter"));
+
+  // Downloads: direct links, the right one first
+  document.querySelectorAll("[data-dl]").forEach((a) => { a.href = url(a.dataset.dl); a.setAttribute("download", ""); });
+  const os = detectOS();
+  const OS_NAME = { windows: "Windows", mac: "macOS", linux: "Linux" };
+  const MAIN = { windows: "windows", mac: "mac", linux: "deb" };
+  const main = document.getElementById("dl-main");
+  function renderMain() {
+    if (MAIN[os]) { main.hidden = false; main.href = url(MAIN[os]); main.textContent = `${t("dl_for", OS_NAME[os])} · v${VERSION}`; }
+  }
+  document.querySelector(`.card[data-os="${os}"]`)?.classList.add("me");
+
+  // Install as an app (Chrome, Edge, Android)
+  let installEvent = null;
+  const installButtons = [...document.querySelectorAll(".install")];
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; installButtons.forEach((b) => (b.hidden = false)); });
+  installButtons.forEach((b) => b.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt(); await installEvent.userChoice;
+    installEvent = null; installButtons.forEach((x) => (x.hidden = true));
+  }));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  // Copy buttons
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    const text = document.querySelector(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = t("copied"); } catch {}
+    setTimeout(() => (b.textContent = t(b.dataset.i)), 1600);
+  }));
+
   // Tabs (arrow keys move between them)
-  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const tabs = [...document.querySelectorAll("[role=tab]")].filter((x) => x.closest(".tabs"));
   function select(tab) {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute("aria-selected", on);
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    tabs.forEach((x) => {
+      const on = x === tab;
+      x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
     });
   }
-  tabs.forEach((t, i) => {
-    t.addEventListener("click", () => select(t));
-    t.addEventListener("keydown", (e) => {
+  tabs.forEach((x, i) => {
+    x.addEventListener("click", () => select(x));
+    x.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
     });
   });
 
-  // Install as an app (Chrome, Edge, Android); Safari users follow the steps on the page
-  let installEvent = null;
-  const installButtons = [...document.querySelectorAll(".install")];
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); installEvent = e;
-    installButtons.forEach((b) => (b.hidden = false));
-  });
-  installButtons.forEach((b) => b.addEventListener("click", async () => {
-    if (!installEvent) return;
-    installEvent.prompt();
-    await installEvent.userChoice;
-    installEvent = null; installButtons.forEach((x) => (x.hidden = true));
-  }));
-  window.addEventListener("appinstalled", () => installButtons.forEach((x) => (x.hidden = true)));
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => {});
-
-  // Converter
-  const src = document.getElementById("src"), out = document.getElementById("out");
-  const issues = document.getElementById("issues"), count = document.getElementById("count");
-  const KINDS = { mixed_script: "kirill va lotin harflari aralaş", cyrillic: "kirill", old_alphabet: "eski yozuv" };
-  function run() {
-    const to = document.querySelector("input[name=to]:checked").value;
-    const text = src.value;
-    const r = convert(text, to);
-    out.textContent = r.text;
-    count.textContent = text ? `${[...text].length} belgi` : "";
-    issues.replaceChildren(...r.issues.slice(0, 20).map((i) => {
-      const li = document.createElement("li");
-      li.textContent = `«${text.slice(i.start, i.end)}»: ${KINDS[i.kind] ?? i.kind}, tekshirib köring`;
-      return li;
-    }));
-  }
-  src.addEventListener("input", run);
-  document.querySelectorAll("input[name=to]").forEach((r) => r.addEventListener("change", run));
-  run();
-  const fileStatus = document.getElementById("file-status");
-  setupFiles({ button: document.getElementById("file"), drop: src,
-               target: () => document.querySelector("input[name=to]:checked").value,
-               notify: (m) => (fileStatus.textContent = m) });
+  function page() { applyI18n(document.body); renderMain(); }
+  onLang(page); page();
 </script>
 </body>
 </html>

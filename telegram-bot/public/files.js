@@ -1,7 +1,8 @@
-// Convert files in the browser: Word (.docx) keeping its formatting, and text files
-// (.txt, .srt, .vtt, .md, .csv, .tsv). Nothing is uploaded.
+// Convert files in the browser: Word (.docx) keeping its formatting, PDF (its text), and text
+// files (.txt, .srt, .vtt, .md, .csv, .tsv). No size or count limit, nothing is uploaded.
 import { convertRuns, convert } from "/yozuv/index.js";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "/vendor/fflate.js";
+import { t } from "/i18n.js";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const XML = "http://www.w3.org/XML/1998/namespace";
@@ -9,7 +10,7 @@ const TEXT = /\.(txt|srt|vtt|md|csv|tsv)$/i;
 // Body, headers, footers, footnotes, endnotes and comments
 const WORD_PARTS = /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
 const SUFFIX = { new: "yangi", latin: "lotin", cyrillic: "kirill" };
-export const ACCEPT = ".docx,.txt,.srt,.vtt,.md,.csv,.tsv";
+export const ACCEPT = ".docx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv";
 
 function ownParagraph(node) {
   let n = node.parentNode;
@@ -20,13 +21,13 @@ function ownParagraph(node) {
 /** Convert the text of one Word XML part; each paragraph's runs convert as one text. */
 export function convertWordXml(xml, to) {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
-  if (doc.getElementsByTagName("parsererror").length) throw new Error("not a Word document");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("bad_docx");
   let changed = 0;
   for (const p of doc.getElementsByTagNameNS(W, "p")) {
     // text boxes hold paragraphs inside paragraphs: each w:t belongs to its nearest one
-    const ts = [...p.getElementsByTagNameNS(W, "t")].filter((t) => ownParagraph(t) === p);
+    const ts = [...p.getElementsByTagNameNS(W, "t")].filter((el) => ownParagraph(el) === p);
     if (!ts.length) continue;
-    const before = ts.map((t) => t.textContent);
+    const before = ts.map((el) => el.textContent);
     const after = convertRuns(before, to);
     let any = false;
     after.forEach((s, i) => {
@@ -49,63 +50,118 @@ function decodeText(bytes) {
   catch { return { text: new TextDecoder("windows-1251").decode(bytes), bom: true }; }   // old Cyrillic files; saved as UTF-8
 }
 
-/** Convert a File. Returns { blob, name, changed } where changed counts paragraphs or lines. */
+let pdfjs;
+/** The text of a PDF, page by page (scanned pages have none). */
+export async function pdfText(bytes) {
+  if (!pdfjs) {
+    pdfjs = await import("/vendor/pdfjs/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+  }
+  const doc = await pdfjs.getDocument({ data: bytes }).promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    let page = "";
+    for (const item of content.items) page += item.str + (item.hasEOL ? "\n" : "");
+    pages.push(page.trim());
+  }
+  return { text: pages.join("\n\n").trim(), pages: doc.numPages };
+}
+
+const outName = (name, to, ext) => {
+  const dot = name.lastIndexOf(".");
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  return `${base}-${SUFFIX[to]}${ext ?? (dot > 0 ? name.slice(dot) : "")}`;
+};
+
+/** Convert a File. Returns { bytes, name, changed, type }; changed counts paragraphs or lines. */
 export async function convertFile(file, to) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const dot = file.name.lastIndexOf(".");
-  const base = dot > 0 ? file.name.slice(0, dot) : file.name, ext = dot > 0 ? file.name.slice(dot) : "";
-  const name = `${base}-${SUFFIX[to]}${ext}`;
   if (/\.docx$/i.test(file.name)) {
     let files;
-    try { files = unzipSync(bytes); } catch { throw new Error("not a Word document"); }
-    if (!files["word/document.xml"]) throw new Error("not a Word document");
+    try { files = unzipSync(bytes); } catch { throw new Error("bad_docx"); }
+    if (!files["word/document.xml"]) throw new Error("bad_docx");
     let changed = 0;
     for (const path of Object.keys(files)) {
       if (!WORD_PARTS.test(path)) continue;
       const r = convertWordXml(strFromU8(files[path]), to);
       if (r.changed) { files[path] = strToU8(r.xml); changed += r.changed; }
     }
-    const blob = new Blob([zipSync(files, { level: 6 })], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    return { blob, name, changed };
+    return { bytes: zipSync(files, { level: 6 }), name: outName(file.name, to), changed,
+             type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+  }
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    const { text } = await pdfText(bytes);
+    const out = convert(text, to).text;
+    return { bytes: strToU8("\ufeff" + out), name: outName(file.name, to, ".txt"), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
   if (TEXT.test(file.name) || file.type.startsWith("text/")) {
     const { text, bom } = decodeText(bytes);
     const out = convert(text, to).text;
-    const a = text.split("\n"), b = out.split("\n");
-    const changed = a.filter((line, i) => line !== b[i]).length;
-    return { blob: new Blob([bom ? "\ufeff" : "", out], { type: "text/plain;charset=utf-8" }), name, changed };
+    return { bytes: strToU8((bom ? "\ufeff" : "") + out), name: outName(file.name, to), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
   throw new Error("unsupported");
 }
 
-function save(blob, name) {
+function lineChanges(a, b) {
+  const x = a.split("\n"), y = b.split("\n");
+  return x.filter((line, i) => line !== y[i]).length;
+}
+
+export function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-const MESSAGES = {
-  done: (name, n) => (n ? `${name}: ${n} ta qator yoki paragraf özgardi, yuklab olindi` : `${name}: özgaradigan matn yöq, yuklab olindi`),
-  "not a Word document": "Bu Word (.docx) fayl emas yoki buzilgan. Eski .doc faylni Wordda .docx qilib saqlang.",
-  unsupported: "Bu fayl turi ögirilmaydi. Word (.docx), .txt, .srt, .md yoki .csv tanlang.",
-};
+const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : e.message === "unsupported" ? t("file_unsupported") : t("file_failed", name));
 
-/** Wire a button (opens the file picker) and a drop area to file conversion. */
-export function setupFiles({ button, drop, target, notify }) {
+/**
+ * Wire a button (opens the file picker) and a drop area to file conversion.
+ * One PDF goes into the text box (onText); one other file downloads converted; several files
+ * download as one .zip.
+ */
+export function setupFiles({ button, drop, target, notify, onText }) {
   const input = Object.assign(document.createElement("input"), { type: "file", accept: ACCEPT, multiple: true, hidden: true });
   document.body.append(input);
   async function handle(list) {
+    if (!list.length) return;
+    const to = target();
+    if (list.length === 1 && /\.pdf$/i.test(list[0].name) && onText) {
+      notify(t("pdf_reading"));
+      try {
+        const r = await pdfText(new Uint8Array(await list[0].arrayBuffer()));
+        if (!r.text) return notify(t("pdf_empty"));
+        onText(r.text);
+        notify(t("pdf_done", r.pages));
+      } catch (e) { console.error(e); notify(t("file_failed", list[0].name)); }
+      return;
+    }
+    if (list.length === 1) {
+      try {
+        const r = await convertFile(list[0], to);
+        save(new Blob([r.bytes], { type: r.type }), r.name);
+        notify(r.changed ? t("file_done", r.name, r.changed) : t("file_same", r.name));
+      } catch (e) { console.error(e); notify(errorText(e, list[0].name)); }
+      return;
+    }
+    const zipped = {}, failed = [];
+    let changed = 0;
     for (const file of list) {
       try {
-        const r = await convertFile(file, target());
-        save(r.blob, r.name);
-        notify(MESSAGES.done(r.name, r.changed));
-      } catch (e) {
-        notify(MESSAGES[e.message] ?? `${file.name}: ögirib bölmadi`);
-        console.error(e);
-      }
+        const r = await convertFile(file, to);
+        let name = r.name, k = 2;
+        while (zipped[name]) name = r.name.replace(/(\.[^.]+)?$/, `-${k++}$1`);
+        zipped[name] = r.bytes; changed += r.changed;
+      } catch (e) { console.error(e); failed.push(file.name); }
     }
+    const names = Object.keys(zipped);
+    if (names.length) {
+      const zipName = `yozuv-${SUFFIX[to]}.zip`;
+      save(new Blob([zipSync(zipped, { level: 6 })], { type: "application/zip" }), zipName);
+      notify(t("file_done", `${zipName} (${names.length})`, changed) + (failed.length ? ` · ${t("file_failed", failed.join(", "))}` : ""));
+    } else notify(t("file_failed", failed.join(", ")));
   }
   button.addEventListener("click", () => input.click());
   input.addEventListener("change", () => { handle([...input.files]); input.value = ""; });

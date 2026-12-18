@@ -1,0 +1,242 @@
+// Interface text. Uzbek is written once in the 1995 Latin alphabet; the new-alphabet and
+// Cyrillic versions are made by yozuv itself, so the site's own text always follows its rules.
+import { toNew, toCyrillic } from "/yozuv/index.js";
+
+const UZ = {
+  lang_name: "Oʻzbekcha",
+  detect_cyrillic: "Kirill yozuvi aniqlandi",
+  detect_latin: "Lotin (1995) yozuvi aniqlandi",
+  detect_new: "Yangi alifbo aniqlandi",
+  detect_mixed: "Aralash matn: har bir soʻz alohida oʻgiriladi",
+  to_label: "Qaysi yozuvga",
+  sub_new: "yangi alifbo, 2027",
+  sub_latin: "lotin, 1995",
+  sub_cyrillic: "kirill",
+  placeholder: "Matnni yozing, joylang yoki faylni shu yerga tashlang: Ўзбекистон, Oʻzbekiston…",
+  out_empty: "Natija shu yerda chiqadi",
+  keys: "Klaviaturada yoʻq harflar",
+  file: "Fayl",
+  file_hint: "Word (.docx), PDF, .txt, .srt, .md, .csv. Fayl brauzerdan chiqmaydi.",
+  clear: "Tozalash",
+  copy: "Nusxalash",
+  copied: "Nusxa olindi",
+  copy_hint: "Ctrl + Enter: natijadan nusxa olish",
+  download: "Yuklab olish",
+  share: "Havola",
+  share_copied: "Havola nusxalandi. Matn havolaning ichida: serverga yuborilmaydi.",
+  share_long: "Matn havola uchun juda uzun. Faylni yuklab oling.",
+  history: "Tarix",
+  history_empty: "Hali hech narsa yoʻq. Tarix faqat shu qurilmada saqlanadi.",
+  history_clear: "Tarixni tozalash",
+  view_text: "Matn",
+  view_sentences: "Jumlama-jumla",
+  apostrophe: "Tutuq va oʻ, gʻ belgisi",
+  ap_unicode: "ʻ ʼ (Unicode, tavsiya)",
+  ap_word: "‘ ’ (Word)",
+  ap_plain: "' (oddiy apostrof)",
+  review: "Tekshirib koʻring",
+  review_note: "Bu soʻzlar natijada belgilangan.",
+  fix: "Tuzatish",
+  kept: "Chet soʻz, nom yoki havola: yozilganicha qoldi",
+  ambiguous: "Ikki xil yozilishi mumkin: tekshiring",
+  mixed_script: "Soʻzda kirill va lotin harflari aralash (koʻrinishi bir xil harf)",
+  report: "Xato haqida xabar berish",
+  counts: "{0} belgi · {1} soʻz",
+  took: "{0} ms",
+  pdf_reading: "PDF oʻqilmoqda…",
+  pdf_done: "PDF matni olindi ({0} sahifa). Rasm koʻrinishidagi (skanerlangan) sahifalardan matn olinmaydi.",
+  pdf_empty: "PDF ichida matn topilmadi: skanerlangan boʻlishi mumkin.",
+  file_done: "{0}: {1} ta qator yoki paragraf oʻzgardi, yuklab olindi",
+  file_same: "{0}: oʻzgaradigan matn yoʻq, yuklab olindi",
+  file_bad_docx: "Bu Word (.docx) fayl emas yoki buzilgan. Eski .doc faylni Wordda .docx qilib saqlang.",
+  file_unsupported: "Bu fayl turi oʻgirilmaydi. Word (.docx), PDF, .txt, .srt, .md yoki .csv tanlang.",
+  file_failed: "{0}: oʻgirib boʻlmadi",
+  print_title: "yozuv natijasi",
+};
+
+const RU = {
+  lang_name: "Русский",
+  detect_cyrillic: "Определена кириллица",
+  detect_latin: "Определена латиница 1995 года",
+  detect_new: "Определён новый алфавит",
+  detect_mixed: "Смешанный текст: каждое слово переводится отдельно",
+  to_label: "В какую письменность",
+  sub_new: "новый алфавит, 2027",
+  sub_latin: "латиница, 1995",
+  sub_cyrillic: "кириллица",
+  placeholder: "Введите, вставьте текст или перетащите сюда файл: Ўзбекистон, Oʻzbekiston…",
+  out_empty: "Здесь появится результат",
+  keys: "Буквы, которых нет на клавиатуре",
+  file: "Файл",
+  file_hint: "Word (.docx), PDF, .txt, .srt, .md, .csv. Файл не покидает браузер.",
+  clear: "Очистить",
+  copy: "Копировать",
+  copied: "Скопировано",
+  copy_hint: "Ctrl + Enter: скопировать результат",
+  download: "Скачать",
+  share: "Ссылка",
+  share_copied: "Ссылка скопирована. Текст внутри ссылки и на сервер не отправляется.",
+  share_long: "Текст слишком длинный для ссылки. Скачайте файл.",
+  history: "История",
+  history_empty: "Пока пусто. История хранится только на этом устройстве.",
+  history_clear: "Очистить историю",
+  view_text: "Текст",
+  view_sentences: "По предложениям",
+  apostrophe: "Знак тутук и oʻ, gʻ",
+  ap_unicode: "ʻ ʼ (Unicode, рекомендуется)",
+  ap_word: "‘ ’ (Word)",
+  ap_plain: "' (простой апостроф)",
+  review: "Проверьте",
+  review_note: "Эти слова отмечены в результате.",
+  fix: "Исправить",
+  kept: "Иностранное слово, имя или ссылка: оставлено как есть",
+  ambiguous: "Возможны два написания: проверьте",
+  mixed_script: "В слове смешаны кириллица и латиница (похожие буквы)",
+  report: "Сообщить об ошибке",
+  counts: "{0} знаков · {1} слов",
+  took: "{0} мс",
+  pdf_reading: "Читаю PDF…",
+  pdf_done: "Текст из PDF получен ({0} стр.). Из сканов текст не извлекается.",
+  pdf_empty: "В PDF нет текста: возможно, это скан.",
+  file_done: "{0}: изменено строк или абзацев: {1}, файл скачан",
+  file_same: "{0}: менять нечего, файл скачан",
+  file_bad_docx: "Это не файл Word (.docx) или он повреждён. Старый .doc сохраните в Word как .docx.",
+  file_unsupported: "Этот тип файла не поддерживается. Выберите Word (.docx), PDF, .txt, .srt, .md или .csv.",
+  file_failed: "{0}: не удалось перевести",
+  print_title: "Результат yozuv",
+};
+
+const EN = {
+  lang_name: "English",
+  detect_cyrillic: "Cyrillic detected",
+  detect_latin: "1995 Latin detected",
+  detect_new: "New alphabet detected",
+  detect_mixed: "Mixed text: each word is converted on its own",
+  to_label: "Convert to",
+  sub_new: "new alphabet, 2027",
+  sub_latin: "Latin, 1995",
+  sub_cyrillic: "Cyrillic",
+  placeholder: "Type, paste or drop a file here: Ўзбекистон, Oʻzbekiston…",
+  out_empty: "The result appears here",
+  keys: "Letters missing from your keyboard",
+  file: "File",
+  file_hint: "Word (.docx), PDF, .txt, .srt, .md, .csv. Files never leave your browser.",
+  clear: "Clear",
+  copy: "Copy",
+  copied: "Copied",
+  copy_hint: "Ctrl + Enter copies the result",
+  download: "Download",
+  share: "Link",
+  share_copied: "Link copied. The text is inside the link and is not sent to any server.",
+  share_long: "The text is too long for a link. Download a file instead.",
+  history: "History",
+  history_empty: "Nothing yet. History stays on this device.",
+  history_clear: "Clear history",
+  view_text: "Text",
+  view_sentences: "Sentence by sentence",
+  apostrophe: "Tutuq and oʻ, gʻ sign",
+  ap_unicode: "ʻ ʼ (Unicode, recommended)",
+  ap_word: "‘ ’ (Word)",
+  ap_plain: "' (plain apostrophe)",
+  review: "Worth checking",
+  review_note: "These words are marked in the result.",
+  fix: "Fix",
+  kept: "Foreign word, name or link: kept as written",
+  ambiguous: "Can be written two ways: check it",
+  mixed_script: "The word mixes Cyrillic and Latin look-alike letters",
+  report: "Report a mistake",
+  counts: "{0} characters · {1} words",
+  took: "{0} ms",
+  pdf_reading: "Reading the PDF…",
+  pdf_done: "Text taken from the PDF ({0} pages). Scanned pages have no text to take.",
+  pdf_empty: "No text in this PDF: it may be scanned.",
+  file_done: "{0}: {1} lines or paragraphs changed, downloaded",
+  file_same: "{0}: nothing to change, downloaded",
+  file_bad_docx: "This is not a Word (.docx) file, or it is damaged. Save an old .doc file as .docx in Word.",
+  file_unsupported: "This file type cannot be converted. Choose Word (.docx), PDF, .txt, .srt, .md or .csv.",
+  file_failed: "{0}: could not convert",
+  print_title: "yozuv result",
+};
+
+// Names, keys, file types and marks that stay as written in every script
+const KEEP = ["", "o", "g", "PDF", "Word", "docx", "txt", "srt", "md", "csv", "zip", "exe", "msi", "dmg", "deb", "rpm", "AppImage",
+  "Ctrl", "Enter", "Alt", "Shift", "Y", "Unicode", "Telegram", "Claude", "ChatGPT", "Cursor", "VS", "Code", "Settings", "Connectors",
+  "Apps", "Developer", "mode", "Add", "custom", "connector", "yozuv", "MCP", "uv", "Desktop", "Chrome", "Safari", "Edge", "Yandex",
+  "Opera", "Brave", "Load", "unpacked", "Install", "app", "Ubuntu", "Debian", "Fedora", "Windows", "macOS", "Linux", "Apple",
+  "Silicon", "Intel", "Android", "iPhone", "iPad", "Python", "JavaScript", "PyPI", "npm", "GitHub", "MIT", "inline", "chrome",
+  "extensions", "convert_uzbek", "check_uzbek", "uzbek_alphabet", "claude.ai", "Anthropic", "ms", "Microsoft", "yangi", "lotin", "kirill"];
+// The marks oʻ gʻ ʻ ʼ ' are what some labels talk about: convert only the text around them
+const MARKS = /((?:\b[oOgG])?[ʻʼ‘’'](?![\p{L}]))/u;
+const around = (v, fn) => v.split(MARKS).map((part, i) => (i % 2 ? part : fn(part, KEEP))).join("");
+const mapAll = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, around(v, fn)]));
+
+// Oʻzbekcha in each script; the language names stay in their own script
+export const LANGS = {
+  "uz": { ...mapAll(UZ, toNew), lang_name: "Özbekça" },
+  "uz-Latn": { ...UZ },
+  "uz-Cyrl": { ...mapAll(UZ, toCyrillic), lang_name: "Ўзбекча" },
+  "ru": { ...RU },
+  "en": { ...EN },
+};
+
+/** Add a page's own text: Uzbek in the 1995 Latin alphabet, plus Russian and English. */
+export function addStrings(uzLatin, ru, en) {
+  Object.assign(LANGS["uz-Latn"], uzLatin);
+  Object.assign(LANGS.uz, mapAll(uzLatin, toNew));
+  Object.assign(LANGS["uz-Cyrl"], mapAll(uzLatin, toCyrillic));
+  Object.assign(LANGS.ru, ru);
+  Object.assign(LANGS.en, en);
+}
+
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+
+function initial() {
+  const saved = store.get("yozuv-lang");
+  if (saved && LANGS[saved]) return saved;
+  const nav = (navigator.language || "").toLowerCase();
+  if (nav.startsWith("ru")) return "ru";
+  if (nav.startsWith("en")) return "en";
+  return "uz";
+}
+
+let current = initial();
+const listeners = new Set();
+
+export const getLang = () => current;
+export function setLang(lang) {
+  if (!LANGS[lang] || lang === current) return;
+  current = lang;
+  store.set("yozuv-lang", lang);
+  document.documentElement.lang = lang;
+  listeners.forEach((fn) => fn(lang));
+}
+export const onLang = (fn) => listeners.add(fn);
+
+/** Text for key, with {0}, {1}… filled in. */
+export function t(key, ...args) {
+  const s = LANGS[current][key] ?? LANGS.uz[key] ?? key;
+  return s.replace(/\{(\d)\}/g, (_, i) => String(args[+i] ?? ""));
+}
+
+/** Fill [data-i] text, [data-i-ph] placeholders and [data-i-title] titles under root. */
+export function applyI18n(root = document) {
+  root.querySelectorAll("[data-i]").forEach((el) => (el.textContent = t(el.dataset.i)));
+  root.querySelectorAll("[data-i-ph]").forEach((el) => (el.placeholder = t(el.dataset.iPh)));
+  root.querySelectorAll("[data-i-title]").forEach((el) => (el.title = t(el.dataset.iTitle)));
+}
+
+/** A <select> that switches the interface language. */
+export function languageSelect() {
+  const sel = document.createElement("select");
+  sel.className = "yz-lang";
+  sel.setAttribute("aria-label", "Til / Язык / Language");
+  for (const [code, s] of Object.entries(LANGS)) sel.append(new Option(s.lang_name, code, false, code === current));
+  sel.addEventListener("change", () => setLang(sel.value));
+  onLang((l) => (sel.value = l));
+  return sel;
+}
+
+document.documentElement.lang = current;

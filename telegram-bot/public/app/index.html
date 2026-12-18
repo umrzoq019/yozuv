@@ -5,177 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>yozuv</title>
 <meta name="description" content="Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirill yozuviga ögiring. Internetsiz ham işlaydi.">
-<meta name="theme-color" content="#0c5a68">
+<meta name="theme-color" content="#0d2a6e">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="yozuv">
+<link rel="stylesheet" href="/converter.css">
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #ffffff; --surface: #f1f6f7; --ink: #13252b; --muted: #5a6d73; --line: #d5e3e6;
-    --accent: #0c5a68; --accent-ink: #ffffff; --chip: #e3eef0;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f1b1f; --surface: #172a30; --ink: #e8f1f3; --muted: #9fb3b8; --line: #27414a;
-            --accent: #3fb4c8; --accent-ink: #062228; --chip: #1f363d; }
-  }
+  :root { color-scheme: light dark; }
   /* Inside Telegram, follow the chat's colours */
-  .tg { --bg: var(--tg-theme-bg-color); --surface: var(--tg-theme-secondary-bg-color); --ink: var(--tg-theme-text-color);
-        --muted: var(--tg-theme-hint-color); --accent: var(--tg-theme-button-color); --accent-ink: var(--tg-theme-button-text-color);
-        --line: color-mix(in srgb, var(--tg-theme-hint-color) 35%, transparent); --chip: var(--tg-theme-secondary-bg-color); }
+  .tg { --yz-bg: var(--tg-theme-bg-color); --yz-wash: var(--tg-theme-secondary-bg-color); --yz-paper: var(--tg-theme-secondary-bg-color);
+        --yz-ink: var(--tg-theme-text-color); --yz-muted: var(--tg-theme-hint-color); --yz-accent: var(--tg-theme-button-color);
+        --yz-accent-ink: var(--tg-theme-button-text-color); --yz-line: color-mix(in srgb, var(--tg-theme-hint-color) 35%, transparent); }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
+    margin: 0; background: var(--yz-bg); color: var(--yz-ink);
     font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-    display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px 8px; flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; margin-right: auto; color: inherit; text-decoration: none; }
-  .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  .tg .brand, .desktop .brand { display: none; }
-  .seg { display: inline-flex; background: var(--chip); border-radius: 12px; padding: 3px; gap: 2px; border: 0; margin: 0; }
-  .seg label { position: relative; padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 15px; font-weight: 500; white-space: nowrap; }
-  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
-  .seg label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
-  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 16px 10px; min-height: 0; }
-  .pane { display: flex; flex-direction: column; min-height: 0; }
-  textarea, output {
-    flex: 1; width: 100%; min-height: 160px; margin: 0; padding: 14px; border-radius: 14px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-    font: inherit; font-size: 18px; line-height: 1.55; resize: none; overflow: auto;
-  }
-  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  output { background: var(--surface); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-  output:empty::before { content: attr(data-empty); color: var(--muted); }
-  .issues { font-size: 14px; color: var(--muted); margin: 6px 2px 0; max-height: 4.5em; overflow: auto; }
-  .issues:empty { display: none; }
-  textarea.drag { outline: 2px dashed var(--accent, #007a94); outline-offset: -6px; }
-  footer { display: flex; gap: 8px; padding: 8px 16px 14px; flex-wrap: wrap; align-items: center; }
-  button {
-    font: inherit; font-size: 16px; cursor: pointer; border-radius: 12px; padding: 10px 16px; border: 1px solid var(--line);
-    background: var(--bg); color: var(--ink); font-weight: 500;
-  }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .count { margin-left: auto; color: var(--muted); font-size: 14px; }
-  .status { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-            background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 15px;
-            opacity: 0; transition: opacity .15s; pointer-events: none; }
-  .status.on { opacity: 1; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  @media (max-width: 700px) {
-    main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-    header { padding-bottom: 4px; }
-    .seg { width: 100%; }
-    .seg label { flex: 1; text-align: center; padding: 8px 6px; }
-  }
-  @media (prefers-reduced-motion: reduce) { .status { transition: none; } }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px 6px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; margin-right: auto; color: inherit; text-decoration: none; letter-spacing: -0.02em; }
+  .brand img { width: 30px; height: 30px; }
+  .tg .brand, .desktop .brand { visibility: hidden; }
+  main { padding: 6px 16px 18px; max-width: 1200px; margin: 0 auto; }
+  .tg .yz-split { display: none; }
+  .desktop .yz-split { display: none; }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="/" target="_blank" rel="noopener"><img src="/icon.png" alt="">yozuv</a>
-  <fieldset class="seg">
-    <legend class="sr">Qaysi yozuvga ögiriş</legend>
-    <label><input type="radio" name="to" value="new" checked>Yangi alifbo</label>
-    <label><input type="radio" name="to" value="latin">Lotin (1995)</label>
-    <label><input type="radio" name="to" value="cyrillic">Кирилл</label>
-  </fieldset>
+  <a class="brand" href="/" target="_blank" rel="noopener"><img src="/icon.svg" alt="" width="30" height="30">yozuv</a>
+  <span id="lang"></span>
 </header>
-<main>
-  <div class="pane">
-    <label for="src" class="sr">Matn</label>
-    <textarea id="src" spellcheck="false" autocapitalize="sentences"
-      placeholder="Matnni yozing yoki qöying: Ўзбекистон, Oʻzbekiston…"></textarea>
-  </div>
-  <div class="pane">
-    <output id="out" for="src" aria-live="polite" data-empty="Natija şu yerda chiqadi"></output>
-    <div class="issues" id="issues"></div>
-  </div>
-</main>
-<footer>
-  <button type="button" class="primary" id="copy">Nusxalaş</button>
-  <button type="button" id="paste">Qöyiş</button>
-  <button type="button" id="share" hidden>Ulaşiş</button>
-  <button type="button" id="file" title="Word (.docx), .txt, .srt, .md, .csv">Fayl</button>
-  <button type="button" id="clear">Tozalaş</button>
-  <span class="count" id="count"></span>
-</footer>
-<div class="status" id="status" role="status"></div>
+<main><div id="converter"></div></main>
 
 <script type="module">
-  import { convert } from "/yozuv/index.js";
-  import { setupFiles } from "/files.js";
+  import { languageSelect } from "/i18n.js";
+  import { mountConverter } from "/converter.js";
 
-  const $ = (id) => document.getElementById(id);
-  const src = $("src"), out = $("out"), issues = $("issues"), count = $("count"), status = $("status");
-  const radios = [...document.querySelectorAll("input[name=to]")];
-  const KINDS = { mixed_script: "kirill va lotin harflari aralaş", cyrillic: "kirill", old_alphabet: "eski yozuv",
-                  ambiguous: "tekshirib köring" };
-  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
-                  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  document.getElementById("lang").append(languageSelect());
+  mountConverter(document.getElementById("converter"), { compact: true });
+  const root = document.getElementById("converter");
 
-  function toast(text, ms = 1400) {
-    status.textContent = text; status.classList.add("on");
-    clearTimeout(toast.t); toast.t = setTimeout(() => status.classList.remove("on"), ms);
+  // Desktop app (Tauri): no website link or service worker; its web view does not save downloads
+  if (window.__TAURI_INTERNALS__) {
+    document.documentElement.classList.add("desktop");
+    root.querySelector('[data-act="file"]').hidden = true;
   }
-
-  function run() {
-    const to = radios.find((r) => r.checked).value;
-    const text = src.value;
-    const r = convert(text, to);
-    out.textContent = r.text;
-    count.textContent = text ? `${[...text].length} belgi` : "";
-    issues.textContent = r.issues.slice(0, 8)
-      .map((i) => `«${text.slice(i.start, i.end)}»: ${KINDS[i.kind] ?? i.kind}`).join(" · ");
-    store.set("to", to);
-  }
-
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; }
-    catch {                                     // some in-app browsers block the clipboard API
-      const t = document.createElement("textarea");
-      t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
-      document.body.append(t); t.select();
-      const ok = document.execCommand("copy"); t.remove(); return ok;
-    }
-  }
-
-  $("copy").addEventListener("click", async () => {
-    if (!out.textContent) return toast("Avval matn kiriting");
-    toast((await copy(out.textContent)) ? "Nusxa olindi" : "Matnni belgilab, nusxa oling");
-  });
-  $("paste").addEventListener("click", async () => {
-    try { src.value = await navigator.clipboard.readText(); run(); }
-    catch { src.focus(); toast("Matnni şu yerga qöying"); }
-  });
-  $("clear").addEventListener("click", () => { src.value = ""; run(); src.focus(); });
-  if (navigator.share) {
-    $("share").hidden = false;
-    $("share").addEventListener("click", () => out.textContent && navigator.share({ text: out.textContent }).catch(() => {}));
-  }
-  src.addEventListener("input", run);
-  radios.forEach((r) => r.addEventListener("change", run));
-
-  // Start: last chosen script; text shared to the app (Android share sheet) or passed as ?text=
-  const saved = store.get("to");
-  if (saved) radios.forEach((r) => (r.checked = r.value === saved));
-  const q = new URLSearchParams(location.search);
-  const shared = [q.get("text"), q.get("title"), q.get("url")].filter(Boolean).join("\n");
-  if (shared) src.value = shared;
-  run();
-
-  setupFiles({ button: $("file"), drop: src, target: () => radios.find((r) => r.checked).value,
-               notify: (m) => toast(m, 5000) });
-
-  // Desktop app (Tauri): no website link, no service worker; its web view does not save downloads
-  if (window.__TAURI_INTERNALS__) { document.documentElement.classList.add("desktop"); $("file").hidden = true; }
-  // Telegram Mini App: load Telegram's script only when opened from the bot
+  // Telegram Mini App: load Telegram's script only when opened from the bot; files go to the bot itself
   else if (location.hash.includes("tgWebAppData") || window.TelegramWebviewProxy) {
     const s = document.createElement("script");
     s.src = "https://telegram.org/js/telegram-web-app.js";
@@ -183,7 +62,7 @@
       const tg = window.Telegram?.WebApp;
       if (!tg) return;
       document.documentElement.classList.add("tg");
-      $("file").hidden = true;            // files go to the bot itself; Mini Apps cannot save downloads
+      root.querySelector('[data-act="file"]').hidden = true;
       tg.ready(); tg.expand();
     };
     document.head.append(s);
