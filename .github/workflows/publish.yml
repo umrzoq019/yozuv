@@ -1,7 +1,7 @@
 name: publish
 # Publish a GitHub release with a tag like v0.1.0: this attaches the built files to it
-# and publishes to PyPI and npm. Both use trusted publishing (OpenID Connect): no tokens
-# are stored in this repository.
+# and publishes to PyPI and npm, and lists the online MCP server in the official MCP Registry.
+# All three use trusted publishing (OpenID Connect): no tokens are stored in this repository.
 on:
   release:
     types: [published]
@@ -18,6 +18,7 @@ jobs:
           tag="${GITHUB_REF_NAME#v}"
           grep -q "^version = \"$tag\"" pyproject.toml
           grep -q "\"version\": \"$tag\"" js/package.json
+          grep -q "\"version\": \"$tag\"" server.json
       - run: pip install build pytest python-docx && pip install -e . && pytest -q tests
       - run: python -m build
       - uses: actions/upload-artifact@v4
@@ -58,3 +59,28 @@ jobs:
           cd js && npm test
           v=$(node -p "require('./package.json').version")
           if npm view "yozuv@$v" version >/dev/null 2>&1; then echo "yozuv@$v is already on npm; skipping"; else npm publish --provenance --access public; fi
+
+  # Lists https://yozuv-bot.vercel.app/mcp (server.json) in the official MCP Registry,
+  # where Claude, VS Code and other apps look servers up.
+  mcp-registry:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { id-token: write, contents: read }
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.28
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl -fsSL -o "$archive" "$base/$archive"
+          curl -fsSL -o "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
+          tar xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

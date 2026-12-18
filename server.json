@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.umrzoq019/yozuv",
+  "title": "yozuv: Uzbek alphabet converter",
+  "description": "Convert Uzbek text between Cyrillic, the 1995 Latin alphabet and the new 2027 alphabet (Ö Ğ Ş Ç).",
+  "repository": {
+    "url": "https://github.com/umrzoq019/yozuv",
+    "source": "github"
+  },
+  "websiteUrl": "https://yozuv-bot.vercel.app",
+  "version": "0.1.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://yozuv-bot.vercel.app/mcp"
+    }
+  ]
+}

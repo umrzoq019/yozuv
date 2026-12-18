@@ -79,4 +79,5 @@ def test_versions_match():
     root = Path(__file__).resolve().parents[1]
     py = re.search(r'^version = "(.+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
     js = json.loads((root / "js" / "package.json").read_text())["version"]
-    assert py == js == yozuv.__version__
+    mcp = json.loads((root / "server.json").read_text())["version"]  # MCP Registry listing
+    assert py == js == mcp == yozuv.__version__
