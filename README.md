@@ -8,6 +8,27 @@ Uzbek text in **Cyrillic**, the **1995 Latin alphabet** (Oʻ Gʻ Sh Ch) and the 
 
 The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 April 2027**: Oʻ, Gʻ, Sh and Ch become Ö, Ğ, Ş and Ç. Websites, apps and databases will hold text in all three forms for years. `yozuv` converts between them and makes search and sorting treat them as the same words.
 
+## Use it anywhere
+
+| Where | How |
+|---|---|
+| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text and convert; the text stays in your browser |
+| **Phone app** (Android, iPhone) | Open [yozuv-bot.vercel.app/app](https://yozuv-bot.vercel.app/app/), then **Install app** (Android, Chrome) or Share → **Add to Home Screen** (iPhone, Safari). Works offline |
+| **Desktop app** (Windows, macOS, Linux) | Installers (.exe, .msi, .dmg, .deb, .AppImage) on the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), or install the web app from Chrome or Edge |
+| **Claude** (web, desktop, phone) | Settings → Connectors → Add custom connector, URL `https://yozuv-bot.vercel.app/mcp` |
+| **ChatGPT** | Settings → Apps → turn on developer mode, create an app with the same URL, no authentication |
+| **Claude Code** | `claude mcp add --transport http yozuv https://yozuv-bot.vercel.app/mcp` |
+| **Cursor** | `~/.cursor/mcp.json`: `{ "mcpServers": { "yozuv": { "url": "https://yozuv-bot.vercel.app/mcp" } } }` |
+| **VS Code** | `code --add-mcp '{"name":"yozuv","type":"http","url":"https://yozuv-bot.vercel.app/mcp"}'` |
+| **Telegram** | [@yozuv_official_bot](https://t.me/yozuv_official_bot): messages, Word and text files, `/kirill` and `/lotin` in groups, inline in any chat; the app opens inside Telegram |
+| **Python / JavaScript** | `pip install yozuv` / `npm install yozuv` (examples below) |
+
+`https://yozuv-bot.vercel.app/mcp` is an MCP server: AI assistants get three tools, `convert_uzbek`, `check_uzbek` and `uzbek_alphabet`. Nothing to install, no account, and text is never stored. To run it on your own computer instead (works offline), use `yozuv-mcp` (`pip install "yozuv[mcp]"`), for example in Claude Desktop:
+
+```json
+{ "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
+```
+
 ## Install
 
 ```bash
@@ -57,11 +78,8 @@ Also included:
 
 - **Word files:** `yozuv new report.docx` converts a .docx and keeps its formatting (`pip install yozuv[docx]`).
 - **Command line:** `yozuv {new,latin,cyrillic,check} [files]`, or pipe text through it.
-- **MCP server** for Claude and other AI assistants: `yozuv-mcp` (`pip install yozuv[mcp]`). Claude Desktop config:
-  ```json
-  { "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
-  ```
-- **Telegram bot** in [`telegram-bot/`](telegram-bot/): converts messages, works inline in any chat, converts .docx and .txt files. Deploys free on Vercel.
+- **MCP server** for AI assistants: online at `https://yozuv-bot.vercel.app/mcp`, or locally with `yozuv-mcp` (see [Use it anywhere](#use-it-anywhere)).
+- **Telegram bot, website and online MCP server** in [`telegram-bot/`](telegram-bot/), deployed together on Vercel.
 - **Telegram AI style** text in [`docs/telegram-ai-style.md`](docs/telegram-ai-style.md).
 
 ## Rules
@@ -72,7 +90,7 @@ Also included:
 
 ## Known limits
 
-- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 660 words taken from a large Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, litsey = лицей), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). Other Russian loanwords need checking; where both spellings are common (апрел, апрель) the plain one is used.
+- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 5,600 words learned from 68,000 documents of the open Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, iyun = июнь, kompetensiya = компетенция), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). On documents the list was not built from, 99.7% of Cyrillic words come back exactly after a trip to Latin and back (99.1% without the list). Rarer Russian loanwords need checking; where both spellings are about equally common (модул, модуль) the plain one is used.
 - **Foreign words without w/th/c** (English "she", brand "Chevrolet") are converted unless listed in `keep`.
 - **"o" + apostrophe at the end of a word** is treated as a closing quote, kept as written and reported for review.
 - Щ has no fixed Uzbek Latin form; it is converted to şç and reported.

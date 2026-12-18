@@ -33,7 +33,8 @@
     ["yoz", "ёз"], ["yöl", "йўл"], ["Toşkent", "Тошкент"], ["militsiya", "милиция"], ["ekran", "экран"],
     ["oʻzbek", "ўзбек"], ["shahar", "шаҳар"], ["ŞAHAR", "ШАҲАР"], ["YOZ", "ЁЗ"], ["Özbekiston", "Ўзбекистон"], ["şeʼr", "шеър"],
     ["Isʼhoq", "Исҳоқ"], ["Is'hoq", "Исҳоқ"], ["ISʼHOQ", "ИСҲОҚ"], ["iPhone 15 Pro", "iPhone 15 Про"], ["Shanghai", "Shanghai"], ["ToshDU", "ТошДУ"], ["OʻzMU", "ЎзМУ"], ["AQShda", "АҚШда"],
-    ["koʻphad", "кўпҳад"], ["kVt", "кВт"], ["kPa", "кПа"], ["pH", "pH"], ["MAʼLUMOTNOMA", "МАЪЛУМОТНОМА"], ["sathi", "сатҳи"], ["rayonda", "районда"], ["sement", "цемент"], ["obyekt", "объект"], ["OBYEKT", "ОБЪЕКТ"], ["premyer", "премьер"], ["felyeton", "фельетон"], ["syezd", "съезд"], ["poyezd", "поезд"]
+    ["koʻphad", "кўпҳад"], ["kVt", "кВт"], ["kPa", "кПа"], ["pH", "pH"], ["MAʼLUMOTNOMA", "МАЪЛУМОТНОМА"], ["sathi", "сатҳи"], ["rayonda", "районда"], ["sement", "цемент"], ["obyekt", "объект"], ["OBYEKT", "ОБЪЕКТ"], ["premyer", "премьер"], ["felyeton", "фельетон"], ["syezd", "съезд"], ["poyezd", "поезд"],
+    ["iyun oyida", "июнь ойида"], ["15-oktyabr", "15-октябрь"], ["kompetensiya", "компетенция"], ["PhD darajasi", "PhD даражаси"], ["Belarus", "Беларусь"]
   ],
   "search_key_equal": [
     ["Shahar", "şahar", "SHAHAR", "шаҳар"], ["Ta'lim", "taʼlim", "talim", "таълим"], ["Oʻzbekiston", "Özbekiston", "o'zbekiston", "Ўзбекистон"]

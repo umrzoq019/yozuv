@@ -1,0 +1,51 @@
+"""The online MCP server at /mcp (mcp_http.py behind api/index.py), without a network."""
+import json
+
+import pytest
+
+pytest.importorskip("mcp")
+from conftest import asgi_request, load_index  # noqa: E402
+
+app = load_index("idx_mcp").app
+
+
+def call(method="POST", body=None, headers=()):
+    # through the real entry point, as Vercel calls it
+    return asgi_request(app, method, "/mcp", body,
+                        [(b"accept", b"application/json, text/event-stream"), *headers])
+
+
+def rpc(method, params=None, version="2025-06-18", id_=1):
+    r = call(body={"jsonrpc": "2.0", "id": id_, "method": method, "params": params or {}},
+             headers=[(b"mcp-protocol-version", version.encode())])
+    assert r["status"] == 200, r
+    assert r["headers"]["access-control-allow-origin"] == "*"
+    return json.loads(r["body"])
+
+
+def test_handshake_and_tools():
+    init = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                              "clientInfo": {"name": "test", "version": "1"}})
+    assert init["result"]["protocolVersion"] == "2025-06-18"
+    tools = {t["name"]: t for t in rpc("tools/list")["result"]["tools"]}
+    assert set(tools) == {"convert_uzbek", "check_uzbek", "uzbek_alphabet"}
+    assert tools["convert_uzbek"]["inputSchema"]["properties"]["to"]["enum"] == ["new", "latin", "cyrillic"]
+    assert all(t["annotations"]["readOnlyHint"] for t in tools.values())
+
+
+def test_convert_without_session():
+    # Stateless: a tools/call works on its own, with no initialize before it.
+    res = rpc("tools/call", {"name": "convert_uzbek",
+                             "arguments": {"text": "Ўзбекистон, Тошкент шаҳри", "to": "new"}})["result"]
+    assert not res["isError"]
+    assert json.loads(res["content"][0]["text"])["text"] == "Özbekiston, Toşkent şahri"
+
+
+def test_browser_and_preflight():
+    r = call("GET", headers=[(b"accept", b"text/html,application/xhtml+xml")])
+    assert r["status"] == 307 and r["headers"]["location"] == "/#ai"
+    r = call("GET")                                 # an MCP client asking for an event stream
+    assert r["status"] == 405 and r["headers"]["allow"] == "POST, OPTIONS"
+    r = call("OPTIONS")
+    assert r["status"] == 204 and r["headers"]["access-control-allow-origin"] == "*"
+

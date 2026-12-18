@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yozuv — özbekça matn: yangi alifbo, lotin, kirill</title>
+<meta name="description" content="Özbekça matnni 2027 yilgi yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotin alifbosiga va kirillga ögiring. Claude, ChatGPT va boşqa AI yordamchilarga ulang, Telegram botdan foydalaning.">
+<link rel="icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0c5a68">
+<style>
+  :root {
+    --sky: #0099b5;      /* flag blue */
+    --sky-deep: #00708a;
+    --leaf: #1eb53a;     /* flag green */
+    --ink: #13252b;
+    --muted: #55686e;
+    --line: #d5e3e6;
+    --paper: #ffffff;
+    --wash: #eef6f7;
+    --stripe: #ce1126;   /* the thin red line of the flag */
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
+  .flag { height: 10px; background: linear-gradient(var(--sky) 0 46%, var(--stripe) 46% 54%, var(--leaf) 54%); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  nav a { color: var(--muted); margin-left: 18px; text-decoration: none; }
+  nav a:hover { color: var(--sky-deep); text-decoration: underline; }
+  h1 { font-size: clamp(30px, 5.4vw, 48px); line-height: 1.1; margin: 28px 0 12px; letter-spacing: -0.02em; }
+  h1 .letters { color: var(--sky-deep); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 62ch; margin: 0 0 32px; }
+  h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  section { margin: 0 0 56px; }
+
+  /* Connect: the one prominent block */
+  .connect { background: var(--wash); border: 1px solid var(--line); border-radius: 16px; padding: 26px; }
+  .address { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 22px; }
+  .address code {
+    flex: 1 1 320px; display: flex; align-items: center; padding: 14px 16px; border-radius: 10px;
+    background: var(--paper); border: 2px solid var(--sky); font: 600 19px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--ink); overflow-wrap: anywhere;
+  }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 0; padding: 12px 18px;
+    background: var(--sky-deep); color: #fff; font-weight: 600;
+  }
+  button:hover { background: #005a6f; }
+  button.ghost { background: transparent; color: var(--sky-deep); border: 1px solid var(--line); padding: 6px 12px; font-weight: 500; font-size: 15px; }
+  button.ghost:hover { background: var(--paper); }
+  :focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs [role=tab] { background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-weight: 500; padding: 8px 14px; }
+  .tabs [role=tab][aria-selected=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .panel ol { margin: 0; padding-left: 22px; }
+  .panel li + li { margin-top: 6px; }
+  .panel p { margin: 0 0 10px; }
+  .panel p:last-child { margin-bottom: 0; }
+  pre {
+    position: relative; margin: 10px 0 0; padding: 14px 16px; background: var(--ink); color: #e6f2f4;
+    border-radius: 10px; overflow-x: auto; font: 14.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  pre + .copyline { margin-top: 8px; }
+  .note, .panel .note { font-size: 15px; color: var(--muted); margin-top: 14px; }
+  kbd { font: inherit; font-weight: 600; }
+
+  /* Converter */
+  .targets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; border: 0; padding: 0; }
+  .targets label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+  .targets input { accent-color: var(--sky-deep); }
+  .targets label:has(input:checked) { border-color: var(--sky-deep); background: var(--wash); font-weight: 600; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  textarea, output {
+    display: block; width: 100%; min-height: 220px; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+    font: inherit; font-size: 17px; line-height: 1.55; color: var(--ink); background: var(--paper); resize: vertical;
+  }
+  output { background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
+  output:empty::before { content: attr(data-empty); color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 15px; }
+  .issues { margin: 12px 0 0; padding-left: 20px; font-size: 15px; color: var(--muted); }
+  .issues:empty { display: none; }
+
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: -12px 0 36px; }
+  .btn, .btn-ghost { display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 17px; }
+  .btn { background: var(--sky-deep); color: #fff; }
+  .btn:hover { background: #005a6f; }
+  .btn-ghost { background: var(--paper); color: var(--sky-deep); border: 1px solid var(--line); cursor: pointer; }
+  .btn-ghost:hover { background: var(--wash); }
+  .btn-ghost[hidden], .install[hidden] { display: none; }
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .apps div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .apps h3 { margin: 0 0 6px; font-size: 18px; }
+  .apps p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .apps b { color: var(--ink); font-weight: 600; }
+  .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .more div { border-top: 3px solid var(--sky); padding-top: 10px; }
+  .more h3 { margin: 0 0 4px; font-size: 18px; }
+  .more p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .more code { font-size: 14px; }
+  a { color: var(--sky-deep); }
+  footer { border-top: 1px solid var(--line); padding: 22px 0 40px; color: var(--muted); font-size: 15px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .io { grid-template-columns: 1fr; }
+    nav a { margin-left: 12px; font-size: 15px; }
+    nav a[href="#ogirish"] { display: none; }
+    .apps { grid-template-columns: 1fr; }
+    .connect { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="flag" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/icon.png" alt="">yozuv</a>
+    <nav>
+      <a href="#ilova">Ilova</a>
+      <a href="#ogirish">Ögirish</a>
+      <a href="https://t.me/yozuv_official_bot">Telegram</a>
+      <a href="https://github.com/umrzoq019/yozuv">GitHub</a>
+    </nav>
+  </header>
+
+  <h1>Özbekça matn: <span class="letters">Ö Ğ Ş Ç</span>, lotin va kirill</h1>
+  <p class="lead">22-aprel 2027 yildan yangi alifbo rasmiy. yozuv matnni yangi alifboga, 1995 yilgi lotinga va kirillga ögiradi: AI yordamchida, Telegramda, şu sahifada va dasturlarda.
+    <span lang="en">Uzbek script converter for AI assistants, Telegram and code.</span></p>
+  <p class="hero-actions">
+    <a class="btn" href="/app/">Ilovani ochish</a>
+    <button type="button" class="btn-ghost install" hidden>Telefon yoki kompyuterga örnatish</button>
+    <a class="btn-ghost" href="#ilova">Telefon va kompyuter uchun ilova</a>
+  </p>
+
+  <section class="connect" id="ai" aria-labelledby="ai-h">
+    <h2 id="ai-h">AI yordamchiga ulang</h2>
+    <p class="sub">Bu manzilni Claude, ChatGPT, Cursor yoki VS Code’ga qöşing. Hech narsa örnatish şart emas. <span lang="en">Add this MCP server URL to any AI app; nothing to install.</span></p>
+    <div class="address">
+      <code id="mcp-url">https://yozuv-bot.vercel.app/mcp</code>
+      <button type="button" data-copy="#mcp-url">Manzilni nusxalash</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Ilova">
+      <button role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true">Claude</button>
+      <button role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" tabindex="-1">ChatGPT</button>
+      <button role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1">Claude Code</button>
+      <button role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" tabindex="-1">Cursor</button>
+      <button role="tab" id="t-vscode" aria-controls="p-vscode" aria-selected="false" tabindex="-1">VS Code</button>
+      <button role="tab" id="t-local" aria-controls="p-local" aria-selected="false" tabindex="-1">Internetsiz</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-claude" aria-labelledby="t-claude">
+      <ol>
+        <li>claude.ai yoki Claude ilovasida <kbd>Settings → Connectors</kbd> bölimini oching.</li>
+        <li><kbd>Add custom connector</kbd> tugmasini bosing, nom: <b>yozuv</b>, manzil: yuqoridagi manzil.</li>
+        <li>Suhbatda yozing: «Bu matnni yangi alifboga ögir: …»</li>
+      </ol>
+      <p class="note">Bir marta qöşsangiz, kompyuterda ham, telefondagi Claude ilovasida ham işlaydi.</p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden>
+      <ol>
+        <li>ChatGPT sozlamalarida <kbd>Apps</kbd> (ilovalar) bölimini oching va dasturchi rejimini (<kbd>Developer mode</kbd>) yoqing.</li>
+        <li>Yangi ilova yarating, manzil sifatida yuqoridagi manzilni qöying, autentifikatsiya: yöq.</li>
+        <li>Suhbatda yozuv ilovasini tanlab, matnni ögirishni söreng.</li>
+      </ol>
+    </div>
+    <div class="panel" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+      <p>Terminalda bitta buyruq:</p>
+      <pre id="cmd-code">claude mcp add --transport http yozuv https://yozuv-bot.vercel.app/mcp</pre>
+      <p class="copyline"><button type="button" class="ghost" data-copy="#cmd-code">Nusxalash</button></p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" hidden>
+      <p><code>~/.cursor/mcp.json</code> fayliga qöşing:</p>
+      <pre id="cfg-cursor">{ "mcpServers": { "yozuv": { "url": "https://yozuv-bot.vercel.app/mcp" } } }</pre>
+      <p class="copyline"><button type="button" class="ghost" data-copy="#cfg-cursor">Nusxalash</button></p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-vscode" aria-labelledby="t-vscode" hidden>
+      <p>Terminalda bitta buyruq:</p>
+      <pre id="cmd-vscode">code --add-mcp '{"name":"yozuv","type":"http","url":"https://yozuv-bot.vercel.app/mcp"}'</pre>
+      <p class="copyline"><button type="button" class="ghost" data-copy="#cmd-vscode">Nusxalash</button></p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-local" aria-labelledby="t-local" hidden>
+      <p>Kompyuteringizda, internetsiz işlaydi (<a href="https://docs.astral.sh/uv/">uv</a> kerak). Claude Desktop sozlamasi:</p>
+      <pre id="cfg-local">{ "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }</pre>
+      <p class="copyline"><button type="button" class="ghost" data-copy="#cfg-local">Nusxalash</button></p>
+    </div>
+    <p class="note">Asboblar: <b>convert_uzbek</b> (ögirish), <b>check_uzbek</b> (eski yozuvdagi sözlarni topish), <b>uzbek_alphabet</b> (alifbo tartibi). Matn saqlanmaydi.</p>
+  </section>
+
+  <section id="ilova" aria-labelledby="app-h">
+    <h2 id="app-h">Telefon va kompyuter uchun ilova</h2>
+    <p class="sub">Bir xil ilova: Android, iPhone, Windows, macOS, Linux va Telegram. Internetsiz ham işlaydi, matn qurilmangizdan chiqmaydi.</p>
+    <p><button type="button" class="install" hidden>Ilovani örnatish</button></p>
+    <div class="apps">
+      <div>
+        <h3>Android</h3>
+        <p>Şu sahifani Chrome’da oching, <b>Ilovani örnatish</b> tugmasini bosing (yoki menyu <b>⋮ → Install app</b>). Ilova bosh ekranda paydo böladi.</p>
+      </div>
+      <div>
+        <h3>iPhone va iPad</h3>
+        <p>Safari’da oching, <b>Ulaşish</b> tugmasi (kvadrat va strelka), söng <b>Add to Home Screen</b> («На экран Домой»).</p>
+      </div>
+      <div>
+        <h3>Windows, macOS, Linux</h3>
+        <p><a href="https://github.com/umrzoq019/yozuv/releases/latest">Örnatuvchi faylni yuklab oling</a> (.exe, .dmg, .AppImage, .deb), yoki Chrome yoki Edge’da <b>Ilovani örnatish</b> tugmasini bosing.</p>
+      </div>
+      <div>
+        <h3>Telegram</h3>
+        <p><a href="https://t.me/yozuv_official_bot">@yozuv_official_bot</a> ichida pastdagi <b>Ilova</b> tugmasini bosing: ilova Telegramning özida ochiladi.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ogirish" aria-labelledby="conv-h">
+    <h2 id="conv-h">Şu yerda ögiring</h2>
+    <p class="sub">Matn brauzeringizdan chiqmaydi.</p>
+    <fieldset class="targets">
+      <legend class="sr">Qaysi yozuvga</legend>
+      <label><input type="radio" name="to" value="new" checked> Yangi alifbo (2027)</label>
+      <label><input type="radio" name="to" value="latin"> Lotin (1995)</label>
+      <label><input type="radio" name="to" value="cyrillic"> Кирилл</label>
+    </fieldset>
+    <div class="io">
+      <div>
+        <label for="src" class="sr">Matn</label>
+        <textarea id="src" spellcheck="false" placeholder="Matnni yozing yoki qöying: Ўзбекистон, Oʻzbekiston, Özbekiston…"></textarea>
+      </div>
+      <div>
+        <output id="out" for="src" aria-live="polite" data-empty="Natija şu yerda chiqadi"></output>
+        <div class="row"><span id="count"></span><button type="button" class="ghost" data-copy="#out">Natijani nusxalash</button></div>
+      </div>
+    </div>
+    <ul class="issues" id="issues" aria-label="Tekshirib köring"></ul>
+  </section>
+
+  <section aria-labelledby="more-h">
+    <h2 id="more-h">Boşqa joylarda</h2>
+    <p class="sub">Bir xil qoidalar, bir xil natija.</p>
+    <div class="more">
+      <div><h3><a href="https://t.me/yozuv_official_bot">Telegram bot</a></h3><p>Xabarlar, Word (.docx) va .txt fayllar; istalgan chatda <code>@yozuv_official_bot matn</code>.</p></div>
+      <div><h3>Python</h3><p><code>pip install yozuv</code>, buyruq qatori: <code>yozuv new fayl.docx</code></p></div>
+      <div><h3>JavaScript</h3><p><code>npm install yozuv</code>, brauzer va Node.js</p></div>
+    </div>
+  </section>
+</div>
+<footer>
+  <div class="wrap">yozuv: ochiq kod, MIT litsenziyasi. <a href="https://github.com/umrzoq019/yozuv">GitHub</a> · <a href="https://www.npmjs.com/package/yozuv">npm</a> · <a href="https://pypi.org/project/yozuv/">PyPI</a></div>
+</footer>
+
+<script type="module">
+  import { convert } from "./yozuv/index.js";
+
+  // Copy buttons
+  document.querySelectorAll("[data-copy]").forEach((b) => {
+    const label = b.textContent;
+    b.addEventListener("click", async () => {
+      const text = document.querySelector(b.dataset.copy).textContent;
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); b.textContent = "Nusxa olindi"; }
+      catch { b.textContent = "Belgilab, Ctrl+C bosing"; }
+      setTimeout(() => (b.textContent = label), 1600);
+    });
+  });
+
+  // Tabs (arrow keys move between them)
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  function select(tab) {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
+    });
+  });
+
+  // Install as an app (Chrome, Edge, Android); Safari users follow the steps on the page
+  let installEvent = null;
+  const installButtons = [...document.querySelectorAll(".install")];
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); installEvent = e;
+    installButtons.forEach((b) => (b.hidden = false));
+  });
+  installButtons.forEach((b) => b.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent = null; installButtons.forEach((x) => (x.hidden = true));
+  }));
+  window.addEventListener("appinstalled", () => installButtons.forEach((x) => (x.hidden = true)));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  // Converter
+  const src = document.getElementById("src"), out = document.getElementById("out");
+  const issues = document.getElementById("issues"), count = document.getElementById("count");
+  const KINDS = { mixed_script: "kirill va lotin harflari aralaş", cyrillic: "kirill", old_alphabet: "eski yozuv" };
+  function run() {
+    const to = document.querySelector("input[name=to]:checked").value;
+    const text = src.value;
+    const r = convert(text, to);
+    out.textContent = r.text;
+    count.textContent = text ? `${[...text].length} belgi` : "";
+    issues.replaceChildren(...r.issues.slice(0, 20).map((i) => {
+      const li = document.createElement("li");
+      li.textContent = `«${text.slice(i.start, i.end)}»: ${KINDS[i.kind] ?? i.kind}, tekshirib köring`;
+      return li;
+    }));
+  }
+  src.addEventListener("input", run);
+  document.querySelectorAll("input[name=to]").forEach((r) => r.addEventListener("change", run));
+  run();
+</script>
+</body>
+</html>

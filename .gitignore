@@ -7,3 +7,4 @@ node_modules/
 .vercel/
 .env
 tests/corpus/.sample.jsonl
+tests/corpus/.lexicon-sample.jsonl

@@ -8,8 +8,11 @@ Words come from a seeded random sample of the Uzbek Language Corpus on Hugging F
 (Digitaluz/uzbek-language-corpus, ODC-By 1.0). Only single words are stored, never
 documents. Both test suites (tests/test_corpus.py and js/test.mjs) read the file.
 
-    python tests/corpus/build.py            # fetch the sample (cached) and rebuild words.json
-    python tests/corpus/build.py --sample /path/sample.jsonl
+    python tests/corpus/build.py            # fetch the samples (cached) and rebuild
+    python tests/corpus/build.py --sample /path/sample.jsonl --lexicon-sample /path/big.jsonl
+
+The test words come from an 8,000-document sample; the word list from that sample plus a
+separate 60,000-document one (other documents), so it covers rarer words.
 
 After changing the conversion rules, rebuild and read the diff of words.json: every
 changed line is a behaviour change to confirm or fix.
@@ -37,7 +40,8 @@ from yozuv.core import _WORD, _word_script  # noqa: E402
 DATASET = "Digitaluz/uzbek-language-corpus"
 ROWS_URL = "https://datasets-server.huggingface.co/rows"
 TOTAL_ROWS = 5_637_052
-SEED, REQUESTS = 2027, 80          # 80 requests x 100 rows = 8,000 documents
+SEED, REQUESTS = 2027, 80          # 80 requests x 100 rows = 8,000 documents (test words)
+LEX_SEED, LEX_REQUESTS = 2028, 600 # 60,000 more documents, for the Cyrillic word list only
 TOP = 1500                         # most frequent words per script
 PER_RULE = 60                      # most frequent words for each spelling rule below
 MIN_COUNT = 3
@@ -53,9 +57,9 @@ CYRILLIC_RULES = {
 }
 
 
-def fetch(path: Path) -> None:
-    rng = random.Random(SEED)
-    offsets = sorted(rng.randrange(0, TOTAL_ROWS - 100) for _ in range(REQUESTS))
+def fetch(path: Path, seed: int = SEED, requests: int = REQUESTS) -> None:
+    rng = random.Random(seed)
+    offsets = sorted(rng.randrange(0, TOTAL_ROWS - 100) for _ in range(requests))
     with path.open("w", encoding="utf-8") as f:
         for i, off in enumerate(offsets, 1):
             q = urllib.parse.urlencode({"dataset": DATASET, "config": "default", "split": "train",
@@ -73,7 +77,7 @@ def fetch(path: Path) -> None:
             for row in rows:
                 r = row["row"]
                 f.write(json.dumps({"id": r["id"], "script": r["script"], "text": r["text"]}, ensure_ascii=False) + "\n")
-            print(f"{i}/{REQUESTS}", file=sys.stderr)
+            print(f"{i}/{requests}", file=sys.stderr)
             time.sleep(0.5)
 
 
@@ -97,14 +101,20 @@ def pick(counts: collections.Counter, rules: dict[str, str]) -> list[str]:
     return sorted(chosen, key=lambda w: (-counts[w], w))
 
 
-LEX_MIN = 3   # times the Cyrillic spelling must occur
+LEX_MIN = 3        # times the Cyrillic spelling must occur
+LEX_MAJORITY = 1.5 # ... and how much more often than the plain letter-by-letter spelling
+LEX_FOREIGN = 4    # for words kept as written in Latin (PhD, sath): Cyrillic used at least 1/4 as often
+# Chosen on held-out documents (build on half the corpus sample, measure on the other half):
+# majority 3 -> 99.683% of Cyrillic words round-trip exactly, 2 -> 99.705%, 1.5 -> 99.715%.
 
 
 def cyrillic_words(lat: collections.Counter, cyr: collections.Counter) -> dict[str, str]:
     """2027-alphabet word -> Cyrillic spelling, for words the letter rules get wrong.
 
-    Kept only when the spelling clearly dominates, the plain letter-by-letter spelling is
-    rare, the Latin form is used in Latin texts, and the word has no Russian-only letters.
+    Kept only when the spelling clearly dominates other irregular spellings, is used more often
+    than the plain letter-by-letter one (июнь over июн), the Latin form is used in Latin texts,
+    and the word has no Russian-only letters. A word that otherwise stays as written in Latin
+    (sath, PhD) needs its Cyrillic spelling to be common next to the Latin one: сатҳ is, ПҲД is not.
     """
     latin_forms = collections.Counter()
     for w, n in lat.items():
@@ -122,8 +132,12 @@ def cyrillic_words(lat: collections.Counter, cyr: collections.Counter) -> dict[s
     lex = {}
     for key, spellings in cand.items():
         (best, n), total = spellings.most_common(1)[0], sum(spellings.values())
-        if n >= LEX_MIN and n >= 0.9 * total and n > 3 * cyr_lower[yozuv.to_cyrillic(key)] and latin_forms[key]:
-            lex[key] = best
+        if not (n >= LEX_MIN and n >= 0.9 * total and n > LEX_MAJORITY * cyr_lower[yozuv.to_cyrillic(key)]
+                and latin_forms[key]):
+            continue
+        if yozuv.core._looks_foreign(key) and n * LEX_FOREIGN < latin_forms[key]:
+            continue
+        lex[key] = best
     return dict(sorted(lex.items()))
 
 
@@ -143,14 +157,21 @@ def row(word: str) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sample", type=Path, default=HERE / ".sample.jsonl", help="cached corpus sample (not committed)")
+    ap.add_argument("--lexicon-sample", type=Path, default=HERE / ".lexicon-sample.jsonl",
+                    help="larger cached sample for the Cyrillic word list (not committed)")
     args = ap.parse_args()
     if not args.sample.exists():
         fetch(args.sample)
+    if not args.lexicon_sample.exists():
+        fetch(args.lexicon_sample, LEX_SEED, LEX_REQUESTS)
     lat, cyr = count_words(args.sample)
+    lex_lat, lex_cyr = count_words(args.lexicon_sample)
+    lex_lat.update(lat)
+    lex_cyr.update(cyr)
     # The word list is chosen with the plain letter rules, then loaded for the test rows,
     # so words.json records what the library really returns.
     yozuv.core.CYRILLIC_WORDS.clear()
-    lex = cyrillic_words(lat, cyr)
+    lex = cyrillic_words(lex_lat, lex_cyr)
     write_cyrillic_words(lex)
     yozuv.core.CYRILLIC_WORDS.update(lex)
     print(f"yozuv/_cyrillic_words.py, js/cyrillic-words.js: {len(lex)} words")

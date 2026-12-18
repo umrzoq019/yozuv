@@ -2,9 +2,15 @@
 
 Tested against 8,000 documents (6.6 million words) from the open Uzbek Language Corpus.
 
+- **Use it anywhere:** an online MCP server at `https://yozuv-bot.vercel.app/mcp` that you add to Claude (web, desktop, phone), ChatGPT, Cursor, VS Code or Claude Code by URL, with nothing to install, and a website at [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app) with setup steps and a converter that runs in the browser. The README starts with setup for every app.
+- **Apps:** the converter as an app for phones and computers, installable from the website (Android, iPhone, Windows, macOS, Linux; works offline, receives text shared from other apps), as desktop installers attached to each GitHub release, and inside Telegram (Mini App).
+- **Telegram bot:** replies in Uzbek, Russian or English; `/yangi`, `/lotin`, `/kirill` with text or as a reply (also in groups, where only commands are answered); converted files come with buttons for the other scripts; .srt, .md and .csv files; text already in the new alphabet gets buttons instead of an echo; the words worth checking are named.
+- MCP tools are marked read-only (apps can skip the permission prompt), `to` lists its three allowed values, and the server tells assistants when to use it.
+
 - Brand names and foreign words stay as written: iPhone, iOS, eBay, Shanghai, Photoshop, PhD, and words with letters outside the Uzbek alphabet (Açaí). Units still convert (kVt = кВт).
-- Cyrillic output: about 660 corpus words whose spelling Latin cannot show (цемент, компьютер, район, лицей); "ye" after a consonant becomes ъе or ье (объект, премьер); Isʼhoq = Исҳоқ; hard sign in capitals (МАЪЛУМОТНОМА); Uzbek words with "th" such as sath and fath now convert.
+- Cyrillic output: about 5,600 words whose spelling Latin cannot show (цемент, компьютер, район, июнь, компетенция), learned from 68,000 corpus documents; on held-out documents 99.7% of Cyrillic words survive a round trip through Latin unchanged (99.1% without the list); "ye" after a consonant becomes ъе or ье (объект, премьер); Isʼhoq = Исҳоқ; hard sign in capitals (МАЪЛУМОТНОМА); Uzbek words with "th" such as sath and fath now convert.
 - Fixes: ъ at the end of a word is kept (жомеъ = jomeʼ); text with оъ or гъ (жоъме, Моъиз) no longer changes when converted twice; capitals in words with ʼ (MASHʼAL); Uzbek words like koʻphad are no longer mistaken for foreign.
+- Word files: a word split across formatting runs (part bold, a spell-check mark in the middle) converts as one word, so Ўзб|екистон becomes Özb|ekiston, not Özbyekiston. Text in hyperlinks, nested tables and first-page or even-page headers and footers is converted too. A very long paragraph takes a fraction of a second.
 - Python and JavaScript give identical results on the whole sample; both test suites check about 3,700 real words.
 
 ## yozuv 0.1.0 (17 December 2026)
