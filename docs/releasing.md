@@ -14,7 +14,7 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 
 ## Each release
 
-1. Raise the version in `pyproject.toml`, `js/package.json`, `server.json` and `yozuv/__init__.py` (the tests check they match).
+1. Raise the version in `pyproject.toml`, `js/package.json`, `server.json`, `yozuv/__init__.py`, `extension/manifest.json` and `telegram-bot/public/downloads.js` (the tests check they match). The website's download buttons point at that release's files, so they work once the release is published.
 2. Add a section at the top of `CHANGELOG.md`.
 3. Commit and push to `main`, and wait for the tests to pass.
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
@@ -49,3 +49,12 @@ cp js/index.js js/cyrillic-words.js js/brands.js extension/lib/
 Its version in `extension/manifest.json` must match the packages. Each release attaches `yozuv-extension-<version>.zip`. To list it in the Chrome Web Store (one-time US$5 developer registration) or Edge Add-ons (free), upload that zip; privacy answers: no data collected, no remote code, permissions `activeTab`, `scripting` and `contextMenus` only, used to read and replace the selected text when the person asks.
 
 `tests/test_extension_browser.py` loads the extension in Google Chrome (`pip install playwright && python -m playwright install chromium`) and converts a text field, a rich-text editor, plain page text and the popup; it is skipped where Chromium is missing.
+
+## Word add-in
+
+`telegram-bot/public/word/` is the Microsoft Word add-in: `manifest.xml` (what people upload in Word), `taskpane.html` and `word.js` (the conversion, run through the Word JavaScript API). It is served by the website, so a deploy updates it for everyone; raise `<Version>` in the manifest only when the manifest itself changes. Listing it in Microsoft AppSource needs a Microsoft Partner Center account.
+
+## Brand
+
+The logo and every icon come from `tools/brand/assets.py` (see `tools/brand/README.md`).
+
