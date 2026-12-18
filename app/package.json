@@ -1,0 +1,13 @@
+{
+  "name": "yozuv-app",
+  "private": true,
+  "description": "yozuv desktop app: the converter at telegram-bot/public/app/ in a native window (Tauri).",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

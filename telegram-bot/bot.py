@@ -19,6 +19,7 @@ from yozuv.docx import convert_docx
 TOKEN = os.environ.get("BOT_TOKEN", "")
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "yozuvbot")
 API = f"https://api.telegram.org/bot{TOKEN}"
+APP_URL = os.environ.get("APP_URL", "https://yozuv-bot.vercel.app/app/")   # the converter app (public/app/)
 MAX_FILE = 20 * 1024 * 1024
 LIMIT = 4096
 
@@ -27,7 +28,8 @@ START = ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögir
          "Pastdagi tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
          "Word (.docx) va .txt fayllarni ham yuboring: formatini saqlagan holda ögiraman.\n\n"
          "Istalgan çatda: @{bot} va matnni yozing.\n\n"
-         "Claude, ChatGPT va boşqa AI yordamchilarga ulaş, saytda ögiriş: yozuv-bot.vercel.app\n\n"
+         "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamchilarga (Claude, ChatGPT) ulaş: "
+         "yozuv-bot.vercel.app\n\n"
          "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi (ÖRQ-1184-son qonun). Matnlaringiz saqlanmaydi.")
 LABELS = {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"}
 
@@ -44,7 +46,7 @@ PROFILE = {
                         "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
-        "commands": [("start", "Bot haqida"), ("help", "Qanday foydalaniş")],
+        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("help", "Qanday foydalaniş")],
     },
     "ru": {
         "name": "Yozuv — новый узбекский алфавит",
@@ -56,7 +58,7 @@ PROFILE = {
                         "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
         "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
-        "commands": [("start", "О боте"), ("help", "Как пользоваться")],
+        "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("help", "Как пользоваться")],
     },
     "en": {
         "name": "Yozuv — new Uzbek alphabet",
@@ -68,7 +70,7 @@ PROFILE = {
                         "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
         "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
-        "commands": [("start", "About the bot"), ("help", "How to use it")],
+        "commands": [("start", "About the bot"), ("app", "Open the app"), ("help", "How to use it")],
     },
 }
 
@@ -85,7 +87,14 @@ def configure_profile(api_fn=None) -> dict:
             "short_description": api_fn("setMyShortDescription", short_description=p["short"], **extra).get("ok"),
             "commands": api_fn("setMyCommands", commands=[{"command": c, "description": d} for c, d in p["commands"]], **extra).get("ok"),
         }
+    # The button left of the message box opens the converter app inside Telegram.
+    results["menu_button"] = api_fn("setChatMenuButton", menu_button={
+        "type": "web_app", "text": "Ilova", "web_app": {"url": APP_URL}}).get("ok")
     return results
+
+
+def app_button() -> dict:
+    return {"inline_keyboard": [[{"text": "Ilovani ochish", "web_app": {"url": APP_URL}}]]}
 
 
 # --------------------------------------------------------------------------- Bot API transport
@@ -145,8 +154,15 @@ def handle(update: dict, api_fn=api, upload_fn=api_upload, download_fn=download)
         chat = msg["chat"]["id"]
         text = msg.get("text")
         if text and text.startswith("/"):
-            if text.split()[0].split("@")[0] in ("/start", "/help"):
-                api_fn("sendMessage", chat_id=chat, text=START.replace("{bot}", BOT_USERNAME))
+            command = text.split()[0].split("@")[0]
+            # Mini App buttons work in private chats only
+            button = {"reply_markup": app_button()} if msg["chat"].get("type") == "private" else {}
+            if command in ("/start", "/help"):
+                api_fn("sendMessage", chat_id=chat, text=START.replace("{bot}", BOT_USERNAME), **button)
+            elif command == "/app":
+                api_fn("sendMessage", chat_id=chat, **button, text=(
+                    "Ilovada matnni yozing yoki qöying: natija darhol chiqadi." if button
+                    else f"Ilova: {APP_URL}"))
             return
         if text:
             res = convert(text, "new")

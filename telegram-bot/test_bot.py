@@ -112,7 +112,27 @@ def test_profile_texts_fit_telegram_limits():
 def test_configure_profile_sets_every_language():
     f = Fake()
     out = bot.configure_profile(f.api)
-    assert set(out) == {"default", "ru", "en"}
+    assert set(out) == {"default", "ru", "en", "menu_button"}
     methods = [m for m, _ in f.calls]
     assert methods.count("setMyDescription") == 3 and methods.count("setMyCommands") == 3
     assert {p.get("language_code") for m, p in f.calls} == {None, "ru", "en"}
+
+
+def test_app_button_in_private_chats_only():
+    f = Fake()
+    bot.handle({"message": {"message_id": 1, "chat": {"id": 1, "type": "private"}, "text": "/start"}}, f.api)
+    bot.handle({"message": {"message_id": 2, "chat": {"id": 1, "type": "private"}, "text": "/app"}}, f.api)
+    bot.handle({"message": {"message_id": 3, "chat": {"id": -5, "type": "group"}, "text": "/app@yozuvbot"}}, f.api)
+    (_, start), (_, app), (_, group) = f.calls
+    url = start["reply_markup"]["inline_keyboard"][0][0]["web_app"]["url"]
+    assert url == bot.APP_URL and url.startswith("https://")
+    assert app["reply_markup"] == start["reply_markup"]
+    assert "reply_markup" not in group and bot.APP_URL in group["text"]
+
+
+def test_menu_button_opens_the_app():
+    f = Fake()
+    out = bot.configure_profile(f.api)
+    assert out["menu_button"] is True
+    (m, p), = [c for c in f.calls if c[0] == "setChatMenuButton"]
+    assert p["menu_button"] == {"type": "web_app", "text": "Ilova", "web_app": {"url": bot.APP_URL}}

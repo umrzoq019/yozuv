@@ -6,6 +6,9 @@
 <title>yozuv — özbekça matn: yangi alifbo, lotin, kirill</title>
 <meta name="description" content="Özbekça matnni 2027 yilgi yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotin alifbosiga va kirillga ögiring. Claude, ChatGPT va boşqa AI yordamchilarga ulang, Telegram botdan foydalaning.">
 <link rel="icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0c5a68">
 <style>
   :root {
     --sky: #0099b5;      /* flag blue */
@@ -86,6 +89,18 @@
   .issues { margin: 12px 0 0; padding-left: 20px; font-size: 15px; color: var(--muted); }
   .issues:empty { display: none; }
 
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: -12px 0 36px; }
+  .btn, .btn-ghost { display: inline-flex; align-items: center; padding: 12px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 17px; }
+  .btn { background: var(--sky-deep); color: #fff; }
+  .btn:hover { background: #005a6f; }
+  .btn-ghost { background: var(--paper); color: var(--sky-deep); border: 1px solid var(--line); cursor: pointer; }
+  .btn-ghost:hover { background: var(--wash); }
+  .btn-ghost[hidden], .install[hidden] { display: none; }
+  .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .apps div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .apps h3 { margin: 0 0 6px; font-size: 18px; }
+  .apps p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .apps b { color: var(--ink); font-weight: 600; }
   .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
   .more div { border-top: 3px solid var(--sky); padding-top: 10px; }
   .more h3 { margin: 0 0 4px; font-size: 18px; }
@@ -99,6 +114,7 @@
     .io { grid-template-columns: 1fr; }
     nav a { margin-left: 12px; font-size: 15px; }
     nav a[href="#ogirish"] { display: none; }
+    .apps { grid-template-columns: 1fr; }
     .connect { padding: 18px; }
   }
 </style>
@@ -109,6 +125,7 @@
   <header class="top">
     <a class="brand" href="/"><img src="/icon.png" alt="">yozuv</a>
     <nav>
+      <a href="#ilova">Ilova</a>
       <a href="#ogirish">Ögirish</a>
       <a href="https://t.me/yozuv_official_bot">Telegram</a>
       <a href="https://github.com/umrzoq019/yozuv">GitHub</a>
@@ -118,6 +135,11 @@
   <h1>Özbekça matn: <span class="letters">Ö Ğ Ş Ç</span>, lotin va kirill</h1>
   <p class="lead">22-aprel 2027 yildan yangi alifbo rasmiy. yozuv matnni yangi alifboga, 1995 yilgi lotinga va kirillga ögiradi: AI yordamchida, Telegramda, şu sahifada va dasturlarda.
     <span lang="en">Uzbek script converter for AI assistants, Telegram and code.</span></p>
+  <p class="hero-actions">
+    <a class="btn" href="/app/">Ilovani ochish</a>
+    <button type="button" class="btn-ghost install" hidden>Telefon yoki kompyuterga örnatish</button>
+    <a class="btn-ghost" href="#ilova">Telefon va kompyuter uchun ilova</a>
+  </p>
 
   <section class="connect" id="ai" aria-labelledby="ai-h">
     <h2 id="ai-h">AI yordamchiga ulang</h2>
@@ -172,6 +194,30 @@
       <p class="copyline"><button type="button" class="ghost" data-copy="#cfg-local">Nusxalash</button></p>
     </div>
     <p class="note">Asboblar: <b>convert_uzbek</b> (ögirish), <b>check_uzbek</b> (eski yozuvdagi sözlarni topish), <b>uzbek_alphabet</b> (alifbo tartibi). Matn saqlanmaydi.</p>
+  </section>
+
+  <section id="ilova" aria-labelledby="app-h">
+    <h2 id="app-h">Telefon va kompyuter uchun ilova</h2>
+    <p class="sub">Bir xil ilova: Android, iPhone, Windows, macOS, Linux va Telegram. Internetsiz ham işlaydi, matn qurilmangizdan chiqmaydi.</p>
+    <p><button type="button" class="install" hidden>Ilovani örnatish</button></p>
+    <div class="apps">
+      <div>
+        <h3>Android</h3>
+        <p>Şu sahifani Chrome’da oching, <b>Ilovani örnatish</b> tugmasini bosing (yoki menyu <b>⋮ → Install app</b>). Ilova bosh ekranda paydo böladi.</p>
+      </div>
+      <div>
+        <h3>iPhone va iPad</h3>
+        <p>Safari’da oching, <b>Ulaşish</b> tugmasi (kvadrat va strelka), söng <b>Add to Home Screen</b> («На экран Домой»).</p>
+      </div>
+      <div>
+        <h3>Windows, macOS, Linux</h3>
+        <p><a href="https://github.com/umrzoq019/yozuv/releases/latest">Örnatuvchi faylni yuklab oling</a> (.exe, .dmg, .AppImage, .deb), yoki Chrome yoki Edge’da <b>Ilovani örnatish</b> tugmasini bosing.</p>
+      </div>
+      <div>
+        <h3>Telegram</h3>
+        <p><a href="https://t.me/yozuv_official_bot">@yozuv_official_bot</a> ichida pastdagi <b>Ilova</b> tugmasini bosing: ilova Telegramning özida ochiladi.</p>
+      </div>
+    </div>
   </section>
 
   <section id="ogirish" aria-labelledby="conv-h">
@@ -242,6 +288,22 @@
       if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
     });
   });
+
+  // Install as an app (Chrome, Edge, Android); Safari users follow the steps on the page
+  let installEvent = null;
+  const installButtons = [...document.querySelectorAll(".install")];
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); installEvent = e;
+    installButtons.forEach((b) => (b.hidden = false));
+  });
+  installButtons.forEach((b) => b.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent = null; installButtons.forEach((x) => (x.hidden = true));
+  }));
+  window.addEventListener("appinstalled", () => installButtons.forEach((x) => (x.hidden = true)));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
   // Converter
   const src = document.getElementById("src"), out = document.getElementById("out");
