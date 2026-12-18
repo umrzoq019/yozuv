@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yozuv</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/converter.css">
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  body { margin: 0; padding: 14px; background: var(--yz-bg); color: var(--yz-ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  header b { font-size: 18px; letter-spacing: -0.02em; margin-right: auto; }
+  header img { width: 26px; height: 26px; }
+  .yz-targets { grid-template-columns: 1fr; }
+  .yz-targets label { flex-direction: row; align-items: baseline; gap: 8px; }
+  .yz-targets b { font-size: 17px; }
+  .actions { display: grid; gap: 8px; margin: 14px 0; }
+  .actions .yz-btn { width: 100%; padding: 11px; }
+  #msg { min-height: 1.5em; font-size: 14px; color: var(--yz-muted); }
+  #msg.ok { color: var(--yz-ink); }
+  p.small { font-size: 13px; color: var(--yz-muted); }
+</style>
+</head>
+<body>
+<header><img src="/icon.svg" alt=""><b>yozuv</b><span id="lang"></span></header>
+<fieldset class="yz-targets" id="targets"><legend class="sr" data-i="to_label"></legend></fieldset>
+<div class="actions">
+  <button type="button" class="yz-btn yz-primary" id="doc" data-i="w_doc"></button>
+  <button type="button" class="yz-btn" id="sel" data-i="w_sel"></button>
+</div>
+<p id="msg" role="status"></p>
+<p class="small" data-i="w_note"></p>
+<p class="small"><a href="https://yozuv-bot.vercel.app" target="_blank" rel="noopener">yozuv-bot.vercel.app</a></p>
+
+<script type="module">
+  import { addStrings, applyI18n, onLang, languageSelect, t } from "/i18n.js";
+  import { convertDocument } from "/word/word.js";
+
+  addStrings(
+    { w_doc: "Butun hujjatni oʻgirish", w_sel: "Belgilangan matnni oʻgirish", w_busy: "Oʻgirilmoqda…",
+      w_done: "{0} ta soʻz oʻgirildi. Bekor qilish: Ctrl+Z.", w_none: "Oʻzgaradigan soʻz topilmadi.",
+      w_fail: "Oʻgirib boʻlmadi: {0}", w_outside: "Bu sahifa Word ichida ishlaydi.",
+      w_note: "Shrift, jadval va rasmlar joyida qoladi; sarlavha va pastki yozuvlar ham oʻgiriladi. Matn hech qayerga yuborilmaydi." },
+    { w_doc: "Перевести весь документ", w_sel: "Перевести выделенное", w_busy: "Перевожу…",
+      w_done: "Переведено слов: {0}. Отменить: Ctrl+Z.", w_none: "Нечего менять.", w_fail: "Не удалось: {0}",
+      w_outside: "Эта страница работает внутри Word.",
+      w_note: "Шрифты, таблицы и картинки остаются на месте; колонтитулы тоже переводятся. Текст никуда не отправляется." },
+    { w_doc: "Convert the whole document", w_sel: "Convert the selection", w_busy: "Converting…",
+      w_done: "{0} words converted. Undo: Ctrl+Z.", w_none: "Nothing to change.", w_fail: "Could not convert: {0}",
+      w_outside: "This page works inside Word.",
+      w_note: "Fonts, tables and images stay in place; headers and footers are converted too. Your text is not sent anywhere." });
+
+  const TARGETS = [["new", "Özbek", "sub_new"], ["latin", "Oʻzbek", "sub_latin"], ["cyrillic", "Ўзбек", "sub_cyrillic"]];
+  const box = document.getElementById("targets");
+  let to = localStorage.getItem("to") || "new";
+  for (const [v, big, sub] of TARGETS) {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="radio" name="to" value="${v}"${v === to ? " checked" : ""}><b>${big}</b><small data-i="${sub}"></small>`;
+    l.querySelector("input").addEventListener("change", () => { to = v; try { localStorage.setItem("to", v); } catch {} });
+    box.append(l);
+  }
+  document.getElementById("lang").append(languageSelect());
+  const msg = document.getElementById("msg");
+  applyI18n(); onLang(() => applyI18n());
+
+  async function run(selectionOnly) {
+    if (!window.Word) { msg.textContent = t("w_outside"); return; }
+    const buttons = document.querySelectorAll(".actions button");
+    buttons.forEach((b) => (b.disabled = true));
+    msg.className = ""; msg.textContent = t("w_busy");
+    try {
+      const n = await convertDocument(window.Word, to, { selectionOnly });
+      msg.className = "ok"; msg.textContent = n ? t("w_done", n) : t("w_none");
+    } catch (e) {
+      console.error(e); msg.textContent = t("w_fail", e.message || e);
+    } finally { buttons.forEach((b) => (b.disabled = false)); }
+  }
+  document.getElementById("doc").addEventListener("click", () => run(false));
+  document.getElementById("sel").addEventListener("click", () => run(true));
+  if (window.Office) Office.onReady(() => {});
+</script>
+</body>
+</html>

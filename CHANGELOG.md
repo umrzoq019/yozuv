@@ -4,6 +4,7 @@
 - **Website converter, rebuilt** (home page and app): words worth checking are highlighted in the result, with a one-click fix where one exists; foreign words, names and links kept as written are marked; the detected script is shown; buttons for letters missing from the keyboard; choice of ʻ ʼ, ‘ ’ or a plain apostrophe; a sentence-by-sentence view; history of the last 15 texts (on the device only); share links that carry the text inside the link; download as .txt, Word or PDF; a link to report a mistake.
 - **Files on the website, no limits:** PDF text, any number of files at once downloaded as one .zip, no size limit.
 - **Interface in five languages:** Uzbek in the new alphabet, Latin and Cyrillic (made by yozuv itself from one text), Russian and English.
+- **Microsoft Word add-in** (`/word/`): convert the whole document, with tables, headers and footers, or just the selection, inside Word; formatting stays. Install by uploading the manifest from the website.
 - **Downloads on the website:** the installer for your system is offered first (Windows, macOS, Linux), plus the browser extension and the phone app.
 
 ## yozuv 0.1.1 (18 December 2026)

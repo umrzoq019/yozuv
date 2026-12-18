@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+           xsi:type="TaskPaneApp">
+  <Id>a436eea4-e7b6-5b89-a6c2-a501d9f29af6</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Umrzoq Primqulov</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="yozuv"/>
+  <Description DefaultValue="Convert Uzbek text between Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç), keeping formatting. Free, runs in Word."/>
+  <IconUrl DefaultValue="https://yozuv-bot.vercel.app/word/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://yozuv-bot.vercel.app/word/icon-64.png"/>
+  <SupportUrl DefaultValue="https://yozuv-bot.vercel.app/word/"/>
+  <AppDomains>
+    <AppDomain>https://yozuv-bot.vercel.app</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Document"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.3">
+      <Set Name="WordApi" MinVersion="1.3"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://yozuv-bot.vercel.app/word/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Document">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Yozuv.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="Yozuv.Open">
+                  <Label resid="Button.Label"/>
+                  <Supertip>
+                    <Title resid="Button.Label"/>
+                    <Description resid="Button.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>YozuvPane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://yozuv-bot.vercel.app/word/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://yozuv-bot.vercel.app/word/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://yozuv-bot.vercel.app/word/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://yozuv-bot.vercel.app/word/"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://yozuv-bot.vercel.app/word/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="yozuv is ready"/>
+        <bt:String id="Group.Label" DefaultValue="yozuv"/>
+        <bt:String id="Button.Label" DefaultValue="yozuv"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="On the Home tab, choose yozuv to convert the document or the selected text."/>
+        <bt:String id="Button.Tooltip" DefaultValue="Convert Uzbek text: Cyrillic, 1995 Latin, new alphabet (Ö Ğ Ş Ç)."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
