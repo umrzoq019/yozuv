@@ -1,42 +1,18 @@
-"""The online MCP server (api/mcp_http.py), driven as an ASGI app without a network."""
-import asyncio
-import importlib.util
+"""The online MCP server at /mcp (mcp_http.py behind api/index.py), without a network."""
 import json
-import os
 
 import pytest
 
 pytest.importorskip("mcp")
-HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("mcp_http", os.path.join(HERE, "api", "mcp_http.py"))
-_module = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_module)
-app = _module.app
+from conftest import asgi_request, load_index  # noqa: E402
+
+app = load_index("idx_mcp").app
 
 
 def call(method="POST", body=None, headers=()):
-    raw = json.dumps(body).encode() if body is not None else b""
-    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method,
-             "scheme": "https", "path": "/api/mcp_http", "raw_path": b"/api/mcp_http", "query_string": b"",
-             "root_path": "", "server": ("yozuv-bot.vercel.app", 443), "client": ("1.2.3.4", 1),
-             "headers": [(b"host", b"yozuv-bot.vercel.app"), (b"content-type", b"application/json"),
-                         (b"accept", b"application/json, text/event-stream"),
-                         (b"content-length", str(len(raw)).encode()), *headers]}
-    sent = [{"type": "http.request", "body": raw, "more_body": False}]
-    out = {"status": None, "headers": {}, "body": b""}
-
-    async def receive():
-        return sent.pop(0) if sent else {"type": "http.disconnect"}
-
-    async def send(message):
-        if message["type"] == "http.response.start":
-            out["status"] = message["status"]
-            out["headers"] = {k.decode().lower(): v.decode() for k, v in message["headers"]}
-        elif message["type"] == "http.response.body":
-            out["body"] += message.get("body", b"")
-
-    asyncio.run(app(scope, receive, send))
-    return out
+    # through the real entry point, as Vercel calls it
+    return asgi_request(app, method, "/mcp", body,
+                        [(b"accept", b"application/json, text/event-stream"), *headers])
 
 
 def rpc(method, params=None, version="2025-06-18", id_=1):

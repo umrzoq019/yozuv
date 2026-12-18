@@ -1,4 +1,4 @@
-"""Online MCP server: https://yozuv-bot.vercel.app/mcp (vercel.json maps /mcp to this file).
+"""Online MCP server: https://yozuv-bot.vercel.app/mcp (api/index.py sends /mcp here).
 
 Paste that address into Claude, ChatGPT, Cursor, VS Code or any MCP client: nothing to install.
 It serves the same tools as `yozuv-mcp` (yozuv/mcp_server.py). Stateless: every request stands

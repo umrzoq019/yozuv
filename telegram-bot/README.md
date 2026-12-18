@@ -3,7 +3,7 @@
 One Vercel project serves three things:
 
 - `/`: the website (`public/index.html`), with setup steps for AI assistants and a converter that runs in the browser.
-- `/mcp`: the online MCP server (`api/mcp_http.py`, mapped in `vercel.json`). Stateless, no sessions, nothing stored; it serves the tools of `yozuv-mcp`. Opening it in a browser leads to the setup steps.
+- `/mcp`: the online MCP server (`mcp_http.py`; `api/index.py` receives every request that is not a file in `public/` and sends `/mcp` there). Stateless, no sessions, nothing stored; it serves the tools of `yozuv-mcp`. Opening it in a browser leads to the setup steps.
 - `/api`: the Telegram bot webhook (`api/index.py`).
 
 The bot converts messages to the 2027 alphabet, with buttons to switch to the 1995 Latin alphabet or Cyrillic; works inline in any chat (`@yourbot text`); converts .docx (keeping formatting) and .txt files. Message text is never stored or logged.

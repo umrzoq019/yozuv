@@ -66,42 +66,41 @@ def test_rejects_other_files():
     assert "Faqat" in f.calls[0][1]["text"]
 
 
-def test_setup_endpoint(monkeypatch):
-    import importlib.util, threading, urllib.request
-    from http.server import HTTPServer
+def test_setup_endpoint(monkeypatch, asgi):
+    from conftest import load_index
     monkeypatch.setenv("WEBHOOK_SECRET", "k1"); monkeypatch.setattr("bot.TOKEN", "x", raising=False)
-    spec = importlib.util.spec_from_file_location("idx", Path(__file__).parent / "api" / "index.py")
-    idx = importlib.util.module_from_spec(spec); spec.loader.exec_module(idx)
+    idx = load_index("idx")
     calls = []
     monkeypatch.setattr(idx.bot, "api", lambda m, **p: calls.append((m, p)) or {"ok": True})
-    srv = HTTPServer(("127.0.0.1", 0), idx.handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{srv.server_port}/api"
-    try:
-        urllib.request.urlopen(base + "?setup=wrong")
-        assert False
-    except urllib.error.HTTPError as e:
-        assert e.code == 403
-    urllib.request.urlopen(base + "?setup=k1").read()
-    srv.shutdown()
-    assert calls[0][0] == "setWebhook" and calls[0][1]["url"].endswith("/api") and calls[0][1]["secret_token"] == "k1"
+    assert asgi(idx.app, query=b"setup=wrong")["status"] == 403
+    r = asgi(idx.app, query=b"setup=k1")
+    assert r["status"] == 200
+    assert calls[0][0] == "setWebhook" and calls[0][1]["url"] == "https://yozuv-bot.vercel.app/api"
+    assert calls[0][1]["secret_token"] == "k1"
 
 
-def test_setup_rejects_bad_secret_characters(monkeypatch):
-    import importlib.util, threading, urllib.request
-    from http.server import HTTPServer
+def test_setup_rejects_bad_secret_characters(monkeypatch, asgi):
+    from conftest import load_index
     monkeypatch.setenv("WEBHOOK_SECRET", "abc*def")
-    spec = importlib.util.spec_from_file_location("idx2", Path(__file__).parent / "api" / "index.py")
-    idx = importlib.util.module_from_spec(spec); spec.loader.exec_module(idx)
+    idx = load_index("idx2")
     calls = []
     monkeypatch.setattr(idx.bot, "api", lambda m, **p: calls.append(m) or {"ok": True})
-    srv = HTTPServer(("127.0.0.1", 0), idx.handler); threading.Thread(target=srv.serve_forever, daemon=True).start()
-    try:
-        urllib.request.urlopen(f"http://127.0.0.1:{srv.server_port}/api?setup=abc*def")
-        assert False
-    except urllib.error.HTTPError as e:
-        assert e.code == 400 and b"only letters" in e.read()
-    srv.shutdown()
+    r = asgi(idx.app, query=b"setup=abc*def")
+    assert r["status"] == 400 and b"only letters" in r["body"]
     assert calls == []
+
+
+def test_webhook_checks_secret_and_handles_update(monkeypatch, asgi):
+    from conftest import load_index
+    monkeypatch.setenv("WEBHOOK_SECRET", "k3")
+    idx = load_index("idx3")
+    seen = []
+    monkeypatch.setattr(idx.bot, "handle", seen.append)
+    update = {"update_id": 1, "message": {"message_id": 1, "chat": {"id": 1}, "text": "salom"}}
+    assert asgi(idx.app, "POST", body=update)["status"] == 403
+    r = asgi(idx.app, "POST", body=update, headers=[(b"x-telegram-bot-api-secret-token", b"k3")])
+    assert r["status"] == 200 and seen == [update]
+    assert asgi(idx.app)["body"] == b"yozuv bot is running"
 
 
 def test_profile_texts_fit_telegram_limits():
