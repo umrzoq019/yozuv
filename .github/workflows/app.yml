@@ -1,10 +1,13 @@
 name: desktop app
 # Builds the desktop app (app/, Tauri) for Windows, macOS and Linux.
 # On a published release the installers are attached to that release, next to the PyPI and npm
-# packages; a manual run (Actions tab -> desktop app -> Run workflow) keeps them as workflow artifacts.
+# packages. A push that changes the app, or a manual run (Actions tab -> desktop app -> Run workflow),
+# keeps them as workflow artifacts for testing.
 on:
   release:
     types: [published]
+  push:
+    paths: ["app/**", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:
@@ -40,7 +43,7 @@ jobs:
           projectPath: app
           releaseId: ${{ github.event.release.id }}
           args: ${{ matrix.args }}
-      - if: github.event_name == 'workflow_dispatch'
+      - if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: yozuv-${{ matrix.os }}
