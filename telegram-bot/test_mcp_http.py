@@ -44,6 +44,8 @@ def test_convert_without_session():
 def test_browser_and_preflight():
     r = call("GET", headers=[(b"accept", b"text/html,application/xhtml+xml")])
     assert r["status"] == 307 and r["headers"]["location"] == "/#ai"
+    r = call("GET")                                 # an MCP client asking for an event stream
+    assert r["status"] == 405 and r["headers"]["allow"] == "POST, OPTIONS"
     r = call("OPTIONS")
     assert r["status"] == 204 and r["headers"]["access-control-allow-origin"] == "*"
 

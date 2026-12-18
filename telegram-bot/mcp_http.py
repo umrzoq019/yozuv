@@ -37,6 +37,9 @@ async def app(scope, receive, send):
     method = scope["method"]
     if method == "GET" and "text/html" in headers.get("accept", ""):   # a person opened the link
         return await _reply(send, 307, b"", b"text/plain", [(b"location", b"/#ai")])
+    if method in ("GET", "DELETE"):              # no standing event stream and no sessions on a stateless
+        # server: the spec allows 405 here, and an open stream would hold the serverless function until timeout
+        return await _reply(send, 405, b"Use POST", b"text/plain", [(b"allow", b"POST, OPTIONS")])
     if method == "OPTIONS":                      # browser-based clients ask first
         return await _reply(send, 204, b"", b"text/plain", [
             (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
