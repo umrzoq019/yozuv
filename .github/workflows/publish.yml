@@ -19,10 +19,16 @@ jobs:
           grep -q "^version = \"$tag\"" pyproject.toml
           grep -q "\"version\": \"$tag\"" js/package.json
           grep -q "\"version\": \"$tag\"" server.json
+          grep -q "\"version\": \"$tag\"" extension/manifest.json
       - run: pip install build pytest python-docx && pip install -e . && pytest -q tests
       - run: python -m build
       - uses: actions/upload-artifact@v6
         with: { name: dist, path: dist/ }
+      # Kept out of dist/: the PyPI job uploads everything in dist/.
+      - name: Browser extension zip (Chrome, Edge, Yandex, Opera, Brave)
+        run: mkdir extension-dist && cd extension && zip -qr "../extension-dist/yozuv-extension-${GITHUB_REF_NAME#v}.zip" . -x "*.DS_Store"
+      - uses: actions/upload-artifact@v6
+        with: { name: extension, path: extension-dist/ }
 
   attach-files:
     needs: build
@@ -31,8 +37,13 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with: { name: dist, path: dist/ }
+      - uses: actions/download-artifact@v7
+        with: { name: extension, path: extension-dist/ }
       - uses: softprops/action-gh-release@v3
-        with: { files: "dist/*" }
+        with:
+          files: |
+            dist/*
+            extension-dist/*
 
   pypi:
     needs: build

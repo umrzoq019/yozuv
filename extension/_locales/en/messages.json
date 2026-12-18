@@ -1,0 +1,47 @@
+{
+ "extName": {
+  "message": "yozuv — new Uzbek alphabet"
+ },
+ "extDesc": {
+  "message": "Convert Uzbek text on any website to the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet or Cyrillic."
+ },
+ "menuNew": {
+  "message": "Convert to the new alphabet (Ö Ğ Ş Ç)"
+ },
+ "menuLatin": {
+  "message": "Convert to old Latin"
+ },
+ "menuCyrillic": {
+  "message": "Convert to Cyrillic"
+ },
+ "cmdNew": {
+  "message": "Convert the selected text to the new alphabet"
+ },
+ "copied": {
+  "message": "Result copied"
+ },
+ "notEditable": {
+  "message": "This text can't be edited here: the result was copied"
+ },
+ "text": {
+  "message": "Text"
+ },
+ "placeholder": {
+  "message": "Type or paste text"
+ },
+ "copy": {
+  "message": "Copy"
+ },
+ "optNew": {
+  "message": "New alphabet"
+ },
+ "optLatin": {
+  "message": "Old Latin"
+ },
+ "optCyrillic": {
+  "message": "Cyrillic"
+ },
+ "hint": {
+  "message": "Select text on a website and right-click it. Shortcut: Alt+Shift+Y"
+ }
+}

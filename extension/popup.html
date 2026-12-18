@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 340px; margin: 0; padding: 14px; font: 14px/1.4 system-ui, sans-serif; color: #10212b; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  label.t { display: block; font-weight: 600; margin: 8px 0 4px; }
+  textarea { width: 100%; box-sizing: border-box; height: 96px; padding: 8px; border: 1px solid #b9c7cf;
+             border-radius: 8px; font: inherit; resize: vertical; }
+  .opts { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0; }
+  .out { background: #eef5f8; border-radius: 8px; padding: 8px; min-height: 40px; white-space: pre-wrap; word-break: break-word; }
+  button { margin-top: 8px; background: #0b6e86; color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+  p.hint { color: #52646e; font-size: 12px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+  <h1 data-i18n="extName"></h1>
+  <div class="opts">
+    <label><input type="radio" name="to" value="new" checked> <span data-i18n="optNew"></span></label>
+    <label><input type="radio" name="to" value="latin"> <span data-i18n="optLatin"></span></label>
+    <label><input type="radio" name="to" value="cyrillic"> <span data-i18n="optCyrillic"></span></label>
+  </div>
+  <label class="t" for="in" data-i18n="text"></label>
+  <textarea id="in" data-i18n-placeholder="placeholder" autofocus></textarea>
+  <div class="out" id="out" aria-live="polite"></div>
+  <button id="copy" data-i18n="copy"></button>
+  <p class="hint" data-i18n="hint"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

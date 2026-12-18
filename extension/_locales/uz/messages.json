@@ -1,0 +1,47 @@
+{
+ "extName": {
+  "message": "yozuv — yangi alifbo"
+ },
+ "extDesc": {
+  "message": "Özbekça matnni istalgan saytda yangi alifboga (Ö Ğ Ş Ç), eski lotin yoki kirillga ögiradi."
+ },
+ "menuNew": {
+  "message": "Yangi alifboga ögiriş (Ö Ğ Ş Ç)"
+ },
+ "menuLatin": {
+  "message": "Eski lotinga ögiriş"
+ },
+ "menuCyrillic": {
+  "message": "Kirillga ögiriş"
+ },
+ "cmdNew": {
+  "message": "Belgilangan matnni yangi alifboga ögiriş"
+ },
+ "copied": {
+  "message": "Natija nusxalandi"
+ },
+ "notEditable": {
+  "message": "Bu joyni özgartirib bölmaydi: natija nusxalandi"
+ },
+ "text": {
+  "message": "Matn"
+ },
+ "placeholder": {
+  "message": "Matnni yozing yoki qöying"
+ },
+ "copy": {
+  "message": "Nusxalaş"
+ },
+ "optNew": {
+  "message": "Yangi alifbo"
+ },
+ "optLatin": {
+  "message": "Eski lotin"
+ },
+ "optCyrillic": {
+  "message": "Кирилл"
+ },
+ "hint": {
+  "message": "Saytda matnni belgilang va siçqonçaning öng tugmasini bosing. Tez tugma: Alt+Shift+Y"
+ }
+}

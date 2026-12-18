@@ -1,0 +1,103 @@
+"""Drive the browser extension in a real Chrome. Skipped when Playwright or Chrome is missing.
+
+The test loads a copy of the extension with host access added: in normal use the
+same access comes from activeTab when the person right-clicks or presses the shortcut.
+"""
+import json
+import shutil
+import threading
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+
+import pytest
+
+pw = pytest.importorskip("playwright.sync_api")
+CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+pytestmark = pytest.mark.skipif(not CHROME, reason="needs Chrome")
+ROOT = Path(__file__).resolve().parents[1]
+
+PAGE = """<!doctype html><meta charset="utf-8">
+<textarea id="ta">Oʻzbekiston Respublikasi, Toshkent shahri</textarea>
+<input id="inp" value="salom shahar choy">
+<div id="ed" contenteditable="true">Ўзбекистон шаҳри</div>
+<p id="ro">bogʻda choy ichdik</p>"""
+
+
+@pytest.fixture(scope="module")
+def browser(tmp_path_factory):
+    ext = tmp_path_factory.mktemp("ext") / "yozuv"
+    shutil.copytree(ROOT / "extension", ext)
+    manifest = json.loads((ext / "manifest.json").read_text(encoding="utf-8"))
+    manifest["host_permissions"] = ["http://127.0.0.1/*"]
+    (ext / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    site = tmp_path_factory.mktemp("site")
+    (site / "index.html").write_text(PAGE, encoding="utf-8")
+    srv = HTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(site)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    with pw.sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(
+            str(tmp_path_factory.mktemp("profile")), executable_path=CHROME, headless=True,
+            args=["--headless=new", f"--disable-extensions-except={ext}", f"--load-extension={ext}"])
+        worker = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
+        page = ctx.new_page()
+        page.goto(f"http://127.0.0.1:{srv.server_port}/index.html")
+        yield ctx, worker, page
+        ctx.close()
+    srv.shutdown()
+
+
+def run_in_page(worker, page, to="new"):
+    worker.evaluate("""async (to) => {
+        const [tab] = await chrome.tabs.query({ url: "http://127.0.0.1/*" });
+        await self.convertInPage(tab, 0, to);
+    }""", to)
+
+
+def test_textarea_whole_field(browser):
+    _, worker, page = browser
+    page.focus("#ta"); page.evaluate("document.querySelector('#ta').setSelectionRange(0, 0)")
+    run_in_page(worker, page)
+    assert page.input_value("#ta") == "Özbekiston Respublikasi, Toşkent şahri"
+
+
+def test_input_partial_selection(browser):
+    _, worker, page = browser
+    page.focus("#inp"); page.evaluate("document.querySelector('#inp').setSelectionRange(6, 12)")  # "shahar"
+    run_in_page(worker, page, "cyrillic")
+    assert page.input_value("#inp") == "salom шаҳар choy"
+
+
+def test_rich_text_editor(browser):
+    _, worker, page = browser
+    page.focus("#ed")
+    page.evaluate("""() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#ed'));
+                     const s = getSelection(); s.removeAllRanges(); s.addRange(r); }""")
+    run_in_page(worker, page)
+    assert page.inner_text("#ed").strip() == "Özbekiston şahri"
+
+
+def test_read_only_text_shows_the_result_and_is_left_alone(browser):
+    _, worker, page = browser
+    page.evaluate("""() => { document.activeElement.blur(); const r = document.createRange();
+                     r.selectNodeContents(document.querySelector('#ro'));
+                     const s = getSelection(); s.removeAllRanges(); s.addRange(r); }""")
+    before = page.evaluate("document.documentElement.children.length")
+    run_in_page(worker, page)
+    assert page.inner_text("#ro") == "bogʻda choy ichdik"
+    assert page.evaluate("document.documentElement.children.length") == before + 1  # the notice
+
+
+def test_popup_converts_and_is_translated(browser):
+    ctx, worker, _ = browser
+    ext_id = worker.url.split("/")[2]
+    popup = ctx.new_page()
+    popup.goto(f"chrome-extension://{ext_id}/popup.html")
+    popup.fill("#in", "Oʻzbekiston shahar")
+    assert popup.inner_text("#out") == "Özbekiston şahar"
+    popup.check("input[value=latin]")
+    assert popup.inner_text("#out") == "Oʻzbekiston shahar"
+    assert popup.inner_text("button#copy") in ("Nusxalaş", "Copy", "Копировать")
+    popup.close()
