@@ -14,5 +14,21 @@
       "type": "streamable-http",
       "url": "https://yozuv-bot.vercel.app/mcp"
     }
+  ],
+  "icons": [
+    {
+      "src": "https://yozuv-bot.vercel.app/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://yozuv-bot.vercel.app/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
   ]
 }
