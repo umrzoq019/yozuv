@@ -1,3 +1,8 @@
+## yozuv 0.1.4 (unreleased)
+
+- **Desktop app, correct as you type:** works in Chrome, Telegram and other programs, also when typing fast: words are fixed at the first short pause, so your keys never mix with the fix. A held Ctrl or Alt no longer turns it off. The window shows whether it is on and how many words it has fixed.
+- **Telegram channels:** with the bot as an admin, every post is rewritten in the new alphabet, formatting kept; `#asl` leaves a post as written.
+
 ## yozuv 0.1.3 (19 December 2026)
 
 - **Correct as you type, everywhere:** Android keyboard (APK) and the desktop app fix each word to the new alphabet as you finish it, in any program; the desktop app keeps working from the tray with its window closed and can start with the computer. Backspace right after takes a fix back.
