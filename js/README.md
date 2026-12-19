@@ -15,6 +15,7 @@ One set of rules for Python, JavaScript, the web, phones, Word, Telegram and AI 
   <a href="https://www.npmjs.com/package/yozuv"><img src="https://img.shields.io/npm/dm/yozuv" alt="npm downloads"></a>
   <a href="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml"><img src="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml/badge.svg" alt="tests"></a>
   <a href="https://github.com/umrzoq019/yozuv/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+  <a href="https://mcptry.com/servers/io.github.umrzoq019/yozuv"><img src="https://mcptry.com/badge/io.github.umrzoq019/yozuv" alt="mcptry"></a>
 </p>
 
 <p align="center">
