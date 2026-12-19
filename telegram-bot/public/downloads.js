@@ -1,5 +1,5 @@
 // Release files offered on the website. Raise VERSION with each release (a test checks it).
-export const VERSION = "0.1.1";   // set to 0.1.2 once the v0.1.2 release has its installers
+export const VERSION = "0.1.1";
 const BASE = `https://github.com/umrzoq019/yozuv/releases/download/v${VERSION}/`;
 export const FILES = {
   windows: `yozuv_${VERSION}_x64-setup.exe`,

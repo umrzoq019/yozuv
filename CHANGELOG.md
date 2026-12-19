@@ -1,4 +1,4 @@
-## yozuv 0.1.2 (19 December 2026)
+## yozuv 0.1.2 (unreleased)
 
 - **Correct as you type, everywhere:** Android keyboard (APK) and the desktop app fix each word to the new alphabet as you finish it, in any program; the desktop app keeps working from the tray with its window closed and can start with the computer. Backspace right after takes a fix back.
 - **Images:** the Telegram bot, website and desktop app read Uzbek text (Latin and Cyrillic) from photos and screenshots; paste a screenshot on the website.
