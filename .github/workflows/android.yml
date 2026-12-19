@@ -14,24 +14,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
       - name: Release key
-        env: { KEY: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        # Either three secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS)
+        # or one secret ANDROID_SECRETS holding the whole android-secrets.txt file.
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BUNDLE: ${{ secrets.ANDROID_SECRETS }}
         run: |
-          if [ -n "$KEY" ]; then
+          if [ -z "$KEY" ] && [ -n "$BUNDLE" ]; then
+            KEY=$(printf '%s\n' "$BUNDLE" | grep -oE '[A-Za-z0-9+/=]{1000,}' | head -1)
+            PASS=$(printf '%s\n' "$BUNDLE" | sed -n 's/^ANDROID_KEYSTORE_PASSWORD=//p' | head -1)
+            [ -z "$PASS" ] && PASS=$(printf '%s\n' "$BUNDLE" | grep -A2 '^Name: *ANDROID_KEYSTORE_PASSWORD' | tail -1)
+            ALIAS=yozuv
+          fi
+          if [ -n "$KEY" ] && [ -n "$PASS" ]; then
+            echo "::add-mask::$PASS"
             echo "$KEY" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "SIGNED=1" >> "$GITHUB_ENV"
+            { echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$PASS"; echo "ANDROID_KEY_ALIAS=${ALIAS:-yozuv}"; echo "SIGNED=1"; } >> "$GITHUB_ENV"
           else
             echo "::warning::No release key secrets: debug-signed APK."
           fi
       - name: Build
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           V=$(grep versionName android/app/build.gradle | sed 's/.*"\(.*\)".*/\1/')
           mkdir -p out
