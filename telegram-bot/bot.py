@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 from yozuv import convert
-from yozuv.docx import convert_docx
+from yozuv.docx import convert_docx, convert_runs
 
 TOKEN = os.environ.get("BOT_TOKEN", "")
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "yozuvbot")
@@ -52,7 +52,7 @@ TEXTS = {
                   "Istalgan çatda: @{bot} va matn.\n\n"
                   "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamçilarga "
                   "(Claude, ChatGPT) ulaş: yozuv-bot.vercel.app\n\n"
-                  "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
+                  "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi.\n\n📢 Kanal: botni admin qiling («Xabarlarni tahrirlash» ruxsati bilan), har bir post yangi alifboga ögiriladi. Postni özgartirmaslik uchun #asl qöşing; /lotin yoki /kirill bilan boşlangan post şu yozuvga ögiriladi."),
         "labels": {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"},
         "already": "Matn allaqaçon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
         "review": "⚠️ Tekşirib köring: {words}",
@@ -92,7 +92,7 @@ TEXTS = {
                   "В любом чате: @{bot} и текст.\n\n"
                   "Приложение: кнопка «Ilova» внизу. Установка на телефон и компьютер, подключение к ИИ "
                   "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                  "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
+                  "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются.\n\n📢 Канал: сделайте бота админом с правом «Редактировать сообщения» — каждый пост будет переведён на новый алфавит. Чтобы пост не трогать, добавьте #asl; пост, начатый с /lotin или /kirill, переводится в эту письменность."),
         "labels": {"new": "Новый алфавит", "latin": "Старая латиница", "cyrillic": "Кириллица"},
         "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
         "review": "⚠️ Проверьте: {words}",
@@ -132,7 +132,7 @@ TEXTS = {
                   "In any chat: @{bot} followed by your text.\n\n"
                   "App: the «Ilova» button below. Install it on your phone or computer, or connect AI assistants "
                   "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                  "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
+                  "The new alphabet takes effect on 22 April 2027. Your texts are not stored.\n\n📢 Channels: make the bot an admin with “Edit messages” and every post is rewritten in the new alphabet. Add #asl to leave a post as written; a post starting with /lotin or /kirill goes to that script."),
         "labels": {"new": "New alphabet", "latin": "Old Latin", "cyrillic": "Cyrillic"},
         "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
         "review": "⚠️ Please check: {words}",
@@ -393,6 +393,8 @@ def handle(update: dict, api_fn=api, upload_fn=api_upload, download_fn=download)
         handle_callback(update["callback_query"], api_fn, upload_fn, download_fn)
     elif "inline_query" in update:
         handle_inline(update["inline_query"], api_fn)
+    elif "channel_post" in update or "edited_channel_post" in update:
+        handle_channel_post(update.get("channel_post") or update["edited_channel_post"], api_fn)
 
 
 def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
@@ -516,6 +518,88 @@ def handle_inline(iq: dict, api_fn) -> None:
                         "input_message_content": {"message_text": out}})
     api_fn("answerInlineQuery", inline_query_id=iq["id"], results=results, cache_time=30, is_personal=False)
 
+
+
+# --------------------------------------------------------------------------- Channels
+# Added to a channel as an admin with "Edit messages", the bot rewrites every post (text or caption)
+# in the new alphabet, keeping its formatting. A post that starts with /lotin or /kirill is rewritten
+# in that script instead, and a post with #asl is left as written.
+KEEP_ENTITIES = {"code", "pre", "url", "email", "mention", "hashtag", "cashtag", "bot_command", "phone_number"}
+SKIP_TAG = "#asl"
+
+
+def _u16(s: str) -> int:
+    return len(s.encode("utf-16-le")) // 2
+
+
+def _split_u16(text: str, cuts: list[int]) -> list[str]:
+    """Cut text at UTF-16 offsets (how Telegram counts)."""
+    pieces, pos16, start, i = [], 0, 0, 0
+    cuts = sorted(set(c for c in cuts if 0 < c))
+    for idx, ch in enumerate(text):
+        while i < len(cuts) and pos16 >= cuts[i]:
+            pieces.append(text[start:idx]); start = idx; i += 1
+        pos16 += _u16(ch)
+    pieces.append(text[start:])
+    return pieces
+
+
+def convert_entities(text: str, entities: list | None, target: str) -> tuple[str, list]:
+    """Convert text keeping Telegram formatting: each entity keeps covering the same words."""
+    entities = entities or []
+    cuts = sorted({b for e in entities for b in (e["offset"], e["offset"] + e["length"])})
+    pieces = _split_u16(text, cuts)
+    bounds, pos = [0], 0                                   # old UTF-16 start of every piece
+    for p in pieces:
+        pos += _u16(p); bounds.append(pos)
+    kept = [any(e["type"] in KEEP_ENTITIES and e["offset"] <= bounds[k] and bounds[k + 1] <= e["offset"] + e["length"]
+                for e in entities) for k in range(len(pieces))]
+    converted = convert_runs(pieces, target)
+    out = [p if keep else c for p, c, keep in zip(pieces, converted, kept)]
+    new_bounds, pos = [0], 0
+    for p in out:
+        pos += _u16(p); new_bounds.append(pos)
+    where = {b: new_bounds[k] for k, b in enumerate(bounds)}
+    fixed = []
+    for e in entities:
+        start, end = where.get(e["offset"]), where.get(e["offset"] + e["length"])
+        if start is not None and end is not None and end > start:
+            fixed.append({**e, "offset": start, "length": end - start})
+    return "".join(out), fixed
+
+
+def handle_channel_post(post: dict, api_fn) -> None:
+    is_text = post.get("text") is not None
+    body = post.get("text") if is_text else post.get("caption")
+    if not body or SKIP_TAG in body:
+        return
+    entities = post.get("entities" if is_text else "caption_entities") or []
+    target = "new"
+    first = body.split(maxsplit=1)[0].split("@")[0].lower() if body.strip() else ""
+    if first in COMMANDS:                                  # "/kirill matn": convert to that script
+        target = COMMANDS[first]
+        cut = len(body) - len(body.lstrip()) + len(body.split(maxsplit=1)[0])
+        rest = body[cut:]
+        cut += len(rest) - len(rest.lstrip())
+        shift = _u16(body[:cut])
+        body = body[cut:]
+        entities = [{**e, "offset": e["offset"] - shift} for e in entities
+                    if e["type"] != "bot_command" and e["offset"] >= shift]
+        if not body:
+            return
+        changed_command = True
+    else:
+        changed_command = False
+    new, new_entities = convert_entities(body, entities, target)
+    if new == body and not changed_command:
+        return
+    ids = {"chat_id": post["chat"]["id"], "message_id": post["message_id"]}
+    if post.get("reply_markup"):
+        ids["reply_markup"] = post["reply_markup"]
+    if is_text:
+        api_fn("editMessageText", text=new, entities=new_entities, **ids)
+    else:
+        api_fn("editMessageCaption", caption=new, caption_entities=new_entities, **ids)
 
 
 # --------------------------------------------------------------------------- Photos and screenshots

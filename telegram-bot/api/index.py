@@ -80,7 +80,7 @@ async def app(scope, receive, send):
 
     def setup():
         hook = bot.api("setWebhook", url=f"https://{host}/api", secret_token=SECRET,
-                       allowed_updates=["message", "callback_query", "inline_query"])
+                       allowed_updates=["message", "callback_query", "inline_query", "channel_post", "edited_channel_post"])
         profile = bot.configure_profile() if hook.get("ok") else "skipped: webhook failed"
         return {"webhook": hook, "profile": profile}
 

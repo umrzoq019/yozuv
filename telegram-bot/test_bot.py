@@ -344,3 +344,27 @@ def test_photo_text_is_read_and_converted():
     bot.handle_photo(msg, "b", f.api, lambda fid, api: b"img", "uz", ocr_fn=lambda data: "Тошкент шаҳри")
     texts = [p.get("text") for m, p in f.calls if m == "sendMessage"]
     assert texts[0] == "Тошкент шаҳри" and texts[1].startswith("Toşkent şahri")
+
+
+def test_channel_post_is_rewritten_keeping_formatting():
+    f = Fake()
+    text = "Тошкент шаҳри, o'qituvchi https://x.uz/sh"
+    post = {"message_id": 4, "chat": {"id": -100, "type": "channel"}, "text": text,
+            "entities": [{"type": "bold", "offset": 0, "length": 7}, {"type": "url", "offset": 26, "length": 15}]}
+    bot.handle({"channel_post": post}, f.api)
+    m, p = f.calls[0]
+    assert m == "editMessageText" and p["text"] == "Toşkent şahri, öqituvçi https://x.uz/sh"
+    assert p["entities"][0] == {"type": "bold", "offset": 0, "length": 7}
+    assert p["text"][p["entities"][1]["offset"]:][:15] == "https://x.uz/sh"
+
+
+def test_channel_commands_skip_and_unchanged():
+    f = Fake()
+    bot.handle({"channel_post": {"message_id": 1, "chat": {"id": -1, "type": "channel"}, "text": "/kirill Toshkent",
+                "entities": [{"type": "bot_command", "offset": 0, "length": 7}]}}, f.api)
+    assert f.calls[0][1]["text"] == "Тошкент" and f.calls[0][1]["entities"] == []
+    g = Fake()
+    bot.handle({"channel_post": {"message_id": 2, "chat": {"id": -1, "type": "channel"}, "text": "Toshkent #asl"}}, g.api)
+    bot.handle({"channel_post": {"message_id": 3, "chat": {"id": -1, "type": "channel"}, "text": "Toşkent"}}, g.api)
+    bot.handle({"edited_channel_post": {"message_id": 5, "chat": {"id": -1, "type": "channel"}, "photo": [{}], "caption": "shahar"}}, g.api)
+    assert [c[0] for c in g.calls] == ["editMessageCaption"] and g.calls[0][1]["caption"] == "şahar"
