@@ -1,4 +1,9 @@
-## yozuv 0.1.2 (unreleased)
+## yozuv 0.1.2 (19 December 2026)
+
+- **Correct as you type, everywhere:** Android keyboard (APK) and the desktop app fix each word to the new alphabet as you finish it, in any program; the desktop app keeps working from the tray with its window closed and can start with the computer. Backspace right after takes a fix back.
+- **Images:** the Telegram bot, website and desktop app read Uzbek text (Latin and Cyrillic) from photos and screenshots; paste a screenshot on the website.
+- **Telegram bot:** choose the language (Özbekça, Русский, English) on first start, change it with /lang.
+- **AI agents:** agent skill (`skills/yozuv`), Claude Code plugin marketplace, `llms.txt`, MCP server icon.
 
 - **Convert as you type** (browser extension): turn it on in the popup and, in text fields on any site, a word in the old Latin spelling switches to the new alphabet as soon as you finish it (shahar → şahar, o'qituvchi → öqituvçi). Backspace right after takes a correction back, and that word is then left alone; Ctrl+Z works too. Cyrillic, passwords, links and code editors are never touched, common English words (she, shop, chat) are left alone, and it can be turned off per site. Access to all sites is asked for only when you turn it on, and given back when you turn it off.
 - **README** with logo, demo, quick start and download counts, in Uzbek (`README.uz.md`) and Russian (`README.ru.md`) too; contributing guide, a wrong-word report form and a citation file.
