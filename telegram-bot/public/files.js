@@ -16,7 +16,8 @@ export const isImage = (file) => file.type.startsWith("image/") || IMAGE.test(fi
 
 /** Text in a photo or screenshot (Uzbek Latin and Cyrillic), read by /api/ocr; not stored. */
 export async function imageText(file) {
-  const r = await fetch("/api/ocr", { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
+  const url = location.protocol.startsWith("http") ? "/api/ocr" : "https://yozuv-bot.vercel.app/api/ocr";   // the desktop app
+  const r = await fetch(url, { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
   if (!r.ok) throw new Error("ocr");
   return (await r.json()).text || "";
 }

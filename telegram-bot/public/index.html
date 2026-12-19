@@ -143,16 +143,14 @@
         <div class="links"><a class="chip main" data-dl="mac">.dmg</a></div></div>
       <div class="card" data-os="linux"><h3>Linux</h3><p data-i="c_linux"></p>
         <div class="links"><a class="chip main" data-dl="deb">.deb</a><a class="chip" data-dl="rpm">.rpm</a><a class="chip" data-dl="appimage">.AppImage</a></div></div>
-      <div class="card" data-os="android"><h3>Android</h3><p data-i="c_android"></p>
-        <div class="links"><button type="button" class="chip main install" hidden data-i="install_app"></button><a class="chip" href="/app/" data-i="open_app"></a></div></div>
+      <div class="card" data-os="android"><h3>Android</h3><p data-i="c_and"></p>
+        <details class="steps"><summary data-i="how"></summary><p data-i="c_and_steps"></p></details>
+        <div class="links"><a class="chip main" href="https://github.com/umrzoq019/yozuv/releases/latest/download/yozuv-keyboard.apk">.apk</a><button type="button" class="chip install" hidden data-i="install_app"></button><a class="chip" href="/app/" data-i="open_app"></a></div></div>
       <div class="card" data-os="ios"><h3>iPhone, iPad</h3><p data-i="c_ios"></p>
         <div class="links"><a class="chip" href="/app/" data-i="open_app"></a></div></div>
       <div class="card"><h3 data-i="c_ext_t"></h3><p data-i="c_ext"></p>
         <details class="steps"><summary data-i="how"></summary><p data-i="c_ext_steps"></p></details>
         <div class="links"><a class="chip main" data-dl="extension">.zip</a></div></div>
-      <div class="card"><h3>Android</h3><p data-i="c_and"></p>
-        <details class="steps"><summary data-i="how"></summary><p data-i="c_and_steps"></p></details>
-        <div class="links"><a class="chip main" href="https://github.com/umrzoq019/yozuv/releases/latest/download/yozuv-keyboard.apk">.apk</a></div></div>
       <div class="card"><h3>Microsoft Word</h3><p data-i="c_word"></p>
         <div class="links"><a class="chip main" href="/word/" data-i="c_word_go"></a></div></div>
       <div class="card"><h3>Telegram</h3><p data-i="c_tg"></p>
@@ -244,9 +242,9 @@
     free_6: "6,6 million soʻzli korpusda sinalgan",
     dl_title: "Hamma qurilmada", dl_sub: "Bir xil qoidalar, bir xil natija. Ilovalar internetsiz ham ishlaydi.",
     dl_for: "{0} uchun yuklab olish", install_app: "Ilovani oʻrnatish", open_app: "Ilovani ochish", how: "Qanday oʻrnatiladi?",
-    c_windows: "Windows 10 va 11 uchun oʻrnatuvchi.",
-    c_mac: "Apple Silicon va Intel kompyuterlar uchun.",
-    c_linux: "Ubuntu, Debian, Fedora va boshqalar.",
+    c_windows: "Windows 10 va 11. Har qanday dasturda yozayotganda soʻzni yangi alifboga tuzatadi (tray, yopilganda ham).",
+    c_mac: "Apple Silicon va Intel. Yozayotganda tuzatish uchun «Accessibility» ruxsatini bering.",
+    c_linux: "Ubuntu, Debian, Fedora va boshqalar. Yozayotganda tuzatish X11 sessiyada ishlaydi.",
     c_android: "Chrome’da «Ilovani oʻrnatish»: ilova bosh ekranga qoʻshiladi va internetsiz ishlaydi.",
     c_ios: "Safari’da oching, Ulashish tugmasi, soʻng «Bosh ekranga qoʻshish».",
     c_ext_t: "Brauzer kengaytmasi",
@@ -284,8 +282,8 @@
     free_5: "Работает без интернета, текст не отправляется на сервер", free_6: "Проверено на корпусе из 6,6 млн слов",
     dl_title: "На всех устройствах", dl_sub: "Одни правила, один результат. Приложения работают и без интернета.",
     dl_for: "Скачать для {0}", install_app: "Установить приложение", open_app: "Открыть приложение", how: "Как установить?",
-    c_windows: "Установщик для Windows 10 и 11.", c_mac: "Для компьютеров на Apple Silicon и Intel.",
-    c_linux: "Ubuntu, Debian, Fedora и другие.",
+    c_windows: "Windows 10 и 11. Исправляет слова на новый алфавит при наборе в любой программе (из трея, даже с закрытым окном).", c_mac: "Apple Silicon и Intel. Для исправления при наборе дайте разрешение «Универсальный доступ».",
+    c_linux: "Ubuntu, Debian, Fedora и другие. Исправление при наборе работает в сессии X11.",
     c_android: "В Chrome: «Установить приложение» — оно появится на главном экране и работает без интернета.",
     c_ios: "Откройте в Safari, кнопка «Поделиться», затем «На экран Домой».",
     c_ext_t: "Расширение для браузера",
@@ -321,8 +319,8 @@
     free_5: "Works offline, text is never sent to a server", free_6: "Tested on a 6.6-million-word corpus",
     dl_title: "On every device", dl_sub: "Same rules, same result. The apps work offline too.",
     dl_for: "Download for {0}", install_app: "Install the app", open_app: "Open the app", how: "How to install?",
-    c_windows: "Installer for Windows 10 and 11.", c_mac: "For Apple Silicon and Intel Macs.",
-    c_linux: "Ubuntu, Debian, Fedora and others.",
+    c_windows: "Windows 10 and 11. Corrects words to the new alphabet as you type in any program (from the tray, even with the window closed).", c_mac: "Apple Silicon and Intel. Allow Accessibility access for correction as you type.",
+    c_linux: "Ubuntu, Debian, Fedora and others. Correction as you type works in X11 sessions.",
     c_android: "In Chrome: “Install app” adds it to your home screen, and it works offline.",
     c_ios: "Open in Safari, tap Share, then “Add to Home Screen”.",
     c_ext_t: "Browser extension",

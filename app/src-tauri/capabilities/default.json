@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The converter window: events from the keyboard listener and the autotype commands.",
+  "windows": ["main"],
+  "permissions": ["core:default", "autostart:default"]
+}

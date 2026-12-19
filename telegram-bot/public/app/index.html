@@ -44,6 +44,7 @@
 <script type="module">
   import { languageSelect } from "/i18n.js";
   import { mountConverter } from "/converter.js";
+  if (window.__TAURI__) import("/app/desktop.js");   // desktop app: correct as you type in any program
 
   document.getElementById("lang").append(languageSelect());
   mountConverter(document.getElementById("converter"), { compact: true });

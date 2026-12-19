@@ -14,19 +14,21 @@
         "width": 960,
         "height": 640,
         "minWidth": 360,
-        "minHeight": 420
+        "minHeight": 420,
+        "label": "main"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
-    }
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://yozuv-bot.vercel.app; worker-src 'self' blob:"
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Uzbek text: 2027 alphabet, 1995 Latin, Cyrillic",
-    "longDescription": "Converts Uzbek text between the 2027 alphabet (Ö Ğ Ş Ç), the 1995 Latin alphabet and Cyrillic. Works offline.",
+    "longDescription": "Converts Uzbek text between the 2027 alphabet (Ö Ğ Ş Ç), the 1995 Latin alphabet and Cyrillic: typed text, Word, PDF and images. Corrects words to the new alphabet as you type in any program, from the tray.",
     "publisher": "Umrzoq Primqulov",
     "copyright": "© 2026 Umrzoq Primqulov, MIT License",
     "icon": [
