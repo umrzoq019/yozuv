@@ -23,12 +23,21 @@
   },
   "keywords": [
     "uzbek",
-    "alphabet",
+    "uzbek-language",
     "transliteration",
+    "transliterator",
     "cyrillic",
     "latin",
+    "cyrillic-to-latin",
+    "latin-to-cyrillic",
+    "alphabet",
     "alifbo",
-    "ozbek"
+    "yangi-alifbo",
+    "ozbek",
+    "kirill",
+    "lotin",
+    "uzbekistan",
+    "i18n"
   ],
   "author": "Umrzoq Primqulov",
   "license": "MIT",
@@ -40,6 +49,6 @@
     "url": "git+https://github.com/umrzoq019/yozuv.git",
     "directory": "js"
   },
-  "homepage": "https://github.com/umrzoq019/yozuv",
+  "homepage": "https://yozuv-bot.vercel.app",
   "bugs": "https://github.com/umrzoq019/yozuv/issues"
 }

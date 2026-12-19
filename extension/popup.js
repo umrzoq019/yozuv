@@ -15,3 +15,36 @@ document.getElementById("copy").addEventListener("click", async () => {
   document.getElementById("copy").textContent = t("copied");
   setTimeout(() => { document.getElementById("copy").textContent = t("copy"); }, 1500);
 });
+
+// As-you-type mode: needs access to all sites, asked for only when switched on
+const auto = document.getElementById("auto"), siteRow = document.getElementById("site-row"), siteOff = document.getElementById("site-off");
+const msg = document.getElementById("auto-msg");
+let host = "";
+chrome.tabs?.query({ active: true, currentWindow: true }).then(([tab]) => {
+  try { host = new URL(tab.url).hostname; } catch {}
+  document.getElementById("site-name").textContent = host;
+  refresh();
+}).catch(refresh);
+async function refresh() {
+  const cfg = await chrome.storage.local.get({ autotype: false, off: [] });
+  auto.checked = cfg.autotype;
+  siteRow.hidden = !cfg.autotype || !host;
+  siteOff.checked = cfg.off.includes(host);
+}
+auto.addEventListener("change", async () => {
+  msg.textContent = "";
+  if (auto.checked) {
+    const granted = await chrome.permissions.request({ origins: ["<all_urls>"] });
+    if (!granted) { auto.checked = false; msg.textContent = t("autoTypeDenied"); return; }
+    await chrome.runtime.sendMessage({ type: "autotype", on: true });
+  } else {
+    await chrome.runtime.sendMessage({ type: "autotype", on: false });
+    await chrome.permissions.remove({ origins: ["<all_urls>"] });
+  }
+  refresh();
+});
+siteOff.addEventListener("change", async () => {
+  const { off } = await chrome.storage.local.get({ off: [] });
+  const next = siteOff.checked ? [...new Set([...off, host])] : off.filter((h) => h !== host);
+  await chrome.storage.local.set({ off: next });
+});

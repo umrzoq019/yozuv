@@ -1,0 +1,37 @@
+name: Wrong word / Notoʻgʻri soʻz / Неверное слово
+description: yozuv converted a word wrongly
+labels: ["wrong word"]
+body:
+  - type: input
+    id: word
+    attributes:
+      label: Word or text / Soʻz yoki matn / Слово или текст
+      placeholder: "сентябрь"
+    validations: { required: true }
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Converted to / Qaysi yozuvga / В какую письменность
+      options: ["New alphabet (Ö Ğ Ş Ç)", "Latin, 1995 (Oʻ Gʻ Sh Ch)", "Cyrillic"]
+    validations: { required: true }
+  - type: input
+    id: got
+    attributes:
+      label: yozuv gave / yozuv berdi / yozuv выдал
+      placeholder: "sentyabr"
+    validations: { required: true }
+  - type: input
+    id: expected
+    attributes:
+      label: Should be / Toʻgʻrisi / Должно быть
+      placeholder: "sentabr"
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where / Qayerda / Где
+      options: ["Website or app", "Telegram bot", "Browser extension", "Word add-in", "Python", "JavaScript", "AI assistant (MCP)"]
+  - type: textarea
+    id: context
+    attributes:
+      label: Sentence, source of the correct spelling / Gap, toʻgʻri yozilish manbasi / Предложение, источник

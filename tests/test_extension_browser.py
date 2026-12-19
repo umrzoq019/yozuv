@@ -108,3 +108,62 @@ def test_popup_converts_and_is_translated(browser):
     assert popup.inner_text("#out") == "Oʻzbekiston shahar"
     assert popup.inner_text("button#copy") in ("Nusxalaş", "Copy", "Копировать")
     popup.close()
+
+
+TYPING = """<!doctype html><meta charset="utf-8"><textarea id="ta"></textarea><div id="ed" contenteditable="true"></div>
+<input id="pw" type="password">"""
+
+
+@pytest.fixture
+def typing_page(browser, tmp_path):
+    ctx, worker, page = browser
+    worker.evaluate('self.setAutotype(true, ["http://127.0.0.1/*"])')
+    base = page.url.rsplit("/", 1)[0]
+    p = ctx.new_page()
+    errors = []
+    p.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    p.route(base + "/typing.html", lambda r: r.fulfill(body=TYPING, content_type="text/html; charset=utf-8"))
+    p.goto(base + "/typing.html")
+    p.wait_for_timeout(1200)         # the script is injected and loads the library (it leaves no mark on the page)
+    assert not errors, errors
+    yield p
+    p.close()
+    worker.evaluate("self.chrome.storage.local.set({ autotype: false })")
+    worker.evaluate("chrome.scripting.unregisterContentScripts()")
+
+
+def test_typing_corrects_old_spelling_word_by_word(typing_page):
+    p = typing_page
+    p.click("#ta")
+    p.keyboard.type("Toshkent shahri, o'qituvchi choy ichdi. she ChatGPT Тошкент шаҳар ")
+    assert p.input_value("#ta") == "Toşkent şahri, öqituvçi çoy içdi. she ChatGPT Тошкент шаҳар "
+
+
+def test_backspace_takes_a_correction_back(typing_page):
+    p = typing_page
+    p.click("#ta")
+    p.keyboard.type("shahar ")
+    assert p.input_value("#ta") == "şahar "
+    p.keyboard.press("Backspace")
+    assert p.input_value("#ta") == "shahar "
+    p.keyboard.type("va shahar ")                     # the word taken back is left alone from now on
+    assert p.input_value("#ta") == "shahar va shahar "
+
+
+def test_typing_in_rich_text_and_not_in_passwords(typing_page):
+    p = typing_page
+    p.click("#ed")
+    p.keyboard.type("Oʻzbekiston shahar ")
+    assert p.inner_text("#ed").replace("\xa0", " ").strip() == "Özbekiston şahar"
+    p.click("#pw")
+    p.keyboard.type("shahar ")
+    assert p.input_value("#pw") == "shahar "
+
+
+def test_backspace_takes_a_correction_back_in_rich_text(typing_page):
+    p = typing_page
+    p.click("#ed")
+    p.keyboard.type("choy ")
+    p.wait_for_function("document.querySelector('#ed').innerText.startsWith('çoy')")
+    p.keyboard.press("Backspace")
+    assert p.inner_text("#ed").replace("\xa0", " ").startswith("choy")

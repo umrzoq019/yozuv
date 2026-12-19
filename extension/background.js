@@ -30,5 +30,25 @@ async function convertInPage(tab, frameId, to) {
   }
 }
 
+// As-you-type mode (autotype.js): runs in every page only after the user turns it on in the popup and
+// grants access to all sites; turning it off removes the script and gives the access back.
+const AUTOTYPE = "yozuv-autotype";
+async function setAutotype(on, matches = ["<all_urls>"]) {
+  const registered = (await chrome.scripting.getRegisteredContentScripts({ ids: [AUTOTYPE] })).length > 0;
+  if (on && !registered) {
+    await chrome.scripting.registerContentScripts([{ id: AUTOTYPE, js: ["autotype.js"], matches, allFrames: true, runAt: "document_idle" }]);
+  } else if (!on && registered) {
+    await chrome.scripting.unregisterContentScripts({ ids: [AUTOTYPE] });
+  }
+  await chrome.storage.local.set({ autotype: on });
+}
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg?.type === "word" && typeof msg.word === "string" && msg.word.length < 80) { reply(convert(msg.word, "new").text); return; }
+  if (msg?.type === "autotype") { setAutotype(msg.on).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: e.message })); return true; }
+});
+// Access taken back in the browser's settings: stop the mode too
+chrome.permissions.onRemoved.addListener((p) => { if (p.origins?.includes("<all_urls>")) setAutotype(false); });
+
 // Exposed for tests/test_extension_browser.py, which drives the extension in a real browser.
 self.convertInPage = convertInPage;
+self.setAutotype = setAutotype;

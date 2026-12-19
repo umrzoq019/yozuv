@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try yozuv online
+    url: https://yozuv-bot.vercel.app
+    about: Convert text and files in your browser.
+  - name: Telegram bot
+    url: https://t.me/yozuv_official_bot
+    about: Convert messages and files in Telegram.

@@ -27,6 +27,7 @@ Qanday işlaydi
 • Poçta, hujjat, ijtimoiy tarmoq kabi yoziş maydonlarida matn şu joyning özida almaştiriladi.
 • Oddiy sahifadagi matn ögirilgan holda nusxalanadi.
 • Kengaytma tugmasi tezkor ögirgiçni oçadi.
+• Ixtiyoriy: yozayotganda ögiriş. Eski yozuvdagi sözni (shahar) tugatsangiz, u yangi alifboga (şahar) almaşadi; Backspace tuzatişni qaytaradi.
 
 Nega yozuv
 • Aniq: 6,6 million sözli özbek korpusida sinalgan; ChatGPT, Chrome, iPhone kabi nomlar va havolalar özgartirilmaydi.
@@ -44,6 +45,7 @@ yozuv мгновенно переводит узбекский текст на �
 • В полях ввода (почта, документы, соцсети) текст заменяется прямо на месте.
 • Текст на обычной странице копируется уже переведённым.
 • Кнопка расширения открывает быстрый переводчик.
+• По желанию: перевод при наборе. Допишите слово в старой записи (shahar) — оно станет новым алфавитом (şahar); Backspace отменяет исправление.
 
 Почему yozuv
 • Точно: проверено на корпусе узбекского языка из 6,6 млн слов; названия вроде ChatGPT, Chrome, iPhone и ссылки не меняются.
@@ -61,6 +63,7 @@ How it works
 • In text fields (mail, documents, social networks) the text is replaced in place.
 • Text on an ordinary page is copied, converted.
 • The toolbar button opens a quick converter.
+• Optional: convert as you type. Finish a word in the old spelling (shahar) and it becomes the new alphabet (şahar); Backspace takes a correction back.
 
 Why yozuv
 • Accurate: tested on a 6.6-million-word Uzbek corpus; names like ChatGPT, Chrome and iPhone, and links, are left as written.
@@ -77,7 +80,9 @@ Website, phone and computer apps, Word add-in and Telegram bot: yozuv-bot.vercel
 - `activeTab`: read the text the user selected on the current tab, only after the user chooses the menu item or presses the shortcut.
 - `scripting`: run the conversion code in that tab to read the selection and write the converted text back into the field.
 - `contextMenus`: add the "convert" items to the right-click menu.
-- Host permissions: none.
+- `storage`: remember whether the as-you-type mode is on and the sites where the user turned it off.
+- Optional host permission `<all_urls>`: asked for only when the user turns on "Convert as I type" in the popup, so a finished word in a text field on any site can be switched to the new alphabet. The word is converted inside the extension; nothing is sent anywhere. Turning the mode off removes the permission.
+- Required host permissions: none.
 - Remote code: no. All code is in the package.
 
 **Data usage:** the extension collects no user data. Tick nothing in the data categories. Certify that data is not sold, not used for unrelated purposes and not used for creditworthiness or lending.

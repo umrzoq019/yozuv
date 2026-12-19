@@ -21,7 +21,7 @@ def test_version_matches_the_packages():
 
 def test_every_referenced_file_exists():
     paths = list(MANIFEST["icons"].values()) + list(MANIFEST["action"]["default_icon"].values())
-    paths += [MANIFEST["action"]["default_popup"], MANIFEST["background"]["service_worker"], "page.js", "popup.js"]
+    paths += [MANIFEST["action"]["default_popup"], MANIFEST["background"]["service_worker"], "page.js", "popup.js", "autotype.js"]
     for p in paths:
         assert (EXT / p).is_file(), p
 
@@ -40,5 +40,7 @@ def test_locales_have_the_same_messages_and_fit_store_limits():
 
 
 def test_asks_only_for_narrow_permissions():
-    assert set(MANIFEST["permissions"]) == {"contextMenus", "scripting", "activeTab"}
+    assert set(MANIFEST["permissions"]) == {"contextMenus", "scripting", "activeTab", "storage"}
     assert "host_permissions" not in MANIFEST
+    # all-sites access only for the as-you-type mode, asked for when the user turns it on
+    assert MANIFEST["optional_host_permissions"] == ["<all_urls>"]

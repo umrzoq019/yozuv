@@ -10,11 +10,30 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Umrzoq Primqulov" }]
-keywords = ["uzbek", "alphabet", "transliteration", "cyrillic", "latin", "o'zbek", "alifbo"]
-classifiers = ["Programming Language :: Python :: 3", "Topic :: Text Processing :: Linguistic"]
+keywords = ["uzbek", "uzbek-language", "transliteration", "transliterator", "cyrillic", "latin", "cyrillic-to-latin",
+            "latin-to-cyrillic", "alphabet", "alifbo", "yangi-alifbo", "o'zbek", "ozbek", "kirill", "lotin", "uzbekistan", "docx", "mcp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Linguistic",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Natural Language :: Russian",
+    "Natural Language :: English",
+]
 
 [project.urls]
-Homepage = "https://github.com/umrzoq019/yozuv"
+Homepage = "https://yozuv-bot.vercel.app"
+Source = "https://github.com/umrzoq019/yozuv"
+Documentation = "https://github.com/umrzoq019/yozuv#readme"
+Changelog = "https://github.com/umrzoq019/yozuv/blob/main/CHANGELOG.md"
 Issues = "https://github.com/umrzoq019/yozuv/issues"
 "Telegram bot" = "https://t.me/yozuv_official_bot"
 
