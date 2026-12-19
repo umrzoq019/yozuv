@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">yozuv</string>
+    <string name="keyboard_name">Клавиатура yozuv</string>
+    <string name="subtype_uz">Узбекский (новый алфавит)</string>
+    <string name="title">Клавиатура yozuv</string>
+    <string name="intro">Клавиатура с буквами нового алфавита (Ö Ğ Ş Ç). Если пишете в старой латинице, слово после набора переводится на новый алфавит: shahar → şahar. Backspace отменяет исправление.</string>
+    <string name="step1">1. Включите клавиатуру</string>
+    <string name="step1_btn">Открыть настройки</string>
+    <string name="step2">2. Выберите клавиатуру yozuv</string>
+    <string name="step2_btn">Выбрать клавиатуру</string>
+    <string name="step3">3. Попробуйте здесь</string>
+    <string name="try_hint">Например: Toshkent shahri, oʻqituvchi choy ichdi</string>
+    <string name="autocorrect">Переводить на новый алфавит при наборе</string>
+    <string name="vibrate">Вибрация при нажатии</string>
+    <string name="privacy">Клавиатура ничего не отправляет в интернет и не сохраняет: всё остаётся на телефоне.</string>
+    <string name="enabled_ok">Включено ✓</string>
+    <string name="site">yozuv-bot.vercel.app</string>
+    <string name="space">yozuv</string>
+</resources>

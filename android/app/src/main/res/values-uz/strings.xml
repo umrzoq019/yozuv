@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">yozuv</string>
+    <string name="keyboard_name">yozuv klaviaturasi</string>
+    <string name="subtype_uz">Özbekça (yangi alifbo)</string>
+    <string name="title">yozuv klaviaturasi</string>
+    <string name="intro">Yangi alifbo harflari (Ö Ğ Ş Ç) bilan klaviatura. Eski lotin yozuvida yozsangiz ham, söz tugaşi bilan yangi alifboga ögiriladi: shahar → şahar. Backspace tuzatişni qaytaradi.</string>
+    <string name="step1">1. Klaviaturani yoqing</string>
+    <string name="step1_btn">Sozlamalarni oçiş</string>
+    <string name="step2">2. yozuv klaviaturasini tanlang</string>
+    <string name="step2_btn">Klaviaturani tanlaş</string>
+    <string name="step3">3. Şu yerda sinab köring</string>
+    <string name="try_hint">Masalan: Toshkent shahri, oʻqituvchi choy ichdi</string>
+    <string name="autocorrect">Yozayotganda yangi alifboga ögiriş</string>
+    <string name="vibrate">Tugma bosilganda titraş</string>
+    <string name="privacy">Klaviatura heç narsani internetga yubormaydi va saqlamaydi: hamma narsa telefoningizda.</string>
+    <string name="enabled_ok">Yoqilgan ✓</string>
+    <string name="site">yozuv-bot.vercel.app</string>
+    <string name="space">yozuv</string>
+</resources>

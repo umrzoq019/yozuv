@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">yozuv</string>
+    <string name="keyboard_name">yozuv keyboard</string>
+    <string name="subtype_uz">Uzbek (new alphabet)</string>
+    <string name="title">yozuv keyboard</string>
+    <string name="intro">A keyboard with the new alphabet letters (Ö Ğ Ş Ç). Type in the old Latin spelling and each word switches to the new alphabet as you finish it: shahar → şahar. Backspace takes a correction back.</string>
+    <string name="step1">1. Turn the keyboard on</string>
+    <string name="step1_btn">Open settings</string>
+    <string name="step2">2. Choose the yozuv keyboard</string>
+    <string name="step2_btn">Choose keyboard</string>
+    <string name="step3">3. Try it here</string>
+    <string name="try_hint">For example: Toshkent shahri, oʻqituvchi choy ichdi</string>
+    <string name="autocorrect">Convert to the new alphabet as I type</string>
+    <string name="vibrate">Vibrate on key press</string>
+    <string name="privacy">The keyboard sends nothing to the internet and stores nothing: everything stays on your phone.</string>
+    <string name="enabled_ok">Turned on ✓</string>
+    <string name="site">yozuv-bot.vercel.app</string>
+    <string name="space">yozuv</string>
+</resources>

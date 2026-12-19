@@ -1,0 +1,44 @@
+plugins { id "com.android.application" }
+
+// Release signing comes from environment variables set by the GitHub workflow (repository secrets).
+def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace "uz.yozuv.keyboard"
+    compileSdk 35
+    defaultConfig {
+        applicationId "uz.yozuv.keyboard"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "0.1.2"
+    }
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "yozuv"
+                keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}
