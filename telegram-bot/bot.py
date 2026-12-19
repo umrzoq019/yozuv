@@ -34,11 +34,14 @@ FILE_TAG = {"new": "yangi", "latin": "lotin", "cyrillic": "kirill"}
 # Replies in the user's Telegram language: Uzbek (default), Russian, English.
 TEXTS = {
     "uz": {
+        "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
+        "lang_saved": "Til: özbekça ✓. Keyin /lang bilan özgartiriş mumkin.",
+        "ocr_fail": "Rasmda matn topilmadi. Aniqroq rasm yoki matnning özini yuboring.",
         "start": ("Assalomu alaykum! 👋\nMen özbekça matnni yangi alifboga (Ö, Ğ, Ş, Ç) ögiraman.\n\n"
                   "1️⃣ Matnni şu yerga yozing yoki nusxalab qöying: kirillda ham, lotinda ham bölaveradi.\n"
                   "2️⃣ Men uni darhol yangi alifboda qaytaraman.\n"
                   "3️⃣ Lotin yoki kirill kerak bölsa, javob tagidagi tugmani bosing.\n\n"
-                  "📄 Word yoki PDF fayl yuborsangiz, uni ham ögiraman.\n\n"
+                  "📄 Word, PDF, .txt fayl yoki 📷 rasm (skrinşot) yuborsangiz, uni ham ögiraman.\n\n"
                   "Sinab köring: pastdagi «Misol» tugmasini bosing."),
         "help": ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
                   "Kirill yoki eski lotin yozuvidagi matnni yuboring: yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
@@ -58,7 +61,6 @@ TEXTS = {
         "old_word": "Bu eski Word fayli (.doc). Uni Word’da oçib, «Saqlaş» → «Word hujjati (.docx)» qilib qayta yuboring.",
         "pdf_scanned": "Bu PDF faylda matn yöq: u skaner qilingan rasmga öxşaydi. Rasmdagi matnni öqiy olmayman.",
         "pdf_note": "PDF faylning matni Word faylda (bezaklari saqlanmaydi).",
-        "photo": "Rasmdagi yozuvni öqiy olmayman. Matnni yozib yoki nusxalab yuboring.",
         "send_text": "Menga matn yoki fayl yuboring: men uni yangi alifboga ögiraman.",
         "demo_button": "✍️ Misol",
         "help_button": "❓ Batafsil",
@@ -72,11 +74,14 @@ TEXTS = {
         "app_button": "Ilovani oçiş",
     },
     "ru": {
+        "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
+        "lang_saved": "Язык: русский ✓. Сменить можно командой /lang.",
+        "ocr_fail": "Текст на фото не найден. Пришлите более чёткое фото или сам текст.",
         "start": ("Здравствуйте! 👋\nЯ перевожу узбекский текст на новый алфавит (Ö, Ğ, Ş, Ç).\n\n"
                   "1️⃣ Напишите или вставьте текст сюда: на кириллице или латинице, неважно.\n"
                   "2️⃣ Я сразу верну его в новом алфавите.\n"
                   "3️⃣ Нужна латиница или кириллица? Нажмите кнопку под ответом.\n\n"
-                  "📄 Пришлите файл Word или PDF, его я тоже переведу.\n\n"
+                  "📄 Пришлите файл Word, PDF, .txt или 📷 фото (скриншот), его я тоже переведу.\n\n"
                   "Попробуйте: нажмите кнопку «Пример» ниже."),
         "help": ("Здравствуйте! Я перевожу узбекский текст на новый латинский алфавит 2027 года.\n\n"
                   "Отправьте текст на кириллице или старой латинице: верну его в новом алфавите (Ö, Ğ, Ş, Ç). "
@@ -96,7 +101,6 @@ TEXTS = {
         "old_word": "Это старый файл Word (.doc). Откройте его в Word, сохраните как «Документ Word (.docx)» и пришлите снова.",
         "pdf_scanned": "В этом PDF нет текста: похоже, это скан. Текст на картинках я читать не умею.",
         "pdf_note": "Текст из PDF в файле Word (оформление не сохраняется).",
-        "photo": "Текст на фото я читать не умею. Напишите или скопируйте текст и пришлите его.",
         "send_text": "Пришлите мне текст или файл: я переведу его в новый алфавит.",
         "demo_button": "✍️ Пример",
         "help_button": "❓ Подробнее",
@@ -110,11 +114,14 @@ TEXTS = {
         "app_button": "Открыть приложение",
     },
     "en": {
+        "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
+        "lang_saved": "Language: English ✓. Change it any time with /lang.",
+        "ocr_fail": "No text found in the image. Send a clearer photo or the text itself.",
         "start": ("Hello! 👋\nI convert Uzbek text to the new alphabet (Ö, Ğ, Ş, Ç).\n\n"
                   "1️⃣ Type or paste text here, in Cyrillic or Latin: either works.\n"
                   "2️⃣ I send it straight back in the new alphabet.\n"
                   "3️⃣ Need Latin or Cyrillic instead? Tap a button under my reply.\n\n"
-                  "📄 Send a Word or PDF file and I'll convert that too.\n\n"
+                  "📄 Send a Word, PDF or .txt file, or a 📷 photo or screenshot, and I'll convert that too.\n\n"
                   "Try it: tap «Example» below."),
         "help": ("Hello! I convert Uzbek text to the 2027 Latin alphabet.\n\n"
                   "Send text in Cyrillic or the old Latin alphabet and get it back in the new one (Ö, Ğ, Ş, Ç). "
@@ -134,7 +141,6 @@ TEXTS = {
         "old_word": "This is an old Word file (.doc). Open it in Word, save it as «Word Document (.docx)» and send it again.",
         "pdf_scanned": "This PDF has no text: it looks like a scan. I can't read text in pictures.",
         "pdf_note": "The PDF's text, as a Word file (its layout is not kept).",
-        "photo": "I can't read text in photos. Type or copy the text and send it.",
         "send_text": "Send me text or a file and I'll convert it to the new alphabet.",
         "demo_button": "✍️ Example",
         "help_button": "❓ More",
@@ -162,6 +168,40 @@ def t(lang: str, key: str, **kw) -> str:
     return TEXTS[lang][key].format(**kw) if kw else TEXTS[lang][key]
 
 
+# --------------------------------------------------------------------------- Chosen language
+# The language a user picked with /lang is kept in Telegram itself, as the chat's own command menu
+# (setMyCommands with a chat scope), so the bot needs no database and the menu shows in that language.
+LANG_BUTTONS = {"inline_keyboard": [[{"text": "🇺🇿 Özbekça", "callback_data": "lang:uz"},
+                                     {"text": "🇷🇺 Русский", "callback_data": "lang:ru"},
+                                     {"text": "🇬🇧 English", "callback_data": "lang:en"}]]}
+_LANG_CACHE: dict = {}
+
+
+def _menu(lang: str) -> list:
+    return [{"command": c, "description": d} for c, d in PROFILE["" if lang == "uz" else lang]["commands"]]
+
+
+def chosen_lang(chat, api_fn) -> str | None:
+    """The language this private chat picked, or None if it never picked one."""
+    if chat in _LANG_CACHE:
+        return _LANG_CACHE[chat]
+    res = api_fn("getMyCommands", scope={"type": "chat", "chat_id": chat})
+    cmds = res.get("result") if isinstance(res, dict) else None
+    found = None
+    if cmds:
+        for lang in ("uz", "ru", "en"):
+            if cmds == _menu(lang):
+                found = lang
+                break
+    _LANG_CACHE[chat] = found
+    return found
+
+
+def save_lang(chat, lang: str, api_fn) -> None:
+    api_fn("setMyCommands", commands=_menu(lang), scope={"type": "chat", "chat_id": chat})
+    _LANG_CACHE[chat] = lang
+
+
 # Bot profile shown in Telegram, per app language ("" = default, used for Uzbek and everyone else).
 # Limits: name 64, description 512, short description 120 characters.
 PROFILE = {
@@ -170,39 +210,39 @@ PROFILE = {
         "description": ("Özbekça matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) ögiradi.\n\n"
                         "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
                         "• Tugmalar bilan eski lotin va kirill yozuviga ham ötkazadi\n"
-                        "• Word (.docx) fayllarni formatini saqlab ögiradi; PDF va .txt ham\n"
+                        "• Word (.docx) fayllarni formatini saqlab ögiradi; PDF, .txt va rasmlar (skrinşot, foto) ham\n"
                         "• Istalgan çatda: @yozuv_official_bot va matn\n"
                         "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
         "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
         "commands": [("start", "Bot haqida"), ("app", "Ilovani oçiş"), ("yangi", "Yangi alifboga (javoban ham)"),
-                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("help", "Qanday foydalaniş")],
+                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("lang", "Til / Язык / Language"), ("help", "Qanday foydalaniş")],
     },
     "ru": {
         "name": "Yozuv — новый узбекский алфавит",
         "description": ("Конвертирует узбекский текст в новый латинский алфавит 2027 года (Ö, Ğ, Ş, Ç).\n\n"
                         "• Отправьте текст на кириллице или старой латинице — бот вернёт его в новом алфавите\n"
                         "• Кнопками можно переключить на старую латиницу или кириллицу\n"
-                        "• Переводит файлы Word (.docx) с сохранением оформления, а также PDF и .txt\n"
+                        "• Переводит файлы Word (.docx) с сохранением оформления, а также PDF, .txt и фото (скриншоты)\n"
                         "• В любом чате: @yozuv_official_bot и текст\n"
                         "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
         "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
         "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("yangi", "В новый алфавит (можно ответом)"),
-                     ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("help", "Как пользоваться")],
+                     ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("lang", "Язык / Til / Language"), ("help", "Как пользоваться")],
     },
     "en": {
         "name": "Yozuv — new Uzbek alphabet",
         "description": ("Converts Uzbek text to the 2027 Latin alphabet (Ö, Ğ, Ş, Ç).\n\n"
                         "• Send text in Cyrillic or the old Latin alphabet and get it back in the new one\n"
                         "• Buttons switch it to the old Latin alphabet or Cyrillic\n"
-                        "• Converts Word (.docx) files keeping their formatting, plus PDF and .txt\n"
+                        "• Converts Word (.docx) files keeping their formatting, plus PDF, .txt and photos (screenshots)\n"
                         "• In any chat: @yozuv_official_bot followed by your text\n"
                         "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
                         "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
         "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
         "commands": [("start", "About the bot"), ("app", "Open the app"), ("yangi", "To the new alphabet (also as a reply)"),
-                     ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("help", "How to use it")],
+                     ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("lang", "Language / Til / Язык"), ("help", "How to use it")],
     },
 }
 
@@ -358,13 +398,16 @@ def handle(update: dict, api_fn=api, upload_fn=api_upload, download_fn=download)
 def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
     chat = msg["chat"]["id"]
     private = msg["chat"].get("type", "private") == "private"
-    lang = lang_of(msg.get("from"))
+    picked = chosen_lang(chat, api_fn) if private else None
+    lang = picked or lang_of(msg.get("from"))
     text = msg.get("text") or ""
 
     if text.startswith("/"):
         command = text.split()[0].split("@")[0].lower()
         button = {"reply_markup": app_button(lang)} if private else {}   # Mini App buttons: private chats only
-        if command == "/start":
+        if command in ("/lang", "/language", "/til") or (command == "/start" and private and not picked):
+            api_fn("sendMessage", chat_id=chat, text=t(lang, "choose_lang"), reply_markup=LANG_BUTTONS)
+        elif command == "/start":
             api_fn("sendMessage", chat_id=chat, text=t(lang, "start"), reply_markup=start_buttons(lang, private))
         elif command == "/help":
             api_fn("sendMessage", chat_id=chat, text=t(lang, "help").replace("{bot}", BOT_USERNAME), **button)
@@ -388,12 +431,14 @@ def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
     # In groups only commands are answered, so the bot never floods a conversation.
     if not private:
         return
-    if "document" in msg:
+    if "document" in msg and is_image(msg["document"]):
+        handle_photo(msg, msg["document"]["file_id"], api_fn, download_fn, lang)
+    elif "document" in msg:
         handle_document(msg, api_fn, upload_fn, download_fn, "new", lang)
     elif message_text(msg) and has_letters(message_text(msg)):
         send_converted(api_fn, chat, message_text(msg), "new", lang, msg["message_id"], already_note=True)
     elif "photo" in msg:
-        api_fn("sendMessage", chat_id=chat, text=t(lang, "photo"), reply_to_message_id=msg["message_id"])
+        handle_photo(msg, msg["photo"][-1]["file_id"], api_fn, download_fn, lang)
     else:                                                 # voice, sticker, emoji only…: say what works
         api_fn("sendMessage", chat_id=chat, text=t(lang, "send_text"), reply_to_message_id=msg["message_id"])
 
@@ -408,9 +453,17 @@ def _current(cq: dict) -> str | None:
 
 
 def handle_callback(cq: dict, api_fn, upload_fn, download_fn) -> None:
-    lang = lang_of(cq.get("from"))
     kind, _, target = cq.get("data", "").partition(":")
     message = cq.get("message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    private = (message.get("chat") or {}).get("type", "private") == "private"
+    lang = (chosen_lang(chat_id, api_fn) if chat_id and private else None) or lang_of(cq.get("from"))
+    if kind == "lang" and target in ("uz", "ru", "en") and chat_id:
+        save_lang(chat_id, target, api_fn)
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        api_fn("editMessageText", chat_id=chat_id, message_id=message["message_id"], text=t(target, "lang_saved"))
+        api_fn("sendMessage", chat_id=chat_id, text=t(target, "start"), reply_markup=start_buttons(target, private))
+        return
     original = message.get("reply_to_message") or {}
     if kind in ("demo", "help") and message.get("chat"):
         api_fn("answerCallbackQuery", callback_query_id=cq["id"])
@@ -462,6 +515,39 @@ def handle_inline(iq: dict, api_fn) -> None:
         results.append({"type": "article", "id": k, "title": TEXTS[lang]["labels"][k], "description": out[:100],
                         "input_message_content": {"message_text": out}})
     api_fn("answerInlineQuery", inline_query_id=iq["id"], results=results, cache_time=30, is_personal=False)
+
+
+
+# --------------------------------------------------------------------------- Photos and screenshots
+OCR_URL = os.environ.get("OCR_URL", "https://yozuv-bot.vercel.app/api/ocr")   # api/ocr.js on the same site
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
+
+
+def is_image(doc: dict) -> bool:
+    return (doc.get("mime_type") or "").startswith("image/") or Path(doc.get("file_name") or "").suffix.lower() in IMAGE_SUFFIXES
+
+
+def ocr(data: bytes) -> str:
+    req = urllib.request.Request(OCR_URL, data=data, headers={"Content-Type": "application/octet-stream"})
+    with urllib.request.urlopen(req, timeout=55) as r:
+        return json.loads(r.read()).get("text", "")
+
+
+def handle_photo(msg: dict, file_id: str, api_fn, download_fn, lang: str, ocr_fn=None) -> None:
+    """Read the text in a photo, show it, then reply to it with the conversion (buttons work on it)."""
+    chat = msg["chat"]["id"]
+    api_fn("sendChatAction", chat_id=chat, action="typing")
+    try:
+        text = (ocr_fn or ocr)(download_fn(file_id, api_fn)).strip()
+    except Exception as e:
+        print("ocr error:", type(e).__name__)
+        text = ""
+    if not has_letters(text):
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "ocr_fail"), reply_to_message_id=msg["message_id"])
+        return
+    sent = api_fn("sendMessage", chat_id=chat, text=next(chunks(text)), reply_to_message_id=msg["message_id"])
+    shown = (sent.get("result") or {}).get("message_id") if isinstance(sent, dict) else None
+    send_converted(api_fn, chat, text, "new", lang, shown or msg["message_id"])
 
 
 def pdf_text(data: bytes) -> str:

@@ -1,0 +1,11 @@
+{
+  "name": "yozuv-site",
+  "private": true,
+  "type": "module",
+  "description": "Serverless parts of yozuv-bot.vercel.app written in JavaScript (image text recognition).",
+  "dependencies": {
+    "tesseract.js": "^7.0.0",
+    "@tesseract.js-data/uzb": "1.0.0",
+    "@tesseract.js-data/uzb_cyrl": "1.0.0"
+  }
+}

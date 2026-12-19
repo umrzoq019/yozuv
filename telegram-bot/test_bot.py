@@ -8,8 +8,14 @@ import bot  # noqa: E402
 
 
 class Fake:
-    def __init__(self): self.calls = []
-    def api(self, method, **p): self.calls.append((method, p)); return {"ok": True}
+    """Records Bot API calls. picked: the language the chat chose earlier (None = never chose)."""
+    def __init__(self, picked="uz"):
+        self.calls, self.picked = [], picked
+        bot._LANG_CACHE.clear()
+    def api(self, method, **p):
+        if method == "getMyCommands":   # where the chosen language is kept; not recorded
+            return {"ok": True, "result": bot._menu(self.picked) if self.picked else []}
+        self.calls.append((method, p)); return {"ok": True}
     def upload(self, method, field, filename, data, **p): self.calls.append((method, {"filename": filename, "data": data, **p})); return {"ok": True}
 
 
@@ -154,8 +160,8 @@ def test_text_already_in_new_alphabet_offers_buttons():
 
 
 def test_replies_in_users_language():
-    f = Fake()
-    bot.handle(_msg("/start", lang="ru"), f.api)
+    f = Fake(picked=None)   # no language picked yet: Telegram's language is used
+    bot.handle(_msg("/help", lang="ru"), f.api)
     bot.handle(_msg("Toshkent", lang="en"), f.api)
     assert f.calls[0][1]["text"].startswith("Здравствуйте")
     assert f.calls[1][1]["reply_markup"]["inline_keyboard"][0][2]["text"] == "Cyrillic"
@@ -305,9 +311,36 @@ def test_scanned_pdf_and_old_word_get_plain_advice():
 
 def test_photo_and_sticker_are_answered_not_ignored():
     f = Fake()
-    bot.handle({"message": {"message_id": 9, "chat": {"id": 1, "type": "private"}, "photo": [{"file_id": "p"}]}}, f.api)
+    bot.handle({"message": {"message_id": 9, "chat": {"id": 1, "type": "private"}, "photo": [{"file_id": "p"}]}}, f.api, f.upload, lambda *a: b"")
     bot.handle({"message": {"message_id": 10, "chat": {"id": 1, "type": "private"}, "sticker": {"file_id": "s"}}}, f.api)
-    assert "Rasmdagi" in f.calls[0][1]["text"] and "matn yoki fayl" in f.calls[1][1]["text"]
+    f.calls = [c for c in f.calls if c[0] == "sendMessage"]
+    assert "Rasmda matn topilmadi" in f.calls[0][1]["text"] and "matn yoki fayl" in f.calls[1][1]["text"]
     g = Fake()   # in groups the bot stays quiet
     bot.handle({"message": {"message_id": 11, "chat": {"id": -5, "type": "group"}, "sticker": {"file_id": "s"}}}, g.api)
     assert g.calls == []
+
+
+def test_first_start_asks_language_then_remembers_it():
+    f = Fake(picked=None)
+    bot.handle({"message": {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"language_code": "ru"}, "text": "/start"}}, f.api, f.upload)
+    assert f.calls[0][1]["reply_markup"] == bot.LANG_BUTTONS
+    bot.handle({"callback_query": {"id": "q", "data": "lang:en", "from": {"language_code": "ru"},
+                "message": {"message_id": 2, "chat": {"id": 7, "type": "private"}}}}, f.api, f.upload)
+    methods = [m for m, _ in f.calls]
+    assert ("setMyCommands" in methods) and f.calls[-1][1]["text"] == bot.t("en", "start")
+    bot.handle({"message": {"message_id": 3, "chat": {"id": 7, "type": "private"}, "from": {"language_code": "ru"}, "text": "/help"}}, f.api, f.upload)
+    assert f.calls[-1][1]["text"].startswith("Hello")
+
+
+def test_lang_command_shows_picker():
+    f = Fake()
+    bot.handle({"message": {"message_id": 1, "chat": {"id": 8, "type": "private"}, "from": {}, "text": "/lang"}}, f.api, f.upload)
+    assert f.calls[0][1]["reply_markup"] == bot.LANG_BUTTONS
+
+
+def test_photo_text_is_read_and_converted():
+    f = Fake()
+    msg = {"message_id": 5, "chat": {"id": 9, "type": "private"}, "from": {}, "photo": [{"file_id": "a"}, {"file_id": "b"}]}
+    bot.handle_photo(msg, "b", f.api, lambda fid, api: b"img", "uz", ocr_fn=lambda data: "Тошкент шаҳри")
+    texts = [p.get("text") for m, p in f.calls if m == "sendMessage"]
+    assert texts[0] == "Тошкент шаҳри" and texts[1].startswith("Toşkent şahri")

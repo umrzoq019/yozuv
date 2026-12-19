@@ -10,7 +10,16 @@ const TEXT = /\.(txt|srt|vtt|md|csv|tsv)$/i;
 // Body, headers, footers, footnotes, endnotes and comments
 const WORD_PARTS = /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
 const SUFFIX = { new: "yangi", latin: "lotin", cyrillic: "kirill" };
-export const ACCEPT = ".docx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv";
+export const ACCEPT = ".docx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv,image/*";
+const IMAGE = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i;
+export const isImage = (file) => file.type.startsWith("image/") || IMAGE.test(file.name);
+
+/** Text in a photo or screenshot (Uzbek Latin and Cyrillic), read by /api/ocr; not stored. */
+export async function imageText(file) {
+  const r = await fetch("/api/ocr", { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
+  if (!r.ok) throw new Error("ocr");
+  return (await r.json()).text || "";
+}
 
 function ownParagraph(node) {
   let n = node.parentNode;
@@ -95,6 +104,11 @@ export async function convertFile(file, to) {
     const out = convert(text, to).text;
     return { bytes: strToU8("\ufeff" + out), name: outName(file.name, to, ".txt"), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
+  if (isImage(file)) {
+    const text = await imageText(file);
+    const out = convert(text, to).text;
+    return { bytes: strToU8("\ufeff" + out), name: outName(file.name, to, ".txt"), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
+  }
   if (TEXT.test(file.name) || file.type.startsWith("text/")) {
     const { text, bom } = decodeText(bytes);
     const out = convert(text, to).text;
@@ -127,6 +141,16 @@ export function setupFiles({ button, drop, target, notify, onText }) {
   document.body.append(input);
   async function handle(list) {
     if (!list.length) return;
+    if (list.length === 1 && isImage(list[0]) && onText) {
+      notify(t("img_reading"));
+      try {
+        const text = (await imageText(list[0])).trim();
+        if (!text) return notify(t("img_empty"));
+        onText(text);
+        notify(t("img_done"));
+      } catch (e) { console.error(e); notify(t("file_failed", list[0].name)); }
+      return;
+    }
     if (list.length === 1 && /\.pdf$/i.test(list[0].name) && onText) {
       notify(t("pdf_reading"));
       try {
@@ -166,6 +190,11 @@ export function setupFiles({ button, drop, target, notify, onText }) {
   }
   button.addEventListener("click", () => input.click());
   input.addEventListener("change", () => { handle([...input.files]); input.value = ""; });
+  // A pasted screenshot (Ctrl+V / Cmd+V) is read like a dropped image.
+  document.addEventListener("paste", (e) => {
+    const img = [...(e.clipboardData?.files || [])].filter(isImage);
+    if (img.length) { e.preventDefault(); handle(img); }
+  });
   drop.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); drop.classList.add("drag"); } });
   drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
   drop.addEventListener("drop", (e) => {
