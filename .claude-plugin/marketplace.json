@@ -1,0 +1,18 @@
+{
+  "name": "yozuv",
+  "owner": { "name": "Umrzoq Primqulov", "url": "https://github.com/umrzoq019" },
+  "metadata": { "description": "Uzbek alphabet tools: Cyrillic, 1995 Latin and the 2027 alphabet (Ö Ğ Ş Ç)." },
+  "plugins": [
+    {
+      "name": "yozuv",
+      "source": "./",
+      "description": "Convert Uzbek text between Cyrillic, the 1995 Latin alphabet and the 2027 alphabet; skill + MCP server.",
+      "version": "0.1.2",
+      "author": { "name": "Umrzoq Primqulov" },
+      "homepage": "https://yozuv-bot.vercel.app",
+      "repository": "https://github.com/umrzoq019/yozuv",
+      "license": "MIT",
+      "keywords": ["uzbek", "alphabet", "transliteration", "cyrillic", "latin"]
+    }
+  ]
+}
