@@ -1,10 +1,48 @@
-# yozuv
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/umrzoq019/yozuv/main/docs/assets/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/umrzoq019/yozuv/main/docs/assets/logo.png" alt="yozuv" width="300">
+  </picture>
+</p>
 
-[![npm](https://img.shields.io/npm/v/yozuv)](https://www.npmjs.com/package/yozuv)
-[![PyPI](https://img.shields.io/pypi/v/yozuv)](https://pypi.org/project/yozuv/)
-[![tests](https://github.com/umrzoq019/yozuv/actions/workflows/test.yml/badge.svg)](https://github.com/umrzoq019/yozuv/actions/workflows/test.yml)
+<p align="center"><b>Uzbek text in Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç).</b><br>
+One set of rules for Python, JavaScript, the web, phones, Word, Telegram and AI assistants.</p>
 
-Uzbek text in **Cyrillic**, the **1995 Latin alphabet** (Oʻ Gʻ Sh Ch) and the **2027 alphabet** (Ö Ğ Ş Ç): conversion, search, sorting and checks. Python and JavaScript, with the same rules and the same tests.
+<p align="center">
+  <a href="https://pypi.org/project/yozuv/"><img src="https://img.shields.io/pypi/v/yozuv?label=PyPI" alt="PyPI"></a>
+  <a href="https://pepy.tech/projects/yozuv"><img src="https://static.pepy.tech/badge/yozuv/month" alt="PyPI downloads"></a>
+  <a href="https://www.npmjs.com/package/yozuv"><img src="https://img.shields.io/npm/v/yozuv?label=npm" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/yozuv"><img src="https://img.shields.io/npm/dm/yozuv" alt="npm downloads"></a>
+  <a href="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml"><img src="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <a href="https://github.com/umrzoq019/yozuv/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <a href="https://yozuv-bot.vercel.app"><b>Try it online</b></a> ·
+  <a href="https://t.me/yozuv_official_bot">Telegram bot</a> ·
+  <a href="https://github.com/umrzoq019/yozuv/blob/main/README.uz.md">Özbekça</a> ·
+  <a href="https://github.com/umrzoq019/yozuv/blob/main/README.ru.md">Русский</a>
+</p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/umrzoq019/yozuv/main/docs/assets/demo.gif" alt="Typing Cyrillic Uzbek text and reading it in the new alphabet and the 1995 Latin alphabet at the same time" width="760"></p>
+
+## In 30 seconds
+
+```bash
+pip install yozuv        # or: npm install yozuv
+```
+
+```python
+import yozuv
+yozuv.to_new("Ўзбекистон, Тошкент шаҳри")     # 'Özbekiston, Toşkent şahri'
+yozuv.to_cyrillic("Oʻzbekiston")             # 'Ўзбекистон'
+yozuv.search_key("shahar") == yozuv.search_key("шаҳар") == yozuv.search_key("şahar")   # True
+```
+
+```bash
+echo "Toshkent shahri" | yozuv new           # Toşkent şahri
+yozuv new hisobot.docx                       # Word file, formatting kept (pip install "yozuv[docx]")
+```
 
 The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 April 2027**: Oʻ, Gʻ, Sh and Ch become Ö, Ğ, Ş and Ç. Websites, apps and databases will hold text in all three forms for years. `yozuv` converts between them and makes search and sorting treat them as the same words.
 
@@ -118,6 +156,8 @@ Also included:
 Found a word it gets wrong? Add it to [`tests/vectors.json`](tests/vectors.json): both the Python and JavaScript test suites read that file. Both suites also check about 3,700 frequent words from the [Uzbek Language Corpus](https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus) (ODC-By), in [`tests/corpus/`](tests/corpus/).
 
 ## Özbekça
+
+Töliq tavsif: [README.uz.md](https://github.com/umrzoq019/yozuv/blob/main/README.uz.md) · Русский: [README.ru.md](https://github.com/umrzoq019/yozuv/blob/main/README.ru.md)
 
 `yozuv` özbek matnini kirill, eski lotin (Oʻ Gʻ Sh Ch) va 2027-yilgi yangi alifbo (Ö Ğ Ş Ç) orasida ögiradi. Qidiruvda "shahar", "şahar" va "шаҳар" bir söz sifatida topiladi, saralaş esa yangi alifbo tartibida bajariladi. Telegram bot, Word fayllar va AI yordamçilar uçun vositalar ham bor. Yangi alifbo 2027-yil 22-apreldan kuçga kiradi (ÖRQ-1184-son qonun).
 

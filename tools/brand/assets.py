@@ -56,6 +56,9 @@ W = int(end + 40)
 logo = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 512" width="{W}" height="512">'
         f'<g>{tile}</g><path d="{word}" fill="#10275f"/></svg>')
 open(f"{pub}/logo.svg", "w").write(logo)
+# README logos: dark text for light pages, white text for GitHub's dark theme
+open("logo-dark.svg", "w").write(logo.replace('fill="#10275f"', 'fill="#ffffff"'))
+png(f"{pub}/logo.svg", f"{R}/docs/assets/logo.png", 520); png("logo-dark.svg", f"{R}/docs/assets/logo-dark.png", 520)
 
 # Social preview (link cards): 1200x630
 XB = "/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf"
