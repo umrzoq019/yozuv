@@ -1,4 +1,4 @@
-## yozuv 0.1.4 (unreleased)
+## yozuv 0.1.4 (19 December 2026)
 
 - **Desktop app, correct as you type:** works in Chrome, Telegram and other programs, also when typing fast: words are fixed at the first short pause, so your keys never mix with the fix. A held Ctrl or Alt no longer turns it off. The window shows whether it is on and how many words it has fixed.
 - **Telegram channels:** with the bot as an admin, every post is rewritten in the new alphabet, formatting kept; `#asl` leaves a post as written.
