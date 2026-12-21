@@ -16,7 +16,7 @@ One set of rules for Python, JavaScript, the web, phones, Word, Telegram and AI 
   <a href="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml"><img src="https://github.com/umrzoq019/yozuv/actions/workflows/test.yml/badge.svg" alt="tests"></a>
   <a href="https://github.com/umrzoq019/yozuv/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT"></a>
   <a href="https://mcptry.com/servers/io.github.umrzoq019/yozuv"><img src="https://mcptry.com/badge/io.github.umrzoq019/yozuv" alt="mcptry"></a>
-  <a [![M8ven Verified](https://m8ven.ai/badge/mcp/umrzoq019-yozuv-hu3sh7?variant=verified&v=68f18de9999c8b19756d9b6adbf6be8c)](https://m8ven.ai/mcp/umrzoq019-yozuv-hu3sh7?s=readme) </a>
+  [![M8ven Verified](https://m8ven.ai/badge/mcp/umrzoq019-yozuv-hu3sh7?variant=verified&v=68f18de9999c8b19756d9b6adbf6be8c)](https://m8ven.ai/mcp/umrzoq019-yozuv-hu3sh7?s=readme)
 </p>
 
 <p align="center">
