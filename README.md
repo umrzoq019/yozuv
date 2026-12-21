@@ -27,6 +27,8 @@ One set of rules for Python, JavaScript, the web, phones, Word, Telegram and AI 
 
 <p align="center"><img src="https://raw.githubusercontent.com/umrzoq019/yozuv/main/docs/assets/demo.gif" alt="Typing Cyrillic Uzbek text and reading it in the new alphabet and the 1995 Latin alphabet at the same time" width="760"></p>
 
+[![M8ven Verified](https://m8ven.ai/badge/mcp/umrzoq019-yozuv-hu3sh7?variant=verified&v=68f18de9999c8b19756d9b6adbf6be8c)](https://m8ven.ai/mcp/umrzoq019-yozuv-hu3sh7?s=readme)
+
 ## In 30 seconds
 
 ```bash
