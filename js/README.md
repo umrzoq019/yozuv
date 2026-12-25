@@ -68,7 +68,7 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 | **Telegram** | [@yozuv_official_bot](https://t.me/yozuv_official_bot): messages, Word and text files, `/kirill` and `/lotin` in groups, inline in any chat; the app opens inside Telegram |
 | **Python / JavaScript** | `pip install yozuv` / `npm install yozuv` (examples below) |
 
-`https://yozuv-bot.vercel.app/mcp` is an MCP server: AI assistants get six tools, `convert_uzbek` (with optional `keep`), `check_uzbek`, `detect_uzbek_script`, `uzbek_search_keys`, `sort_uzbek` and `uzbek_alphabet`. Nothing to install, no account, and text is never stored. To run it on your own computer instead (works offline), use `yozuv-mcp` (`pip install "yozuv[mcp]"`), for example in Claude Desktop:
+`https://yozuv-bot.vercel.app/mcp` is an MCP server: AI assistants get seven tools, `convert_uzbek` (with optional `keep`), `check_uzbek`, `normalize_uzbek_chat`, `detect_uzbek_script`, `uzbek_search_keys`, `sort_uzbek` and `uzbek_alphabet`. Nothing to install, no account, and text is never stored. To run it on your own computer instead (works offline), use `yozuv-mcp` (`pip install "yozuv[mcp]"`), for example in Claude Desktop:
 
 ```json
 { "mcpServers": { "yozuv": { "command": "uvx", "args": ["--from", "yozuv[mcp]", "yozuv-mcp"] } } }
