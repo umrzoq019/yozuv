@@ -20,6 +20,7 @@ jobs:
           grep -q "\"version\": \"$tag\"" js/package.json
           grep -q "\"version\": \"$tag\"" server.json
           grep -q "\"version\": \"$tag\"" extension/manifest.json
+          grep -q "versionName \"$tag\"" android/app/build.gradle
       - run: pip install build pytest python-docx && pip install -e . && pytest -q tests
       - run: python -m build
       - uses: actions/upload-artifact@v6

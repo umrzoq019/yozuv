@@ -1,63 +1,967 @@
 {
   "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
   "to_new": [
-    ["oʻzbek", "özbek"], ["Oʻzbekiston", "Özbekiston"], ["goʻzal", "gözal"], ["oʻlka", "ölka"],
-    ["bogʻ", "boğ"], ["shahar", "şahar"], ["shaharlari", "şaharlari"], ["choy", "çoy"],
-    ["choyxonalari", "çoyxonalari"], ["mashhur", "maşhur"], ["sheʼr", "şeʼr"], ["ishlash", "işlaş"],
-    ["kecha", "keça"], ["gʻalaba", "ğalaba"], ["koʻl", "köl"],
-    ["tong", "tong"], ["ming", "ming"], ["keng", "keng"], ["maʼno", "maʼno"], ["taʼlim", "taʼlim"], ["Isʼhoq", "Isʼhoq"],
-    ["o'zbek", "özbek"], ["o‘zbek", "özbek"], ["o’zbek", "özbek"], ["o`zbek", "özbek"], ["ta'lim", "taʼlim"], ["bog'", "boğ"],
-    ["OʻZBEKISTON", "ÖZBEKISTON"], ["SHAHAR", "ŞAHAR"], ["Shahar", "Şahar"], ["CHOY", "ÇOY"],
-    ["özbek şahar", "özbek şahar"], ["Oʻzbekiston şahar", "Özbekiston şahar"],
-    ["Ўзбекистон", "Özbekiston"], ["шаҳар", "şahar"], ["ер", "yer"], ["поэзия", "poeziya"], ["цирк", "sirk"],
-    ["концерт", "konsert"], ["милиция", "militsiya"], ["маъно", "maʼno"], ["мўъжиза", "möjiza"], ["объект", "obyekt"],
-    ["премьер", "premyer"], ["ЎЗБЕКИСТОН", "ÖZBEKISTON"], ["Ёз", "Yoz"], ["ЁЗ", "YOZ"], ["юлдуз", "yulduz"], ["оила", "oila"],
-    ["иқтисодиёт", "iqtisodiyot"], ["қишлоқ", "qişloq"], ["ғалаба", "ğalaba"], ["чой", "çoy"], ["шеър", "şeʼr"],
-    ["эълон", "eʼlon"], ["Тошкент", "Toşkent"],
-    ["WhatsApp", "WhatsApp"], ["Chicago", "Chicago"], ["https://shop.uz/chegirma", "https://shop.uz/chegirma"],
-    ["@shahzod", "@shahzod"], ["salom@mail.uz", "salom@mail.uz"], ["`shell`", "`shell`"],
-    ["Toshkent, 2027-yil 22-aprel.", "Toşkent, 2027-yil 22-aprel."],
-    ["Oʻzbekiston Respublikasi Prezidenti", "Özbekiston Respublikasi Prezidenti"],
-    ["iPhone 15 Pro", "iPhone 15 Pro"], ["eBay va iOS", "eBay va iOS"], ["Shanghai", "Shanghai"], ["Photoshop", "Photoshop"], ["Исҳоқ", "Isʼhoq"], ["ИСҲОҚ", "ISʼHOQ"], ["Is'hoq", "Isʼhoq"], ["Ishoq", "Isʼhoq"], ["radioʻ", "radiö"], ["asʼhoblar", "asʼhoblar"], ["Ashob", "Asʼhob"], ["ISHOQ", "ISʼHOQ"], ["ToshDU", "ToşDU"], ["OʻzMU", "ÖzMU"], ["AQShda", "AQŞda"],
-    ["koʻphad", "köphad"], ["kVt", "kVt"], ["PhD", "PhD"], ["Açaí", "Açaí"], ["Moʼiz", "Moʼiz"], ["жоъме", "joʼme"], ["қатъ", "qatʼ"], ["МАШЪАЛ", "MAŞʼAL"],
-    ["ChatGPT’ga yozing", "ChatGPT’ga yozing"], ["Chrome’da oching", "Chrome’da oçing"], ["Chevrolet sotib oldi", "Chevrolet sotib oldi"], ["SHELL va Shopify", "SHELL va Shopify"],
-    ["'shahar'", "'şahar'"], ["'o'z'", "'öz'"], ["'yangi shahar'", "'yangi şahar'"], ["‘shahar’", "‘şahar’"],
-    ["'bog'", "'bog'"], ["o‛rtoq", "örtoq"], ["push branch patch launch flash stash trash speech approach", "push branch patch launch flash stash trash speech approach"], ["chat dashboard bash ssh zsh", "chat dashboard bash ssh zsh"],
-    ["chat_id push_branch", "chat_id push_branch"], ["chat'ga branch'da push'ni", "chat'ga branch'da push'ni"], ["she'r mash'al ash'or", "şeʼr maşʼal aşʼor"], ["chin chop charm", "çin çop çarm"]
+    [
+      "oʻzbek",
+      "özbek"
+    ],
+    [
+      "Oʻzbekiston",
+      "Özbekiston"
+    ],
+    [
+      "goʻzal",
+      "gözal"
+    ],
+    [
+      "oʻlka",
+      "ölka"
+    ],
+    [
+      "bogʻ",
+      "boğ"
+    ],
+    [
+      "shahar",
+      "şahar"
+    ],
+    [
+      "shaharlari",
+      "şaharlari"
+    ],
+    [
+      "choy",
+      "çoy"
+    ],
+    [
+      "choyxonalari",
+      "çoyxonalari"
+    ],
+    [
+      "mashhur",
+      "maşhur"
+    ],
+    [
+      "sheʼr",
+      "şeʼr"
+    ],
+    [
+      "ishlash",
+      "işlaş"
+    ],
+    [
+      "kecha",
+      "keça"
+    ],
+    [
+      "gʻalaba",
+      "ğalaba"
+    ],
+    [
+      "koʻl",
+      "köl"
+    ],
+    [
+      "tong",
+      "tong"
+    ],
+    [
+      "ming",
+      "ming"
+    ],
+    [
+      "keng",
+      "keng"
+    ],
+    [
+      "maʼno",
+      "maʼno"
+    ],
+    [
+      "taʼlim",
+      "taʼlim"
+    ],
+    [
+      "Isʼhoq",
+      "Isʼhoq"
+    ],
+    [
+      "o'zbek",
+      "özbek"
+    ],
+    [
+      "o‘zbek",
+      "özbek"
+    ],
+    [
+      "o’zbek",
+      "özbek"
+    ],
+    [
+      "o`zbek",
+      "özbek"
+    ],
+    [
+      "ta'lim",
+      "taʼlim"
+    ],
+    [
+      "bog'",
+      "boğ"
+    ],
+    [
+      "OʻZBEKISTON",
+      "ÖZBEKISTON"
+    ],
+    [
+      "SHAHAR",
+      "ŞAHAR"
+    ],
+    [
+      "Shahar",
+      "Şahar"
+    ],
+    [
+      "CHOY",
+      "ÇOY"
+    ],
+    [
+      "özbek şahar",
+      "özbek şahar"
+    ],
+    [
+      "Oʻzbekiston şahar",
+      "Özbekiston şahar"
+    ],
+    [
+      "Ўзбекистон",
+      "Özbekiston"
+    ],
+    [
+      "шаҳар",
+      "şahar"
+    ],
+    [
+      "ер",
+      "yer"
+    ],
+    [
+      "поэзия",
+      "poeziya"
+    ],
+    [
+      "цирк",
+      "sirk"
+    ],
+    [
+      "концерт",
+      "konsert"
+    ],
+    [
+      "милиция",
+      "militsiya"
+    ],
+    [
+      "маъно",
+      "maʼno"
+    ],
+    [
+      "мўъжиза",
+      "möjiza"
+    ],
+    [
+      "объект",
+      "obyekt"
+    ],
+    [
+      "премьер",
+      "premyer"
+    ],
+    [
+      "ЎЗБЕКИСТОН",
+      "ÖZBEKISTON"
+    ],
+    [
+      "Ёз",
+      "Yoz"
+    ],
+    [
+      "ЁЗ",
+      "YOZ"
+    ],
+    [
+      "юлдуз",
+      "yulduz"
+    ],
+    [
+      "оила",
+      "oila"
+    ],
+    [
+      "иқтисодиёт",
+      "iqtisodiyot"
+    ],
+    [
+      "қишлоқ",
+      "qişloq"
+    ],
+    [
+      "ғалаба",
+      "ğalaba"
+    ],
+    [
+      "чой",
+      "çoy"
+    ],
+    [
+      "шеър",
+      "şeʼr"
+    ],
+    [
+      "эълон",
+      "eʼlon"
+    ],
+    [
+      "Тошкент",
+      "Toşkent"
+    ],
+    [
+      "WhatsApp",
+      "WhatsApp"
+    ],
+    [
+      "Chicago",
+      "Chicago"
+    ],
+    [
+      "https://shop.uz/chegirma",
+      "https://shop.uz/chegirma"
+    ],
+    [
+      "@shahzod",
+      "@shahzod"
+    ],
+    [
+      "salom@mail.uz",
+      "salom@mail.uz"
+    ],
+    [
+      "`shell`",
+      "`shell`"
+    ],
+    [
+      "Toshkent, 2027-yil 22-aprel.",
+      "Toşkent, 2027-yil 22-aprel."
+    ],
+    [
+      "Oʻzbekiston Respublikasi Prezidenti",
+      "Özbekiston Respublikasi Prezidenti"
+    ],
+    [
+      "iPhone 15 Pro",
+      "iPhone 15 Pro"
+    ],
+    [
+      "eBay va iOS",
+      "eBay va iOS"
+    ],
+    [
+      "Shanghai",
+      "Shanghai"
+    ],
+    [
+      "Photoshop",
+      "Photoshop"
+    ],
+    [
+      "Исҳоқ",
+      "Isʼhoq"
+    ],
+    [
+      "ИСҲОҚ",
+      "ISʼHOQ"
+    ],
+    [
+      "Is'hoq",
+      "Isʼhoq"
+    ],
+    [
+      "Ishoq",
+      "Isʼhoq"
+    ],
+    [
+      "radioʻ",
+      "radiö"
+    ],
+    [
+      "asʼhoblar",
+      "asʼhoblar"
+    ],
+    [
+      "Ashob",
+      "Asʼhob"
+    ],
+    [
+      "ISHOQ",
+      "ISʼHOQ"
+    ],
+    [
+      "ToshDU",
+      "ToşDU"
+    ],
+    [
+      "OʻzMU",
+      "ÖzMU"
+    ],
+    [
+      "AQShda",
+      "AQŞda"
+    ],
+    [
+      "koʻphad",
+      "köphad"
+    ],
+    [
+      "kVt",
+      "kVt"
+    ],
+    [
+      "PhD",
+      "PhD"
+    ],
+    [
+      "Açaí",
+      "Açaí"
+    ],
+    [
+      "Moʼiz",
+      "Moʼiz"
+    ],
+    [
+      "жоъме",
+      "joʼme"
+    ],
+    [
+      "қатъ",
+      "qatʼ"
+    ],
+    [
+      "МАШЪАЛ",
+      "MAŞʼAL"
+    ],
+    [
+      "ChatGPT’ga yozing",
+      "ChatGPT’ga yozing"
+    ],
+    [
+      "Chrome’da oching",
+      "Chrome’da oçing"
+    ],
+    [
+      "Chevrolet sotib oldi",
+      "Chevrolet sotib oldi"
+    ],
+    [
+      "SHELL va Shopify",
+      "SHELL va Shopify"
+    ],
+    [
+      "'shahar'",
+      "'şahar'"
+    ],
+    [
+      "'o'z'",
+      "'öz'"
+    ],
+    [
+      "'yangi shahar'",
+      "'yangi şahar'"
+    ],
+    [
+      "‘shahar’",
+      "‘şahar’"
+    ],
+    [
+      "'bog'",
+      "'bog'"
+    ],
+    [
+      "o‛rtoq",
+      "örtoq"
+    ],
+    [
+      "push branch patch launch flash stash trash speech approach",
+      "push branch patch launch flash stash trash speech approach"
+    ],
+    [
+      "chat dashboard bash ssh zsh",
+      "chat dashboard bash ssh zsh"
+    ],
+    [
+      "chat_id push_branch",
+      "chat_id push_branch"
+    ],
+    [
+      "chat'ga branch'da push'ni",
+      "chat'ga branch'da push'ni"
+    ],
+    [
+      "she'r mash'al ash'or",
+      "şeʼr maşʼal aşʼor"
+    ],
+    [
+      "chin chop charm",
+      "çin çop çarm"
+    ],
+    [
+      "'tog''",
+      "'toğ'"
+    ],
+    [
+      "‘tog’’",
+      "‘toğ’"
+    ],
+    [
+      "'doʻ'",
+      "'dö'"
+    ],
+    [
+      "github.com/shahar",
+      "github.com/shahar"
+    ],
+    [
+      "t.me/yozuv_official_bot",
+      "t.me/yozuv_official_bot"
+    ],
+    [
+      "yozuv-bot.vercel.app/shahar",
+      "yozuv-bot.vercel.app/shahar"
+    ],
+    [
+      "Assalomu.shahar",
+      "Assalomu.şahar"
+    ]
   ],
   "to_latin": [
-    ["özbek", "oʻzbek"], ["Özbekiston", "Oʻzbekiston"], ["şahar", "shahar"], ["Şahar", "Shahar"], ["ŞAHAR", "SHAHAR"],
-    ["çoy", "choy"], ["boğ", "bogʻ"], ["ÖZBEKISTON", "OʻZBEKISTON"], ["шаҳар", "shahar"], ["o'zbek", "oʻzbek"],
-    ["şeʼr", "sheʼr"],
-    ["Исҳоқ", "Isʼhoq"], ["сентябрь", "sentabr"], ["Сентябрда", "Sentabrda"], ["ОКТЯБРЬ", "OKTABR"], ["ToşDU", "ToshDU"], ["ÖzMU", "OʻzMU"], ["iPhone", "iPhone"],
-    ["köphad", "koʻphad"], ["MAŞʼAL", "MASHʼAL"], ["MASHʼAL", "MASHʼAL"]
+    [
+      "özbek",
+      "oʻzbek"
+    ],
+    [
+      "Özbekiston",
+      "Oʻzbekiston"
+    ],
+    [
+      "şahar",
+      "shahar"
+    ],
+    [
+      "Şahar",
+      "Shahar"
+    ],
+    [
+      "ŞAHAR",
+      "SHAHAR"
+    ],
+    [
+      "çoy",
+      "choy"
+    ],
+    [
+      "boğ",
+      "bogʻ"
+    ],
+    [
+      "ÖZBEKISTON",
+      "OʻZBEKISTON"
+    ],
+    [
+      "шаҳар",
+      "shahar"
+    ],
+    [
+      "o'zbek",
+      "oʻzbek"
+    ],
+    [
+      "şeʼr",
+      "sheʼr"
+    ],
+    [
+      "Исҳоқ",
+      "Isʼhoq"
+    ],
+    [
+      "сентябрь",
+      "sentabr"
+    ],
+    [
+      "Сентябрда",
+      "Sentabrda"
+    ],
+    [
+      "ОКТЯБРЬ",
+      "OKTABR"
+    ],
+    [
+      "ToşDU",
+      "ToshDU"
+    ],
+    [
+      "ÖzMU",
+      "OʻzMU"
+    ],
+    [
+      "iPhone",
+      "iPhone"
+    ],
+    [
+      "köphad",
+      "koʻphad"
+    ],
+    [
+      "MAŞʼAL",
+      "MASHʼAL"
+    ],
+    [
+      "MASHʼAL",
+      "MASHʼAL"
+    ]
   ],
   "to_cyrillic": [
-    ["özbek", "ўзбек"], ["şahar", "шаҳар"], ["yer", "ер"], ["eʼlon", "эълон"], ["poeziya", "поэзия"], ["taʼlim", "таълим"],
-    ["yoz", "ёз"], ["yöl", "йўл"], ["Toşkent", "Тошкент"], ["militsiya", "милиция"], ["ekran", "экран"],
-    ["oʻzbek", "ўзбек"], ["shahar", "шаҳар"], ["ŞAHAR", "ШАҲАР"], ["YOZ", "ЁЗ"], ["Özbekiston", "Ўзбекистон"], ["şeʼr", "шеър"],
-    ["Isʼhoq", "Исҳоқ"], ["Is'hoq", "Исҳоқ"], ["Ishoq", "Исҳоқ"], ["Ishoqov", "Исҳоқов"], ["sentabr", "сентябрь"], ["21-oktabrda", "21-октябрда"], ["Noyabr", "Ноябрь"], ["yanvar", "январь"], ["SENTABR", "СЕНТЯБРЬ"], ["Ashob", "Асҳоб"], ["mushaf", "мусҳаф"], ["ISʼHOQ", "ИСҲОҚ"], ["iPhone 15 Pro", "iPhone 15 Про"], ["Shanghai", "Shanghai"], ["ToshDU", "ТошДУ"], ["OʻzMU", "ЎзМУ"], ["AQShda", "АҚШда"],
-    ["koʻphad", "кўпҳад"], ["kVt", "кВт"], ["kPa", "кПа"], ["pH", "pH"], ["MAʼLUMOTNOMA", "МАЪЛУМОТНОМА"], ["sathi", "сатҳи"], ["rayonda", "районда"], ["sement", "цемент"], ["obyekt", "объект"], ["OBYEKT", "ОБЪЕКТ"], ["premyer", "премьер"], ["felyeton", "фельетон"], ["syezd", "съезд"], ["poyezd", "поезд"],
-    ["iyun oyida", "июнь ойида"], ["15-oktyabr", "15-октябрь"], ["kompetensiya", "компетенция"], ["PhD darajasi", "PhD даражаси"], ["Belarus", "Беларусь"],
-    ["ChatGPT", "ChatGPT"]
+    [
+      "özbek",
+      "ўзбек"
+    ],
+    [
+      "şahar",
+      "шаҳар"
+    ],
+    [
+      "yer",
+      "ер"
+    ],
+    [
+      "eʼlon",
+      "эълон"
+    ],
+    [
+      "poeziya",
+      "поэзия"
+    ],
+    [
+      "taʼlim",
+      "таълим"
+    ],
+    [
+      "yoz",
+      "ёз"
+    ],
+    [
+      "yöl",
+      "йўл"
+    ],
+    [
+      "Toşkent",
+      "Тошкент"
+    ],
+    [
+      "militsiya",
+      "милиция"
+    ],
+    [
+      "ekran",
+      "экран"
+    ],
+    [
+      "oʻzbek",
+      "ўзбек"
+    ],
+    [
+      "shahar",
+      "шаҳар"
+    ],
+    [
+      "ŞAHAR",
+      "ШАҲАР"
+    ],
+    [
+      "YOZ",
+      "ЁЗ"
+    ],
+    [
+      "Özbekiston",
+      "Ўзбекистон"
+    ],
+    [
+      "şeʼr",
+      "шеър"
+    ],
+    [
+      "Isʼhoq",
+      "Исҳоқ"
+    ],
+    [
+      "Is'hoq",
+      "Исҳоқ"
+    ],
+    [
+      "Ishoq",
+      "Исҳоқ"
+    ],
+    [
+      "Ishoqov",
+      "Исҳоқов"
+    ],
+    [
+      "sentabr",
+      "сентябрь"
+    ],
+    [
+      "21-oktabrda",
+      "21-октябрда"
+    ],
+    [
+      "Noyabr",
+      "Ноябрь"
+    ],
+    [
+      "yanvar",
+      "январь"
+    ],
+    [
+      "SENTABR",
+      "СЕНТЯБРЬ"
+    ],
+    [
+      "Ashob",
+      "Асҳоб"
+    ],
+    [
+      "mushaf",
+      "мусҳаф"
+    ],
+    [
+      "ISʼHOQ",
+      "ИСҲОҚ"
+    ],
+    [
+      "iPhone 15 Pro",
+      "iPhone 15 Про"
+    ],
+    [
+      "Shanghai",
+      "Shanghai"
+    ],
+    [
+      "ToshDU",
+      "ТошДУ"
+    ],
+    [
+      "OʻzMU",
+      "ЎзМУ"
+    ],
+    [
+      "AQShda",
+      "АҚШда"
+    ],
+    [
+      "koʻphad",
+      "кўпҳад"
+    ],
+    [
+      "kVt",
+      "кВт"
+    ],
+    [
+      "kPa",
+      "кПа"
+    ],
+    [
+      "pH",
+      "pH"
+    ],
+    [
+      "MAʼLUMOTNOMA",
+      "МАЪЛУМОТНОМА"
+    ],
+    [
+      "sathi",
+      "сатҳи"
+    ],
+    [
+      "rayonda",
+      "районда"
+    ],
+    [
+      "sement",
+      "цемент"
+    ],
+    [
+      "obyekt",
+      "объект"
+    ],
+    [
+      "OBYEKT",
+      "ОБЪЕКТ"
+    ],
+    [
+      "premyer",
+      "премьер"
+    ],
+    [
+      "felyeton",
+      "фельетон"
+    ],
+    [
+      "syezd",
+      "съезд"
+    ],
+    [
+      "poyezd",
+      "поезд"
+    ],
+    [
+      "iyun oyida",
+      "июнь ойида"
+    ],
+    [
+      "15-oktyabr",
+      "15-октябрь"
+    ],
+    [
+      "kompetensiya",
+      "компетенция"
+    ],
+    [
+      "PhD darajasi",
+      "PhD даражаси"
+    ],
+    [
+      "Belarus",
+      "Беларусь"
+    ],
+    [
+      "ChatGPT",
+      "ChatGPT"
+    ]
   ],
   "search_key_equal": [
-    ["Shahar", "şahar", "SHAHAR", "шаҳар"], ["Ta'lim", "taʼlim", "talim", "таълим"], ["Oʻzbekiston", "Özbekiston", "o'zbekiston", "Ўзбекистон"]
+    [
+      "Shahar",
+      "şahar",
+      "SHAHAR",
+      "шаҳар"
+    ],
+    [
+      "Ta'lim",
+      "taʼlim",
+      "talim",
+      "таълим"
+    ],
+    [
+      "Oʻzbekiston",
+      "Özbekiston",
+      "o'zbekiston",
+      "Ўзбекистон"
+    ]
   ],
-  "loose_key_equal": [["sahar", "şahar", "shahar"], ["xamma", "hamma"], ["ozbek", "özbek"]],
-  "sorted": ["bahor", "gul", "ğalaba", "hamma", "oila", "özbek", "sabzi", "şahar", "çoy", "tong"],
-  "detect": [["shahar", "latin"], ["şahar", "new"], ["шаҳар", "cyrillic"], ["123", "unknown"], ["Yangi şahar va chat", "new"], ["Yangi şahar va Chrome", "new"], ["Özbekiston https://shop.uz/chegirma", "new"], ["Yangi şahar va shahar", "mixed"]],
+  "loose_key_equal": [
+    [
+      "sahar",
+      "şahar",
+      "shahar"
+    ],
+    [
+      "xamma",
+      "hamma"
+    ],
+    [
+      "ozbek",
+      "özbek"
+    ]
+  ],
+  "sorted": [
+    "bahor",
+    "gul",
+    "ğalaba",
+    "hamma",
+    "oila",
+    "özbek",
+    "sabzi",
+    "şahar",
+    "çoy",
+    "tong"
+  ],
+  "detect": [
+    [
+      "shahar",
+      "latin"
+    ],
+    [
+      "şahar",
+      "new"
+    ],
+    [
+      "шаҳар",
+      "cyrillic"
+    ],
+    [
+      "123",
+      "unknown"
+    ],
+    [
+      "Yangi şahar va chat",
+      "new"
+    ],
+    [
+      "Yangi şahar va Chrome",
+      "new"
+    ],
+    [
+      "Özbekiston https://shop.uz/chegirma",
+      "new"
+    ],
+    [
+      "Yangi şahar va shahar",
+      "mixed"
+    ]
+  ],
   "runs": [
-    [["Ўзб", "екистон"], "new", ["Özb", "ekiston"]],
-    [["ТОШ", "КЕНТ ш", "аҳри"], "new", ["TOŞ", "KENT ş", "ahri"]],
-    [["Tos", "hkent"], "new", ["Toş", "kent"]],
-    [["O", "ʻzbekiston ", "shahar"], "new", ["Ö", "zbekiston ", "şahar"]],
-    [["Ўзбекистон ", "Республикаси", " Президенти"], "latin", ["Oʻzbekiston ", "Respublikasi", " Prezidenti"]],
-    [["Oʻz", "bek", "iston"], "cyrillic", ["Ўзб", "еки", "стон"]],
-    [["Is", "ʼh", "oq"], "cyrillic", ["Ис", "ҳо", "қ"]],
-    [["цемент ", "заводи"], "new", ["sement ", "zavodi"]],
-    [["sh", "ahar va ch", "oy"], "cyrillic", ["ша", "ҳар ва чо", "й"]],
-    [["", "şahar", ""], "latin", ["", "shahar", ""]],
-    [["😀 Тош", "кент"], "new", ["😀 Toş", "kent"]]
+    [
+      [
+        "Ўзб",
+        "екистон"
+      ],
+      "new",
+      [
+        "Özb",
+        "ekiston"
+      ]
+    ],
+    [
+      [
+        "ТОШ",
+        "КЕНТ ш",
+        "аҳри"
+      ],
+      "new",
+      [
+        "TOŞ",
+        "KENT ş",
+        "ahri"
+      ]
+    ],
+    [
+      [
+        "Tos",
+        "hkent"
+      ],
+      "new",
+      [
+        "Toş",
+        "kent"
+      ]
+    ],
+    [
+      [
+        "O",
+        "ʻzbekiston ",
+        "shahar"
+      ],
+      "new",
+      [
+        "Ö",
+        "zbekiston ",
+        "şahar"
+      ]
+    ],
+    [
+      [
+        "Ўзбекистон ",
+        "Республикаси",
+        " Президенти"
+      ],
+      "latin",
+      [
+        "Oʻzbekiston ",
+        "Respublikasi",
+        " Prezidenti"
+      ]
+    ],
+    [
+      [
+        "Oʻz",
+        "bek",
+        "iston"
+      ],
+      "cyrillic",
+      [
+        "Ўзб",
+        "еки",
+        "стон"
+      ]
+    ],
+    [
+      [
+        "Is",
+        "ʼh",
+        "oq"
+      ],
+      "cyrillic",
+      [
+        "Ис",
+        "ҳо",
+        "қ"
+      ]
+    ],
+    [
+      [
+        "цемент ",
+        "заводи"
+      ],
+      "new",
+      [
+        "sement ",
+        "zavodi"
+      ]
+    ],
+    [
+      [
+        "sh",
+        "ahar va ch",
+        "oy"
+      ],
+      "cyrillic",
+      [
+        "ша",
+        "ҳар ва чо",
+        "й"
+      ]
+    ],
+    [
+      [
+        "",
+        "şahar",
+        ""
+      ],
+      "latin",
+      [
+        "",
+        "shahar",
+        ""
+      ]
+    ],
+    [
+      [
+        "😀 Тош",
+        "кент"
+      ],
+      "new",
+      [
+        "😀 Toş",
+        "kent"
+      ]
+    ]
   ]
 }

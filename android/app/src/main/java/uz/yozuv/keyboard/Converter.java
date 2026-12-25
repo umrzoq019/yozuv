@@ -76,8 +76,11 @@ public final class Converter {
     private static final Pattern WORD;
     private static final Pattern UZBEK_MARK;
     private static final Pattern FOREIGN = Pattern.compile("w|th|ph|gh|c(?!h)");
+    private static final String TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
     private static final Pattern PROTECT = Pattern.compile(
-        "(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|`[^`]*`", Pattern.UNICODE_CHARACTER_CLASS);
+        "(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|`[^`]*`"
+        + "|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}/[^\\s<>\")\\]]*|" + TLD + "(?![A-Za-z0-9_-]))",
+        Pattern.UNICODE_CHARACTER_CLASS);
 
     static {
         String apClass = "['\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b]";
@@ -161,6 +164,23 @@ public final class Converter {
         return out.toString();
     }
 
+    private static String[] splitWordTail(String text, int s, int e, String w) {
+        int n = w.length();
+        char last = w.charAt(n - 1);
+        char prev = n >= 2 ? Character.toLowerCase(w.charAt(n - 2)) : 0;
+        char nxt = e < text.length() ? text.charAt(e) : 0;
+        boolean quotedOg = s > 0 && isApostrophe(last) && nxt != 0 && isQuotePair(text.charAt(s - 1), nxt)
+            && (prev == 'g' || (prev == 'o' && (last == TURNED_COMMA || last == '\u2018')));
+        if (quotedOg) return new String[]{w, ""};
+        if (isApostrophe(last) && nxt != 0 && isApostrophe(nxt)) {
+            return new String[]{w.substring(0, n - 1), String.valueOf(last)};
+        }
+        if (s > 0 && n >= 2 && isQuotePair(text.charAt(s - 1), last) && prev != 'o') {
+            return new String[]{w.substring(0, n - 1), String.valueOf(last)};
+        }
+        return new String[]{w, ""};
+    }
+
     /** Latin text to the 2027 alphabet; links, e-mails, @names and `code` stay as written. */
     public static String toNew(String text) {
         StringBuilder out = new StringBuilder();
@@ -177,14 +197,8 @@ public final class Converter {
             boolean inProt = false;
             for (int[] sp : spans) if ((sp[0] <= s && s < sp[1]) || (sp[0] < e && e <= sp[1])) inProt = true;
             if (inProt) { out.append(word); continue; }
-            String tail = "";
-            if (isApostrophe(word.charAt(word.length() - 1)) && e < text.length() && isApostrophe(text.charAt(e))) {
-                tail = word.substring(word.length() - 1); word = word.substring(0, word.length() - 1);
-            } else if (s > 0 && word.length() >= 2 && isQuotePair(text.charAt(s - 1), word.charAt(word.length() - 1))
-                    && Character.toLowerCase(word.charAt(word.length() - 2)) != 'o') {
-                tail = word.substring(word.length() - 1); word = word.substring(0, word.length() - 1);
-            }
-            out.append(wordToNew(word)).append(tail);
+            String[] parts = splitWordTail(text, s, e, word);
+            out.append(wordToNew(parts[0])).append(parts[1]);
         }
         out.append(text.substring(pos));
         return out.toString();

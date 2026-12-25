@@ -88,3 +88,42 @@ def test_brand_lists_match_between_python_and_js():
     from yozuv._brands import BRANDS
     js = (Path(__file__).parents[1] / "js" / "brands.js").read_text(encoding="utf-8")
     assert set(re.findall(r'"([a-z]+)"', js)) == set(BRANDS)
+
+
+def test_quoted_og_tutuq_preserved():
+    assert yozuv.to_new("'tog''") == "'toğ'"
+    assert yozuv.to_new("‘tog’’") == "‘toğ’"
+    assert yozuv.to_new("'doʻ'") == "'dö'"
+    assert yozuv.to_new("'bog'") == "'bog'"
+    assert yozuv.to_new("'shahar'") == "'şahar'"
+    assert yozuv.to_new("x''") == "x''"
+    assert [(i.kind, i.suggestion) for i in yozuv.check("'tog''")] == [("old_alphabet", "toğ")]
+
+
+def test_bare_domain_urls_protected():
+    for s in [
+        "github.com/shahar",
+        "t.me/yozuv_official_bot",
+        "yozuv-bot.vercel.app/shahar",
+        "docs.example.uz/choyxona",
+        "shahar.uz",
+    ]:
+        assert yozuv.to_new(s) == s, s
+        assert yozuv.check(s) == [], s
+    # Regular sentences with a missing space after a period still convert
+    assert yozuv.to_new("Assalomu.shahar") == "Assalomu.şahar"
+
+
+def test_check_flags_turkish_leak_letters():
+    assert [(i.kind, i.suggestion) for i in yozuv.check("Toshkent shahrı")] == [
+        ("old_alphabet", "Toşkent"),
+        ("foreign_letter", "şahri"),
+    ]
+    assert [(i.kind, i.suggestion) for i in yozuv.check("İstanbul")] == [
+        ("foreign_letter", "Istanbul"),
+    ]
+    assert [(i.kind, i.suggestion) for i in yozuv.check("mümkün")] == [
+        ("foreign_letter", None),
+    ]
+    # to_new() intentionally leaves Turkish/German letters untouched
+    assert yozuv.to_new("İstanbul") == "İstanbul"

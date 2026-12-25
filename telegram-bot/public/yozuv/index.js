@@ -26,7 +26,13 @@ const LAT_TO_CYR = {
 const LAT_CONSONANTS = new Set("bdfghjklmnpqrstvxzşçğ");
 const NEW_TO_OLD = { ö: "o" + TURNED_COMMA, ğ: "g" + TURNED_COMMA, ş: "sh", ç: "ch" };
 
-const PROTECT = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.-]+|(?<!\w)@\w+|`[^`]*`/gu;
+const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
+const PROTECT = new RegExp(
+  `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
+  `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))`,
+  "gu"
+);
+const FOREIGN_LATIN = /[\u0130\u0131\u00fc\u00dc]/u;
 const WORD = new RegExp(`\\p{L}(?:\\p{L}|[${AP}](?=\\p{L}))*[${AP}]?`, "gu");
 const AP_RE = new RegExp(`[${AP}]`, "gu");
 
@@ -86,6 +92,20 @@ const isQuotePair = (open, close) => {
   return (open === close && (open === "'" || open === "`" || open === "\u2019" || open === "\u201b"))
     || ((open === "\u2018" || open === "\u201b") && (close === "\u2019" || close === "'"));
 };
+function splitWordTail(text, s, e, w) {
+  const chars = [...w];
+  const last = chars.at(-1);
+  const prev = chars.at(-2)?.toLowerCase();
+  const nxt = text.slice(e, e + 1);
+  const quotedOg = s > 0 && isAp(last) && Boolean(nxt) && isQuotePair(text[s - 1], nxt)
+    && (prev === "g" || (prev === "o" && (last === TURNED_COMMA || last === "\u2018")));
+  if (quotedOg) return [w, ""];
+  // x'' (double prime): keep the trailing apostrophe as written
+  if (isAp(last) && isAp(nxt)) return [chars.slice(0, -1).join(""), last];
+  // 'shahar', 'bog', 'o'z': keep a closing quote matching an opening quote before the word
+  if (s > 0 && isQuotePair(text[s - 1], last) && prev !== "o") return [chars.slice(0, -1).join(""), last];
+  return [w, ""];
+}
 
 
 const isCyr = (c) => c >= "\u0400" && c <= "\u04ff";
@@ -293,11 +313,8 @@ export function convert(text, to = "new", keep = null) {
   const src = text.normalize("NFC").replace(/\u0219/gu, "ş").replace(/\u0218/gu, "Ş");
   const nw = mapWords(src, (w, s, e, prot) => {
     if (prot || keepL.has(w.toLowerCase().replace(AP_RE, "")) || isBrand(w)) return w;
-    // x'' (double prime): keep the trailing apostrophe as written
-    if (isAp([...w].at(-1)) && isAp(src.slice(e, e + 1))) return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
-    // 'shahar', 'bog', 'o'z': keep a closing quote matching an opening quote before the word
-    if (s > 0 && isQuotePair(src[s - 1], [...w].at(-1)) && [...w].at(-2)?.toLowerCase() !== "o") return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
-    return wordToNew(w, s, e);
+    const [core, tail] = splitWordTail(src, s, e, w);
+    return wordToNew(core, s, e - tail.length) + tail;
   });
   function wordToNew(w, s, e) {
     const script = wordScript(w);
@@ -343,15 +360,19 @@ export function compare(a, b) {
 export function check(text) {
   const issues = [];
   mapWords(text, (w, s, e, prot) => {
-    if (prot) return w;
+    if (prot || isBrand(w)) return w;
     const script = wordScript(w);
     if (script === "mixed") issues.push({ start: s, end: e, kind: "mixed_script", message: "Word mixes Cyrillic and Latin letters", suggestion: null });
     else if (script === "cyrillic") issues.push({ start: s, end: e, kind: "cyrillic", message: "Cyrillic word", suggestion: toNew(w) });
     else {
-      const quoted = s > 0 && isQuotePair(text[s - 1], [...w].at(-1));
-      const core = quoted ? [...w].slice(0, -1).join("") : w;
-      if (!looksForeign(core)) {
-        const n = quoted ? toNew(core) + [...w].at(-1) : toNew(w);
+      const [core, tail] = splitWordTail(text, s, e, w);
+      if (FOREIGN_LATIN.test(core)) {
+        const hasI = core.includes("\u0130") || core.includes("\u0131");
+        const fixed = hasI ? toNew(core.replace(/\u0131/gu, "i").replace(/\u0130/gu, "I")) + tail : null;
+        const sug = fixed && fixed !== w ? fixed : null;
+        issues.push({ start: s, end: e, kind: "foreign_letter", message: "Uses non-Uzbek letter (ı, İ, or ü); check spelling", suggestion: sug });
+      } else if (!looksForeign(core)) {
+        const n = toNew(core) + tail;
         if (n !== w) issues.push({ start: s, end: e, kind: "old_alphabet", message: "Uses the 1995 alphabet or a non-standard apostrophe", suggestion: n });
       }
     }
