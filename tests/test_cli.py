@@ -110,3 +110,9 @@ def test_file_check_flat_json_and_trailing_keep(tmp_path: Path):
     rk = run_cli("new", str(keep_src), "-o", str(out), "--keep", "Тошкент", "Самарқанд")
     assert rk.returncode == 0
     assert out.read_text(encoding="utf-8") == "Тошкент Самарқанд şahri"
+
+    assert run_cli("check", "--bogus").returncode == 2
+    dd_out = tmp_path / "dd.txt"
+    rdd = run_cli("new", "-o", str(dd_out), "--keep", "Тошкент", "--", str(keep_src))
+    assert rdd.returncode == 0
+    assert dd_out.read_text(encoding="utf-8") == "Тошкент Samarqand şahri"

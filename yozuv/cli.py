@@ -50,10 +50,11 @@ def _output_path(src: Path, target: str, out: str | None, total: int) -> Path:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="yozuv",
+        usage="%(prog)s [-h] [-o OUT] [--keep [WORD ...]] [--fail] [--json] [-V] {new,latin,cyrillic,check} [files ...]",
         description="Uzbek Cyrillic / 1995 Latin / 2027 alphabet converter",
+        epilog="files: input files (reads stdin when omitted)",
     )
     p.add_argument("target", choices=("new", "latin", "cyrillic", "check"))
-    p.add_argument("files", nargs="*", help="input files (reads stdin when omitted)")
     p.add_argument("-o", "--out", help="output file (one input) or folder (several inputs)")
     p.add_argument(
         "--keep",
@@ -66,10 +67,19 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fail", action="store_true", help="exit 1 when check finds any issues")
     p.add_argument("--json", action="store_true", help="emit JSON output")
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
-    a = p.parse_args(argv)
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    after_dd: list[str] = []
+    if "--" in raw_argv:
+        idx = raw_argv.index("--")
+        raw_argv, after_dd = raw_argv[:idx], raw_argv[idx + 1:]
+    a, rest = p.parse_known_args(raw_argv)
+    bad = [tok for tok in rest if tok.startswith("-") and tok != "-"]
+    if bad:
+        p.error(f"unrecognized arguments: {' '.join(bad)}")
+    files = rest + after_dd
     keep = [w for item in a.keep for w in item.split(",") if w]
 
-    if not a.files:
+    if not files:
         text = sys.stdin.read()
         if a.target == "check":
             issues = check(text)
@@ -103,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(res.text)
         return 0
 
-    if a.target != "check" and a.out and len(a.files) > 1:
+    if a.target != "check" and a.out and len(files) > 1:
         out_path = Path(a.out)
         if out_path.exists() and not out_path.is_dir():
             print(f"Error: {a.out} is a file; pass a folder for multiple inputs.", file=sys.stderr)
@@ -112,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     found_issues = False
     json_rows: list[dict] = []
 
-    for raw in a.files:
+    for raw in files:
         path = Path(raw)
         if not path.is_file():
             print(f"Error: file not found: {path}", file=sys.stderr)
@@ -141,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"{path}:{line}:{col}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
             continue
 
-        dst = _output_path(path, a.target, a.out, len(a.files))
+        dst = _output_path(path, a.target, a.out, len(files))
         if path.suffix.lower() == ".docx":
             try:
                 from .docx import convert_docx
