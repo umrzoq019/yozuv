@@ -113,7 +113,7 @@ function docxFromText(text) {
 
 /** Apply the chosen apostrophe style to output text. */
 function apostrophes(text, style) {
-  if (style === "plain") return text.replace(/[ʻʼ‘’]/g, "'");
+  if (style === "plain") return text.replace(/[ʻʼ‘’\u201b]/g, "'");
   if (style === "word") return text.replace(/ʻ/g, "‘").replace(/ʼ/g, "’");
   return text;
 }

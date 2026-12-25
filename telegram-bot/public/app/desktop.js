@@ -3,16 +3,11 @@
 // window is hidden in the tray, so corrections keep working with the window closed.
 import { convert } from "/yozuv/index.js";
 
-const OLD = /sh|ch|[oOgG][ʻʼ'’‘`]/i;
-const ENGLISH = new Set(("she shop show share should shall shell shift ship shirt shoe short shot shut sharp shape " +
-  "chat change chance chair cheap chief child children choose chose chosen church much such which each rich teach " +
-  "reach search english fish wish push cash flash fresh crash lunch branch match watch catch touch beach coach " +
-  "bash hash dash rush brush finish publish wash dish shadow shower shoot shout chart chain chess chest chin").split(" "));
+const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u201b]/i;
 
 export function correction(word) {
-  const bare = word.replace(/^[-‘'`]+|[-’'`]+$/g, "");
+  const bare = word.replace(/^[-‘'`\u201b]+|[-’'`\u201b]+$/g, "");
   if (!bare || !OLD.test(bare) || /[\u0400-\u04FF\d@/\\_]/.test(word)) return null;
-  if (ENGLISH.has(bare.toLowerCase().replace(/[ʻʼ'’‘`]/g, "'"))) return null;
   const out = convert(word, "new").text;
   return out !== word ? out : null;
 }
@@ -22,7 +17,7 @@ if (tauri) {
   let fixed = 0;
   // Fix the finished words of a tail (text typed since the last pause); the last word is left
   // alone unless a space or punctuation follows it, since it may still be being typed.
-  const fixTail = (tail, ignored) => tail.replace(/[\p{L}\p{M}ʻʼ'’‘`-]+(?=[\s.,!?;:)\]}"»…])/gu, (w) => {
+  const fixTail = (tail, ignored) => tail.replace(/[\p{L}\p{M}ʻʼ'’‘`\u201b-]+(?=[\s.,!?;:)\]}"»…])/gu, (w) => {
     const out = ignored.has(w.toLowerCase()) ? null : correction(w);
     if (out) fixed++;
     return out || w;

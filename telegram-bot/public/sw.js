@@ -1,6 +1,6 @@
 // Offline support for the yozuv app: the converter runs in the page, so caching these files is enough.
 // Network first (updates arrive at once), the cache when offline. /api and /mcp are never cached.
-const CACHE = "yozuv-v4";
+const CACHE = "yozuv-v5";
 const FILES = ["/", "/app/", "/yozuv/index.js", "/yozuv/cyrillic-words.js", "/yozuv/brands.js", "/files.js", "/vendor/fflate.js",
   "/converter.js", "/converter.css", "/i18n.js", "/downloads.js", "/icon.svg",
   "/manifest.webmanifest",

@@ -6,7 +6,7 @@ import BRANDS from "./brands.js";
 
 export const TUTUQ = "\u02bc"; // ʼ official tutuq sign
 const TURNED_COMMA = "\u02bb"; // ʻ mark in oʻ and gʻ (1995 alphabet)
-const APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032";
+const APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b";
 const AP = APOSTROPHES.replace(/[\\^\]-]/g, "\\$&");
 
 export const ALPHABET = ["a", "b", "d", "e", "f", "g", "ğ", "h", "i", "j", "k", "l", "m", "n", "o", "ö",
@@ -31,7 +31,62 @@ const WORD = new RegExp(`\\p{L}(?:\\p{L}|[${AP}](?=\\p{L}))*[${AP}]?`, "gu");
 const AP_RE = new RegExp(`[${AP}]`, "gu");
 
 /** ChatGPT, Chrome, Chevrolet… also with a suffix after an apostrophe (Chrome’da). */
-const isBrand = (w) => BRANDS.has(w.toLowerCase().split(new RegExp(`[${AP}]`, "u"))[0]);
+const AP_SPLIT = new RegExp(`[${AP}]`, "u");
+const isBrand = (w) => BRANDS.has(w.toLowerCase().split(AP_SPLIT)[0]);
+
+// Common English / developer words with sh or ch that are not Uzbek words.
+// Filtered from MIT-licensed yangicha-alifbo english_reject.txt against Uzbek dictionaries.
+const ENGLISH_WORDS = new Set((
+  "achieve achieved achievement achievements achieving anchor apache approach approached approaches " +
+  "arch archive archived archives ash ashley attach attached attachment attachments bachelor bash " +
+  "batch beach beaches bench benchmark biotechnology bishop branch branches breach british brochure " +
+  "brochures brush bunch bush chain chains chair chairman chairs chalk challenge challenged " +
+  "challenges challenging chamber chambers champagne champion champions championship championships " +
+  "change changed changelog changes changing channel channels chaos chapel chapter chapters char " +
+  "charge charged charger chargers charges charging charitable charity charles charleston charlie " +
+  "charlotte charming charms chars chart charts chase chased chassis chat chatbot chats chatting " +
+  "cheap cheaper cheapest cheat cheats cheek cheer cheers cheese chef chelsea chem chemistry cheque " +
+  "cherry chess chest chester chevy chief chiefs child childhood children chinese chips chmod choir " +
+  "cholesterol choose chooses choosing chorus chose chosen chris christ christian christianity " +
+  "christians christina christine christmas chroot chrysler chubby chunk chunks church churches " +
+  "danish dash dashboard detach detached deutsch deutschland discharge dish dishes dispatch " +
+  "dispatched distinguished dutch each echo echoes english enrich epoch establish established " +
+  "establishing establishment exchange exchanges fashion fetch fetched fetches fetching finished " +
+  "finishes finishing finnish fish fisher fisheries fishes fishing flash flashers flashing flesh " +
+  "flush franchise french fresh friendship furnished furnishings hampshire hash hatch hierarchy " +
+  "hitachi hotpatch inch inches internship josh joshua kitchen latch launch launched launches " +
+  "leadership liechtenstein logitech lunch machine machinery machines manchester march marshall " +
+  "massachusetts matched matches matching mechanism mechanisms membership merchandise merchant " +
+  "merchants michael michel michelle michigan mismatch mitchell mitsubishi monarch much munich " +
+  "nashville nicholas notch nvarchar offshore orchestra outreach parish partnership partnerships " +
+  "patch patched patches peach pitch polish polished preach prefetch psychiatry psychology publish " +
+  "published publisher publishers publishing punch punish punishment purchase purchased purchases " +
+  "purchasing push pushed pushes pushing rachel ranch rash reach reached reaches reaching refetch " +
+  "refresh refurbished relationship relationships relaunch research researcher researchers rich " +
+  "richard richards richardson richer richest richmond rochester rush rushed rushes rushing " +
+  "schedule scheduled schedules scheduling schema scheme schemes scholar scholars scholarship " +
+  "scholarships school schools search searched searches searching shade shades shaft shake shaken " +
+  "shakes shakespeare shaking shakira shall shame shannon shape shaped shapes shaping share shared " +
+  "shareholders shares sharing shark sharon sharper sharpest sharply shatter shave shaved shaving " +
+  "she shed sheep sheer sheet sheets sheffield shelf shells shelter shelters shelves sheriff " +
+  "sherman shield shields shift shifted shifting shifts shine shined shining shiny ship shipment " +
+  "shipments shipped shipping ships shirt shirts shoe shoes shook shoot shooting shoots shop " +
+  "shopped shopper shoppers shopping shops shore shores short shorter shortest shortly shorts shot " +
+  "shots should shoulder shoulders shout shouted shouting shouts shred shrink shrinks shrug " +
+  "shrugged shrugs shrunk shut shuts shutting shuttle shy sketch slash slashed slashes smash " +
+  "snapshot snatch spanish speech speeches splash sponsorship squash ssh stash stitch stomach " +
+  "stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches " +
+  "teaching tech technique techniques techno technologies technology toshiba touch touched touches " +
+  "touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire " +
+  "zsh"
+).split(" "));
+const UZ_SUFFIX = /^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$/;
+const isQuotePair = (open, close) => {
+  if (!open || !close || close === TURNED_COMMA || close === TUTUQ) return false;
+  return (open === close && (open === "'" || open === "`" || open === "\u2019" || open === "\u201b"))
+    || ((open === "\u2018" || open === "\u201b") && (close === "\u2019" || close === "'"));
+};
+
 
 const isCyr = (c) => c >= "\u0400" && c <= "\u04ff";
 const isAlpha = (c) => /\p{L}/u.test(c);
@@ -53,6 +108,9 @@ const UZBEK_MARK = new RegExp(`[og][${AP_NO_TUTUQ}].|[öğ]`, "u");
 function looksForeign(w) {
   const l = w.toLowerCase();
   if (UZBEK_MARK.test(l)) return false;
+  if (ENGLISH_WORDS.has(l)) return true;
+  const parts = l.split(AP_SPLIT);
+  if (parts.length === 2 && UZ_SUFFIX.test(parts[1]) && ENGLISH_WORDS.has(parts[0])) return true;
   const letters = [...l].filter((c) => isAlpha(c) && !isAp(c));
   const [first, ...rest] = [...w];
   if (first !== first.toUpperCase() && rest.some(isUpper) && (letters.length >= 4 || "ie".includes(l[0]))) return true;
@@ -158,7 +216,7 @@ function latWordToNew(word, issues, offset) {
       out.push(applyCase(ch, lo === "s" ? "ş" : "ç", caps));
       i += 2; continue;
     }
-    out.push(isAp(ch) ? TUTUQ : ch);
+    out.push(isAp(ch) && (ch === TUTUQ || i < chars.length - 1) ? TUTUQ : ch);
     i++;
   }
   return out.join("");
@@ -206,14 +264,24 @@ function mapWords(text, fn) {
   return out + text.slice(pos);
 }
 
+const OLD_MARK = new RegExp(`[oOgG][${AP_NO_TUTUQ}]|sh|ch|Sh|Ch|SH|CH`, "u");
 export function detectScript(text) {
   let cyr = 0, lat = 0;
   for (const c of text) { if (isCyr(c)) cyr++; else if (isAlpha(c)) lat++; }
   if (!cyr && !lat) return "unknown";
   if (cyr && lat && Math.min(cyr, lat) / Math.max(cyr, lat) > 0.2) return "mixed";
   if (cyr > lat) return "cyrillic";
-  const hasNew = /[öğşçÖĞŞÇ]/u.test(text);
-  const hasOld = new RegExp(`[oOgG][${AP_NO_TUTUQ}]|sh|ch|Sh|Ch|SH|CH`, "u").test(text);
+  let hasNew = false, hasOld = false;
+  mapWords(text, (w, s, e, prot) => {
+    if (prot || isBrand(w)) return w;
+    const core = s > 0 && isQuotePair(text[s - 1], [...w].at(-1)) ? [...w].slice(0, -1).join("") : w;
+    if (wordScript(core) !== "latin" || looksForeign(core)) return w;
+    if (/[öğşçÖĞŞÇ]/u.test(core)) hasNew = true;
+    const sp = sHSplit(core);
+    const checkOld = sp >= 0 ? [...core].slice(0, sp).join("") + [...core].slice(sp + 2).join("") : core;
+    if (OLD_MARK.test(checkOld)) hasOld = true;
+    return w;
+  });
   if (hasNew && hasOld) return "mixed";
   return hasNew ? "new" : "latin";
 }
@@ -227,6 +295,8 @@ export function convert(text, to = "new", keep = null) {
     if (prot || keepL.has(w.toLowerCase().replace(AP_RE, "")) || isBrand(w)) return w;
     // x'' (double prime): keep the trailing apostrophe as written
     if (isAp([...w].at(-1)) && isAp(src.slice(e, e + 1))) return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
+    // 'shahar', 'bog', 'o'z': keep a closing quote matching an opening quote before the word
+    if (s > 0 && isQuotePair(src[s - 1], [...w].at(-1)) && [...w].at(-2)?.toLowerCase() !== "o") return wordToNew([...w].slice(0, -1).join(""), s, e - 1) + [...w].at(-1);
     return wordToNew(w, s, e);
   });
   function wordToNew(w, s, e) {
@@ -277,7 +347,14 @@ export function check(text) {
     const script = wordScript(w);
     if (script === "mixed") issues.push({ start: s, end: e, kind: "mixed_script", message: "Word mixes Cyrillic and Latin letters", suggestion: null });
     else if (script === "cyrillic") issues.push({ start: s, end: e, kind: "cyrillic", message: "Cyrillic word", suggestion: toNew(w) });
-    else if (!looksForeign(w)) { const n = toNew(w); if (n !== w) issues.push({ start: s, end: e, kind: "old_alphabet", message: "Uses the 1995 alphabet or a non-standard apostrophe", suggestion: n }); }
+    else {
+      const quoted = s > 0 && isQuotePair(text[s - 1], [...w].at(-1));
+      const core = quoted ? [...w].slice(0, -1).join("") : w;
+      if (!looksForeign(core)) {
+        const n = quoted ? toNew(core) + [...w].at(-1) : toNew(w);
+        if (n !== w) issues.push({ start: s, end: e, kind: "old_alphabet", message: "Uses the 1995 alphabet or a non-standard apostrophe", suggestion: n });
+      }
+    }
     return w;
   });
   return issues;

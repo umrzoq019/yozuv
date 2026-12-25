@@ -14,13 +14,8 @@
   const enabled = () => cfg.autotype && !(cfg.off || []).includes(location.hostname);
 
   const BOUNDARY = /^[\s.,!?;:)\]}"»…]$/u;
-  const WORD = /[\p{L}\p{M}ʻʼ'’‘`-]/u;
-  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`]/i;
-  // Common English words that look like old-spelling Uzbek; brand names are handled by the library
-  const ENGLISH = new Set(("she shop show share should shall shell shift ship shirt shoe short shot shut sharp shape " +
-    "chat change chance chair cheap chief child children choose chose chosen church much such which each rich teach " +
-    "reach search english fish wish push cash flash fresh crash push lunch branch match watch catch touch beach coach " +
-    "bash hash dash rush brush finish publish wash push dish shadow shower shoot shout chart chain chess chest chin").split(" "));
+  const WORD = /[\p{L}\p{M}ʻʼ'’‘`\u201b-]/u;
+  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u201b]/i;
   const ignored = new Set();     // words the user took back with Backspace
   let last = null;               // the last correction, for Backspace
   let busy = false;              // true while yozuv itself edits, so its own input events are ignored
@@ -33,10 +28,10 @@
   };
 
   async function correction(word) {
-    const bare = word.replace(/^[-‘'`]+|[-’'`]+$/g, "");
+    const bare = word.replace(/^[-‘'`\u201b]+|[-’'`\u201b]+$/g, "");
     if (!bare || !OLD.test(bare) || /[\u0400-\u04FF\d@/\\_]/.test(word)) return null;
-    const lw = bare.toLowerCase().replace(/[ʻʼ'’‘`]/g, "'");
-    if (ENGLISH.has(lw) || ignored.has(lw)) return null;
+    const lw = bare.toLowerCase().replace(/[ʻʼ'’‘`\u201b]/g, "'");
+    if (ignored.has(lw)) return null;
     const out = await convertWord(word);
     return typeof out === "string" && out !== word ? out : null;
   }
@@ -110,7 +105,7 @@
       type(l.word);
       for (let i = 0; i < l.blen; i++) sel.modify("move", "forward", "character");
     } else { last = null; return; }
-    ignored.add(l.word.toLowerCase().replace(/[ʻʼ'’‘`]/g, "'"));
+    ignored.add(l.word.toLowerCase().replace(/[ʻʼ'’‘`\u201b]/g, "'"));
     last = null;
   }, true);
 })();
