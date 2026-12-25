@@ -127,3 +127,15 @@ def test_check_flags_turkish_leak_letters():
     ]
     # to_new() intentionally leaves Turkish/German letters untouched
     assert yozuv.to_new("İstanbul") == "İstanbul"
+
+
+def test_normalize_chat_opt_in_and_safe():
+    # Default to_new() never rewrites chat slang
+    assert yozuv.to_new("kere xozir malumot bomidi") == "kere xozir malumot bomidi"
+    # Opt-in normalize_chat handles slang, casing, and keeps formal/protected words safe
+    assert yozuv.normalize_chat("kere xozir malumot bomidi") == "kerak hozir maʼlumot bölmaydi"
+    assert yozuv.normalize_chat("Xozir bomidi", to="latin") == "Hozir boʻlmaydi"
+    assert yozuv.normalize_chat("Malumot", to="cyrillic") == "Маълумот"
+    assert yozuv.normalize_chat("kere", to=None) == "kerak"
+    assert yozuv.normalize_chat("organik ozgina ortiqcha qosh zor-intizor") == "organik ozgina ortiqça qoş zor-intizor"
+    assert yozuv.normalize_chat("github.com/xozir install.sh @kere `bomidi`") == "github.com/xozir install.sh @kere `bomidi`"

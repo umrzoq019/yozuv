@@ -46,10 +46,10 @@ fn state() -> Arc<Mutex<State>> {
 #[derive(Serialize, Clone)]
 struct Tail { seq: u64, tail: String }
 
-const BOUNDARY: &str = " .,!?;:)]}\"»…";
+const BOUNDARY: &str = " .,!?;:)]}\"»…\u{201d}\u{2014}\u{2013}";
 
 fn is_text_char(c: char) -> bool {
-    c.is_alphanumeric() || BOUNDARY.contains(c) || "'\u{2018}\u{2019}\u{02bb}\u{02bc}`-(«[{".contains(c)
+    c.is_alphanumeric() || BOUNDARY.contains(c) || "'\u{2018}\u{2019}\u{02bb}\u{02bc}`\u{00b4}\u{02b9}\u{2032}\u{201b}-(«[{\u{201c}".contains(c)
 }
 
 fn settings_path(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -164,7 +164,7 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                         if s.tail.is_empty() && ENABLED.load(Ordering::SeqCst) && typed.chars().count() > 1 {
                             // the Backspace removed the last character: put back what was typed
                             let back: String = typed.chars().take(typed.chars().count() - 1).collect();
-                            let remove = fixed.chars().count() - 1;
+                            let remove = fixed.chars().count().saturating_sub(1);
                             drop(s);
                             ignore_words(&typed);
                             std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(40)); type_fix(remove, &back) });
@@ -194,9 +194,21 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
 }
 
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+fn norm_ignore_key(w: &str) -> String {
+    w.trim_matches(|c: char| matches!(c,
+        '\'' | '\u{2018}' | '\u{2019}' | '\u{02bb}' | '\u{02bc}' | '`' | '\u{00b4}'
+        | '\u{02b9}' | '\u{2032}' | '\u{201b}' | '"' | '\u{201c}' | '\u{201d}' | '«' | '»' | '-'
+    ))
+    .to_lowercase()
+    .replace(['\u{2018}', '\u{2019}', '\u{02bb}', '\u{02bc}', '`', '\u{00b4}', '\u{02b9}', '\u{2032}', '\u{201b}'], "'")
+}
+
 fn ignore_words(text: &str) {
     let mut set = IGNORED.get_or_init(|| Mutex::new(HashSet::new())).lock().unwrap();
-    for w in text.split(|c: char| BOUNDARY.contains(c)).filter(|w| !w.is_empty()) { set.insert(w.to_lowercase()); }
+    for w in text.split(|c: char| BOUNDARY.contains(c)) {
+        let k = norm_ignore_key(w);
+        if !k.is_empty() { set.insert(k); }
+    }
 }
 
 #[tauri::command]
@@ -224,4 +236,20 @@ pub fn start(app: AppHandle, enabled: bool) {
         s.sent = s.seq;
         let _ = app.emit("autotype-tail", Tail { seq: s.seq, tail: s.tail.clone() });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boundaries_and_quotes() {
+        assert!(BOUNDARY.contains('\u{201d}'));
+        assert!(BOUNDARY.contains('—'));
+        assert!(is_text_char('“'));
+        assert!(is_text_char('′'));
+        assert_eq!(norm_ignore_key("“Oʻzbekiston”"), "o'zbekiston");
+        assert_eq!(norm_ignore_key("«shahar»"), "shahar");
+        assert_eq!(norm_ignore_key("o’zi"), "o'zi");
+    }
 }

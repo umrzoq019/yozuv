@@ -13,9 +13,10 @@
   });
   const enabled = () => cfg.autotype && !(cfg.off || []).includes(location.hostname);
 
-  const BOUNDARY = /^[\s.,!?;:)\]}"»…]$/u;
+  const BOUNDARY = /^[\s.,!?;:)\]}"»…\u201d\u2014\u2013]$/u;
   const WORD = /[\p{L}\p{M}ʻʼ'’‘`\u201b-]/u;
-  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u201b]/i;
+  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]/i;
+  const ORDINAL = /^\d+-(?:chi|chisi|chidan|chiga|chida|chinchi|o[ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]rin)$/i;
   const ignored = new Set();     // words the user took back with Backspace
   let last = null;               // the last correction, for Backspace
   let busy = false;              // true while yozuv itself edits, so its own input events are ignored
@@ -28,9 +29,10 @@
   };
 
   async function correction(word) {
-    const bare = word.replace(/^[-‘'`\u201b]+|[-’'`\u201b]+$/g, "");
-    if (!bare || !OLD.test(bare) || /[\u0400-\u04FF\d@/\\_]/.test(word)) return null;
-    const lw = bare.toLowerCase().replace(/[ʻʼ'’‘`\u201b]/g, "'");
+    const bare = word.replace(/^[-\u2018'`\u00b4\u02b9\u2032\u201b«“"]+|[-\u2019'`\u00b4\u02b9\u2032\u201b»”"]+$/g, "");
+    if (!bare || !OLD.test(bare) || /[\u0400-\u04FF@/\\_]/.test(word)) return null;
+    if (/\d/.test(bare) && !ORDINAL.test(bare)) return null;
+    const lw = bare.toLowerCase().replace(/[ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]/g, "'");
     if (ignored.has(lw)) return null;
     const out = await convertWord(word);
     return typeof out === "string" && out !== word ? out : null;

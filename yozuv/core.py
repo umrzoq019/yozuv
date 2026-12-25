@@ -51,6 +51,7 @@ _PROTECT = re.compile(
     r"|(?<!\w)@\w+"
     r"|`[^`]*`"
     rf"|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\.)+(?:[a-z]{{2,24}}/[^\s<>\")\]]*|{_TLD}(?![A-Za-z0-9_-]))"
+    r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])"
 )
 # Turkish/non-Uzbek Latin letters often leaked by keyboards or LLMs into 2027-alphabet text.
 _FOREIGN_LATIN = re.compile(r"[\u0130\u0131\u00fc\u00dc]")
@@ -571,3 +572,71 @@ def check(text: str) -> list[Issue]:
                 if new != word:
                     issues.append(Issue(s, e, "old_alphabet", "Uses the 1995 alphabet or a non-standard apostrophe", new))
     return issues
+
+# Opt-in informal Uzbek chat normalizer (never invoked by default in to_new/convert).
+_CHAT_WORDS: dict[str, str] = {
+    "kere": "kerak", "kerek": "kerak", "keremi": "kerakmi",
+    "keyn": "keyin", "kegin": "keyin",
+    "xozir": "hozir", "hozi": "hozir", "xozircha": "hozircha", "xozirgi": "hozirgi",
+    "xamma": "hamma", "xammaga": "hammaga", "xammasi": "hammasi",
+    "hursand": "xursand", "hohlasa": "xohlasa", "xoxlasa": "xohlasa",
+    "habar": "xabar", "huddi": "xuddi", "hullas": "xullas", "suxbat": "suhbat",
+    "raxmat": "rahmat", "xech": "hech", "xec": "hech", "hec": "hech",
+    "nme": "nima", "nma": "nima", "nmaga": "nimaga",
+    "qande": "qanday", "qandey": "qanday", "qanaq": "qanaqa",
+    "shunaq": "shunaqa", "bunaq": "bunaqa",
+    "qerga": "qayerga", "qerda": "qayerda", "blmadim": "bilmadim",
+    "lkn": "lekin", "msln": "masalan",
+    "sz": "siz", "szga": "sizga", "szni": "sizni", "szdan": "sizdan",
+    "bogan": "boʻlgan", "bogani": "boʻlgani", "bulgan": "boʻlgan", "bulgani": "boʻlgani",
+    "bomidi": "boʻlmaydi", "bomidimi": "boʻlmaydimi", "bulmaydi": "boʻlmaydi",
+    "buldi": "boʻldi", "bulsa": "boʻlsa", "busa": "boʻlsa",
+    "buladi": "boʻladi", "buladimi": "boʻladimi", "bopti": "boʻpti",
+    "uzi": "oʻzi", "uzim": "oʻzim", "uziz": "oʻzingiz",
+    "zur": "zoʻr", "tugri": "toʻgʻri", "togri": "toʻgʻri", "notogri": "notoʻgʻri",
+    "kup": "koʻp", "kotta": "katta",
+    "royxatdan": "roʻyxatdan", "ruyxatdan": "roʻyxatdan", "ruyhatdan": "roʻyxatdan",
+    "oquv": "oʻquv", "oquvchi": "oʻquvchi",
+    "talim": f"ta{TUTUQ}lim", "malumot": f"ma{TUTUQ}lumot", "etibor": f"e{TUTUQ}tibor",
+    "yani": f"ya{TUTUQ}ni", "bazi": f"ba{TUTUQ}zi", "maqul": f"ma{TUTUQ}qul",
+    "mano": f"ma{TUTUQ}no", "manoli": f"ma{TUTUQ}noli",
+    "tasir": f"ta{TUTUQ}sir", "tasirchan": f"ta{TUTUQ}sirchan",
+    "ucun": "uchun", "uchn": "uchun", "qacon": "qachon",
+    "yaxwi": "yaxshi", "yahshi": "yaxshi",
+}
+
+
+def normalize_chat(text: str, to: str | None = "new", keep: set[str] | list[str] | None = None) -> str:
+    """Opt-in normalizer for common informal Uzbek chat spellings and abbreviations.
+
+    Protected spans (URLs, bare domains, script filenames, emails, @handles, backticks),
+    brands, and `keep` words are left untouched. Pass `to=None` for normalized 1995 Latin only,
+    or `"new"` / `"latin"` / `"cyrillic"` to also convert scripts.
+    """
+    keep_l = {k.lower() for k in keep} if keep else set()
+    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    pieces: list[str] = []
+    pos = 0
+    for m in _WORD.finditer(text):
+        s, e = m.span()
+        word = m.group()
+        pieces.append(text[pos:s])
+        pos = e
+        lw = word.lower()
+        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected) or lw.strip(APOSTROPHES) in keep_l or _is_brand(word):
+            pieces.append(word)
+            continue
+        rep = _CHAT_WORDS.get(lw)
+        if rep is None:
+            pieces.append(word)
+        elif word.isupper() and len(word) > 1:
+            pieces.append(rep.upper())
+        elif word[0].isupper():
+            pieces.append(rep[0].upper() + rep[1:])
+        else:
+            pieces.append(rep)
+    pieces.append(text[pos:])
+    normalized = "".join(pieces)
+    if to is None:
+        return normalized
+    return convert(normalized, to, keep).text

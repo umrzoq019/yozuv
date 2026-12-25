@@ -29,7 +29,8 @@ const NEW_TO_OLD = { ö: "o" + TURNED_COMMA, ğ: "g" + TURNED_COMMA, ş: "sh", �
 const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
 const PROTECT = new RegExp(
   `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
-  `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))`,
+  `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))` +
+  `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])`,
   "gu"
 );
 const FOREIGN_LATIN = /[\u0130\u0131\u00fc\u00dc]/u;
@@ -477,4 +478,51 @@ export function convertRuns(texts, to = "new", keep = null) {
     }
   }
   return pieces;
+}
+
+// Opt-in informal Uzbek chat normalizer (never invoked by default in toNew/convert).
+const CHAT_WORDS = new Map([
+  ["kere", "kerak"], ["kerek", "kerak"], ["keremi", "kerakmi"],
+  ["keyn", "keyin"], ["kegin", "keyin"],
+  ["xozir", "hozir"], ["hozi", "hozir"], ["xozircha", "hozircha"], ["xozirgi", "hozirgi"],
+  ["xamma", "hamma"], ["xammaga", "hammaga"], ["xammasi", "hammasi"],
+  ["hursand", "xursand"], ["hohlasa", "xohlasa"], ["xoxlasa", "xohlasa"],
+  ["habar", "xabar"], ["huddi", "xuddi"], ["hullas", "xullas"], ["suxbat", "suhbat"],
+  ["raxmat", "rahmat"], ["xech", "hech"], ["xec", "hech"], ["hec", "hech"],
+  ["nme", "nima"], ["nma", "nima"], ["nmaga", "nimaga"],
+  ["qande", "qanday"], ["qandey", "qanday"], ["qanaq", "qanaqa"],
+  ["shunaq", "shunaqa"], ["bunaq", "bunaqa"],
+  ["qerga", "qayerga"], ["qerda", "qayerda"], ["blmadim", "bilmadim"],
+  ["lkn", "lekin"], ["msln", "masalan"],
+  ["sz", "siz"], ["szga", "sizga"], ["szni", "sizni"], ["szdan", "sizdan"],
+  ["bogan", "boʻlgan"], ["bogani", "boʻlgani"], ["bulgan", "boʻlgan"], ["bulgani", "boʻlgani"],
+  ["bomidi", "boʻlmaydi"], ["bomidimi", "boʻlmaydimi"], ["bulmaydi", "boʻlmaydi"],
+  ["buldi", "boʻldi"], ["bulsa", "boʻlsa"], ["busa", "boʻlsa"],
+  ["buladi", "boʻladi"], ["buladimi", "boʻladimi"], ["bopti", "boʻpti"],
+  ["uzi", "oʻzi"], ["uzim", "oʻzim"], ["uziz", "oʻzingiz"],
+  ["zur", "zoʻr"], ["tugri", "toʻgʻri"], ["togri", "toʻgʻri"], ["notogri", "notoʻgʻri"],
+  ["kup", "koʻp"], ["kotta", "katta"],
+  ["royxatdan", "roʻyxatdan"], ["ruyxatdan", "roʻyxatdan"], ["ruyhatdan", "roʻyxatdan"],
+  ["oquv", "oʻquv"], ["oquvchi", "oʻquvchi"],
+  ["talim", `ta${TUTUQ}lim`], ["malumot", `ma${TUTUQ}lumot`], ["etibor", `e${TUTUQ}tibor`],
+  ["yani", `ya${TUTUQ}ni`], ["bazi", `ba${TUTUQ}zi`], ["maqul", `ma${TUTUQ}qul`],
+  ["mano", `ma${TUTUQ}no`], ["manoli", `ma${TUTUQ}noli`],
+  ["tasir", `ta${TUTUQ}sir`], ["tasirchan", `ta${TUTUQ}sirchan`],
+  ["ucun", "uchun"], ["uchn", "uchun"], ["qacon", "qachon"],
+  ["yaxwi", "yaxshi"], ["yahshi", "yaxshi"],
+]);
+
+/** Opt-in normalizer for common informal Uzbek chat spellings and abbreviations. */
+export function normalizeChat(text, to = "new", keep) {
+  const keepL = new Set((keep ?? []).map((k) => k.toLowerCase()));
+  const normalized = mapWords(text, (w, s, e, prot) => {
+    const lw = w.toLowerCase();
+    if (prot || keepL.has(lw.replace(AP_RE, "")) || isBrand(w)) return w;
+    const rep = CHAT_WORDS.get(lw);
+    if (!rep) return w;
+    if (w === w.toUpperCase() && w !== w.toLowerCase() && w.length > 1) return rep.toUpperCase();
+    if (w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase()) return rep[0].toUpperCase() + rep.slice(1);
+    return rep;
+  });
+  return to === null ? normalized : convert(normalized, to, keep).text;
 }

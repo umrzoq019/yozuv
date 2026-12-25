@@ -440,6 +440,26 @@
     [
       "Assalomu.shahar",
       "Assalomu.şahar"
+    ],
+    [
+      "install.sh",
+      "install.sh"
+    ],
+    [
+      "build.sh",
+      "build.sh"
+    ],
+    [
+      "my_file.sh",
+      "my_file.sh"
+    ],
+    [
+      "scripts/deploy.sh",
+      "scripts/deploy.sh"
+    ],
+    [
+      "a.b.bash",
+      "a.b.bash"
     ]
   ],
   "to_latin": [
