@@ -335,7 +335,7 @@ def chunks(text: str):
 
 def _word_at(text: str, start: int, end: int) -> str:
     """The whole word around text[start:end] (an issue can mark one letter, such as Щ)."""
-    inside = lambda c: c.isalpha() or c in "'ʻʼ‘’`"
+    inside = lambda c: c.isalpha() or c in "'ʻʼ‘’`\u201b"
     while start > 0 and inside(text[start - 1]):
         start -= 1
     while end < len(text) and inside(text[end]):

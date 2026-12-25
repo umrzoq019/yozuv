@@ -15,7 +15,7 @@ from ._brands import BRANDS
 # --------------------------------------------------------------------------- characters
 TUTUQ = "\u02bc"          # ʼ  MODIFIER LETTER APOSTROPHE: the official tutuq sign
 TURNED_COMMA = "\u02bb"   # ʻ  MODIFIER LETTER TURNED COMMA: the mark in oʻ and gʻ (1995 alphabet)
-APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032"   # every mark people type for ʻ or ʼ
+APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b"   # every mark people type for ʻ or ʼ
 _AP = re.escape(APOSTROPHES)
 
 # Official order of the 2027 alphabet (Article 1 of the law), then the tutuq sign.
@@ -108,6 +108,63 @@ def _is_brand(word: str) -> bool:
     return re.split(f"[{_AP}]", word.lower(), maxsplit=1)[0] in BRANDS
 
 
+# Common English / developer words with sh or ch that are not Uzbek words.
+# Filtered from MIT-licensed yangicha-alifbo english_reject.txt against Uzbek dictionaries.
+_ENGLISH_WORDS = frozenset("""
+achieve achieved achievement achievements achieving anchor apache approach approached approaches
+arch archive archived archives ash ashley attach attached attachment attachments bachelor bash
+batch beach beaches bench benchmark biotechnology bishop branch branches breach british brochure
+brochures brush bunch bush chain chains chair chairman chairs chalk challenge challenged
+challenges challenging chamber chambers champagne champion champions championship championships
+change changed changelog changes changing channel channels chaos chapel chapter chapters char
+charge charged charger chargers charges charging charitable charity charles charleston charlie
+charlotte charming charms chars chart charts chase chased chassis chat chatbot chats chatting
+cheap cheaper cheapest cheat cheats cheek cheer cheers cheese chef chelsea chem chemistry cheque
+cherry chess chest chester chevy chief chiefs child childhood children chinese chips chmod choir
+cholesterol choose chooses choosing chorus chose chosen chris christ christian christianity
+christians christina christine christmas chroot chrysler chubby chunk chunks church churches
+danish dash dashboard detach detached deutsch deutschland discharge dish dishes dispatch
+dispatched distinguished dutch each echo echoes english enrich epoch establish established
+establishing establishment exchange exchanges fashion fetch fetched fetches fetching finished
+finishes finishing finnish fish fisher fisheries fishes fishing flash flashers flashing flesh
+flush franchise french fresh friendship furnished furnishings hampshire hash hatch hierarchy
+hitachi hotpatch inch inches internship josh joshua kitchen latch launch launched launches
+leadership liechtenstein logitech lunch machine machinery machines manchester march marshall
+massachusetts matched matches matching mechanism mechanisms membership merchandise merchant
+merchants michael michel michelle michigan mismatch mitchell mitsubishi monarch much munich
+nashville nicholas notch nvarchar offshore orchestra outreach parish partnership partnerships
+patch patched patches peach pitch polish polished preach prefetch psychiatry psychology publish
+published publisher publishers publishing punch punish punishment purchase purchased purchases
+purchasing push pushed pushes pushing rachel ranch rash reach reached reaches reaching refetch
+refresh refurbished relationship relationships relaunch research researcher researchers rich
+richard richards richardson richer richest richmond rochester rush rushed rushes rushing
+schedule scheduled schedules scheduling schema scheme schemes scholar scholars scholarship
+scholarships school schools search searched searches searching shade shades shaft shake shaken
+shakes shakespeare shaking shakira shall shame shannon shape shaped shapes shaping share shared
+shareholders shares sharing shark sharon sharper sharpest sharply shatter shave shaved shaving
+she shed sheep sheer sheet sheets sheffield shelf shells shelter shelters shelves sheriff
+sherman shield shields shift shifted shifting shifts shine shined shining shiny ship shipment
+shipments shipped shipping ships shirt shirts shoe shoes shook shoot shooting shoots shop
+shopped shopper shoppers shopping shops shore shores short shorter shortest shortly shorts shot
+shots should shoulder shoulders shout shouted shouting shouts shred shrink shrinks shrug
+shrugged shrugs shrunk shut shuts shutting shuttle shy sketch slash slashed slashes smash
+snapshot snatch spanish speech speeches splash sponsorship squash ssh stash stitch stomach
+stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches
+teaching tech technique techniques techno technologies technology toshiba touch touched touches
+touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire
+zsh
+""".split())
+_UZ_SUFFIX = re.compile(r"^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$")
+
+
+def _is_quote_pair(open_ch: str, close_ch: str) -> bool:
+    if not open_ch or not close_ch or close_ch in (TURNED_COMMA, TUTUQ):
+        return False
+    return (open_ch == close_ch and open_ch in ("'", "`", "\u2019", "\u201b")) or (
+        open_ch in ("\u2018", "\u201b") and close_ch in ("\u2019", "'")
+    )
+
+
 def _looks_foreign(word: str) -> bool:
     """Latin words Uzbek spelling never produces are left alone: ones with w, th, ph, gh,
     c outside ch, or letters outside the Uzbek alphabet (WhatsApp, Shanghai, Photoshop, Açaí),
@@ -117,6 +174,11 @@ def _looks_foreign(word: str) -> bool:
     lw = word.lower()
     if _UZBEK_MARK.search(lw):
         return False
+    if lw in _ENGLISH_WORDS:
+        return True
+    parts = re.split(f"[{_AP}]", lw)
+    if len(parts) == 2 and _UZ_SUFFIX.match(parts[1]) and parts[0] in _ENGLISH_WORDS:
+        return True
     letters = [c for c in lw if c.isalpha() and c not in APOSTROPHES]
     if word[:1].islower() and any(c.isupper() for c in word[1:]) and (len(letters) >= 4 or lw[0] in "ie"):
         return True
@@ -237,7 +299,7 @@ def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
             out.append(_apply_case(ch, "ş" if lo == "s" else "ç", caps))
             i += 2
             continue
-        if ch in APOSTROPHES:
+        if ch in APOSTROPHES and (ch == TUTUQ or i < n - 1):
             out.append(TUTUQ)
         else:
             out.append(ch)
@@ -264,6 +326,8 @@ def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
         tail = ""
         nxt = text[e:e + 1]
         if word[-1] in APOSTROPHES and nxt and nxt in APOSTROPHES:   # x'' (double prime): keep as written
+            word, tail = word[:-1], word[-1]
+        elif s > 0 and _is_quote_pair(text[s - 1], word[-1]) and word[-2:-1].lower() != "o":   # 'shahar', 'bog', 'o'z': keep closing quote
             word, tail = word[:-1], word[-1]
         pieces.append(_word_to_new(word, issues, s))
         pieces.append(tail)
@@ -357,8 +421,26 @@ def detect_script(text: str) -> str:
         return "mixed"
     if cyr > lat:
         return "cyrillic"
-    has_new = re.search(r"[öğşçÖĞŞÇ]", text) is not None
-    has_old = re.search(rf"[oOgG][{_AP.replace(TUTUQ, '')}]|sh|ch|Sh|Ch|SH|CH", text) is not None
+    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    has_new = False
+    has_old = False
+    old_re = re.compile(rf"[oOgG][{_AP.replace(TUTUQ, '')}]|sh|ch|Sh|Ch|SH|CH")
+    for m in _WORD.finditer(text):
+        s, e = m.span()
+        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected):
+            continue
+        word = m.group()
+        if _is_brand(word):
+            continue
+        core = word[:-1] if s > 0 and _is_quote_pair(text[s - 1], word[-1]) else word
+        if _word_script(core) != "latin" or _looks_foreign(core):
+            continue
+        if re.search(r"[öğşçÖĞŞÇ]", core):
+            has_new = True
+        sp = _s_h_split(core)
+        chk = core[:sp] + core[sp + 2:] if sp >= 0 else core
+        if old_re.search(chk):
+            has_old = True
     if has_new and has_old:
         return "mixed"
     return "new" if has_new else "latin"
@@ -454,8 +536,11 @@ def check(text: str) -> list[Issue]:
             issues.append(Issue(s, e, "mixed_script", "Word mixes Cyrillic and Latin letters", None))
         elif script == "cyrillic":
             issues.append(Issue(s, e, "cyrillic", "Cyrillic word", to_new(word)))
-        elif not _looks_foreign(word):
-            new = to_new(word)
-            if new != word:
-                issues.append(Issue(s, e, "old_alphabet", "Uses the 1995 alphabet or a non-standard apostrophe", new))
+        else:
+            quoted = s > 0 and _is_quote_pair(text[s - 1], word[-1])
+            core = word[:-1] if quoted else word
+            if not _looks_foreign(core):
+                new = to_new(core) + word[-1] if quoted else to_new(word)
+                if new != word:
+                    issues.append(Issue(s, e, "old_alphabet", "Uses the 1995 alphabet or a non-standard apostrophe", new))
     return issues

@@ -16,11 +16,63 @@ public final class Converter {
 
     static final char TUTUQ = '\u02bc';          // ʼ the official tutuq sign
     static final char TURNED_COMMA = '\u02bb';   // ʻ the mark in oʻ and gʻ
-    static final String APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032";
+    static final String APOSTROPHES = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b";
     private static final String UZ_LATIN = "abcdefghijklmnopqrstuvwxyzöğşç";
     private static final String[] S_H_STEMS = {"ishoq", "ashob", "ishol", "mushaf", "tashih"};
     // yozuv/_brands.py (a test keeps them the same)
     static final Set<String> BRANDS = new HashSet<>(Arrays.asList(new String[]{"bosch", "chanel", "changan", "chatgpt", "chery", "chevrolet", "chrome", "chromebook", "chromecast", "chromium", "deutsche", "porsche", "sharp", "shazam", "shein", "shell", "shopee", "shopify", "shutterstock", "snapchat"}));
+    // Common English / developer words with sh or ch that are not Uzbek words.
+    // Filtered from MIT-licensed yangicha-alifbo english_reject.txt against Uzbek dictionaries.
+    static final Set<String> ENGLISH_WORDS = new HashSet<>(Arrays.asList((
+        "achieve achieved achievement achievements achieving anchor apache approach approached approaches " +
+        "arch archive archived archives ash ashley attach attached attachment attachments bachelor bash " +
+        "batch beach beaches bench benchmark biotechnology bishop branch branches breach british brochure " +
+        "brochures brush bunch bush chain chains chair chairman chairs chalk challenge challenged " +
+        "challenges challenging chamber chambers champagne champion champions championship championships " +
+        "change changed changelog changes changing channel channels chaos chapel chapter chapters char " +
+        "charge charged charger chargers charges charging charitable charity charles charleston charlie " +
+        "charlotte charming charms chars chart charts chase chased chassis chat chatbot chats chatting " +
+        "cheap cheaper cheapest cheat cheats cheek cheer cheers cheese chef chelsea chem chemistry cheque " +
+        "cherry chess chest chester chevy chief chiefs child childhood children chinese chips chmod choir " +
+        "cholesterol choose chooses choosing chorus chose chosen chris christ christian christianity " +
+        "christians christina christine christmas chroot chrysler chubby chunk chunks church churches " +
+        "danish dash dashboard detach detached deutsch deutschland discharge dish dishes dispatch " +
+        "dispatched distinguished dutch each echo echoes english enrich epoch establish established " +
+        "establishing establishment exchange exchanges fashion fetch fetched fetches fetching finished " +
+        "finishes finishing finnish fish fisher fisheries fishes fishing flash flashers flashing flesh " +
+        "flush franchise french fresh friendship furnished furnishings hampshire hash hatch hierarchy " +
+        "hitachi hotpatch inch inches internship josh joshua kitchen latch launch launched launches " +
+        "leadership liechtenstein logitech lunch machine machinery machines manchester march marshall " +
+        "massachusetts matched matches matching mechanism mechanisms membership merchandise merchant " +
+        "merchants michael michel michelle michigan mismatch mitchell mitsubishi monarch much munich " +
+        "nashville nicholas notch nvarchar offshore orchestra outreach parish partnership partnerships " +
+        "patch patched patches peach pitch polish polished preach prefetch psychiatry psychology publish " +
+        "published publisher publishers publishing punch punish punishment purchase purchased purchases " +
+        "purchasing push pushed pushes pushing rachel ranch rash reach reached reaches reaching refetch " +
+        "refresh refurbished relationship relationships relaunch research researcher researchers rich " +
+        "richard richards richardson richer richest richmond rochester rush rushed rushes rushing " +
+        "schedule scheduled schedules scheduling schema scheme schemes scholar scholars scholarship " +
+        "scholarships school schools search searched searches searching shade shades shaft shake shaken " +
+        "shakes shakespeare shaking shakira shall shame shannon shape shaped shapes shaping share shared " +
+        "shareholders shares sharing shark sharon sharper sharpest sharply shatter shave shaved shaving " +
+        "she shed sheep sheer sheet sheets sheffield shelf shells shelter shelters shelves sheriff " +
+        "sherman shield shields shift shifted shifting shifts shine shined shining shiny ship shipment " +
+        "shipments shipped shipping ships shirt shirts shoe shoes shook shoot shooting shoots shop " +
+        "shopped shopper shoppers shopping shops shore shores short shorter shortest shortly shorts shot " +
+        "shots should shoulder shoulders shout shouted shouting shouts shred shrink shrinks shrug " +
+        "shrugged shrugs shrunk shut shuts shutting shuttle shy sketch slash slashed slashes smash " +
+        "snapshot snatch spanish speech speeches splash sponsorship squash ssh stash stitch stomach " +
+        "stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches " +
+        "teaching tech technique techniques techno technologies technology toshiba touch touched touches " +
+        "touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire " +
+        "zsh"
+    ).split(" ")));
+    private static final Pattern UZ_SUFFIX = Pattern.compile("^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$");
+    private static boolean isQuotePair(char open, char close) {
+        if (open == 0 || close == 0 || close == TURNED_COMMA || close == TUTUQ) return false;
+        return (open == close && (open == '\'' || open == '`' || open == '\u2019' || open == '\u201b'))
+            || ((open == '\u2018' || open == '\u201b') && (close == '\u2019' || close == '\''));
+    }
     private static final Pattern WORD;
     private static final Pattern UZBEK_MARK;
     private static final Pattern FOREIGN = Pattern.compile("w|th|ph|gh|c(?!h)");
@@ -28,9 +80,9 @@ public final class Converter {
         "(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|`[^`]*`", Pattern.UNICODE_CHARACTER_CLASS);
 
     static {
-        String apClass = "['\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032]";
+        String apClass = "['\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b]";
         WORD = Pattern.compile("\\p{L}(?:\\p{L}|" + apClass + "(?=\\p{L}))*" + apClass + "?");
-        UZBEK_MARK = Pattern.compile("[og]['\u2018\u2019\u02bb`\u00b4\u02b9\u2032].|[öğ]");
+        UZBEK_MARK = Pattern.compile("[og]['\u2018\u2019\u02bb`\u00b4\u02b9\u2032\u201b].|[öğ]");
     }
 
     static boolean isApostrophe(char c) { return APOSTROPHES.indexOf(c) >= 0; }
@@ -45,6 +97,9 @@ public final class Converter {
     static boolean looksForeign(String word) {
         String lw = word.toLowerCase();
         if (UZBEK_MARK.matcher(lw).find()) return false;
+        if (ENGLISH_WORDS.contains(lw)) return true;
+        String[] parts = lw.split("['\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b]", -1);
+        if (parts.length == 2 && UZ_SUFFIX.matcher(parts[1]).matches() && ENGLISH_WORDS.contains(parts[0])) return true;
         StringBuilder letters = new StringBuilder();
         for (char c : lw.toCharArray()) if (Character.isLetter(c) && !isApostrophe(c)) letters.append(c);
         boolean lowerThenUpper = !word.isEmpty() && Character.isLowerCase(word.charAt(0));
@@ -100,7 +155,7 @@ public final class Converter {
                 out.append(applyCase(ch, lo == 's' ? "ş" : "ç", caps));
                 i += 2; continue;
             }
-            out.append(isApostrophe(ch) ? TUTUQ : ch);
+            out.append(isApostrophe(ch) && (ch == TUTUQ || i < n - 1) ? TUTUQ : ch);
             i++;
         }
         return out.toString();
@@ -124,6 +179,9 @@ public final class Converter {
             if (inProt) { out.append(word); continue; }
             String tail = "";
             if (isApostrophe(word.charAt(word.length() - 1)) && e < text.length() && isApostrophe(text.charAt(e))) {
+                tail = word.substring(word.length() - 1); word = word.substring(0, word.length() - 1);
+            } else if (s > 0 && word.length() >= 2 && isQuotePair(text.charAt(s - 1), word.charAt(word.length() - 1))
+                    && Character.toLowerCase(word.charAt(word.length() - 2)) != 'o') {
                 tail = word.substring(word.length() - 1); word = word.substring(0, word.length() - 1);
             }
             out.append(wordToNew(word)).append(tail);
