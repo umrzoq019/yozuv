@@ -1,7 +1,7 @@
 """MCP server: lets AI assistants (Claude, ChatGPT, Cursor, …) convert and check Uzbek text.
 
-Run:  yozuv-mcp            (stdio transport; needs `pip install yozuv[mcp]`)
-Online, nothing to install: https://yozuv-bot.vercel.app/mcp (telegram-bot/api/mcp.py serves this server).
+Run:  yozuv-mcp            (stdio transport; needs `pip install "yozuv[mcp]"`)
+Online, nothing to install: https://yozuv-bot.vercel.app/mcp (telegram-bot/mcp_http.py via api/index.py).
 """
 from __future__ import annotations
 
@@ -24,29 +24,74 @@ from . import core
 INSTRUCTIONS = (
     "Uzbek text tools. Uzbekistan's revised Latin alphabet (2027: Ö Ğ Ş Ç instead of Oʻ Gʻ Sh Ch) is "
     "official from 22 April 2027. Use convert_uzbek to write or rewrite Uzbek text in the 2027 alphabet, "
-    "the 1995 Latin alphabet or Cyrillic, check_uzbek to find words that still need converting, and "
-    "uzbek_alphabet for the letter order and the changes. Text is converted and never stored."
+    "the 1995 Latin alphabet or Cyrillic (with optional keep words), check_uzbek to find words that still "
+    "need converting, detect_uzbek_script to identify the script, uzbek_search_keys to normalize text for "
+    "search across scripts, sort_uzbek to sort in the official 2027 order, and uzbek_alphabet for the letter "
+    "order and the changes. Text is converted and never stored."
 )
 
 mcp = _Server("yozuv", instructions=INSTRUCTIONS)
 
 
+def _line_col(text: str, pos: int) -> tuple[int, int]:
+    line = text.count("\n", 0, pos) + 1
+    last_nl = text.rfind("\n", 0, pos)
+    return line, pos - last_nl
+
+
+def _issue_dict(text: str, issue: core.Issue) -> dict:
+    line, col = _line_col(text, issue.start)
+    return {
+        "line": line,
+        "col": col,
+        "start": issue.start,
+        "end": issue.end,
+        "kind": issue.kind,
+        "word": text[issue.start:issue.end],
+        "message": issue.message,
+        "suggestion": issue.suggestion,
+    }
+
+
 @mcp.tool(**_READ_ONLY)
-def convert_uzbek(text: str, to: Literal["new", "latin", "cyrillic"] = "new") -> dict:
+def convert_uzbek(
+    text: str,
+    to: Literal["new", "latin", "cyrillic"] = "new",
+    keep: list[str] | None = None,
+) -> dict:
     """Convert Uzbek text between scripts.
 
     to: "new" = 2027 alphabet (Ö Ğ Ş Ç, official from 22 April 2027), "latin" = 1995 alphabet (Oʻ Gʻ Sh Ch),
-    "cyrillic". The source script is detected per word. Returns the text and any spots to review.
+    "cyrillic". keep: optional list of words to leave unchanged (brands, names).
+    The source script is detected per word. Returns the text and any spots to review.
     """
-    r = core.convert(text, to)
-    return {"text": r.text, "issues": [vars(i) for i in r.issues]}
+    r = core.convert(text, to, keep)
+    return {"text": r.text, "issues": [_issue_dict(text, i) for i in r.issues]}
 
 
 @mcp.tool(**_READ_ONLY)
 def check_uzbek(text: str) -> list[dict]:
     """List words that are not in the 2027 alphabet (old letters, Cyrillic, odd apostrophes, mixed scripts),
-    each with its position and suggested replacement."""
-    return [vars(i) for i in core.check(text)]
+    each with its line, column, span, matched word, reason, and suggested replacement."""
+    return [_issue_dict(text, i) for i in core.check(text)]
+
+
+@mcp.tool(**_READ_ONLY)
+def detect_uzbek_script(text: str) -> dict:
+    """Detect the script of Uzbek text: cyrillic, new (2027), latin (1995), mixed, or unknown."""
+    return {"script": core.detect_script(text)}
+
+
+@mcp.tool(**_READ_ONLY)
+def uzbek_search_keys(text: str) -> dict:
+    """Return script-independent search keys for Uzbek text so Cyrillic, 1995 Latin, and 2027 text match."""
+    return {"search_key": core.search_key(text), "loose_key": core.loose_key(text)}
+
+
+@mcp.tool(**_READ_ONLY)
+def sort_uzbek(items: list[str]) -> dict:
+    """Sort Uzbek words or names in the official 2027 alphabet order."""
+    return {"items": sorted(items, key=core.sort_key)}
 
 
 @mcp.tool(**_READ_ONLY)

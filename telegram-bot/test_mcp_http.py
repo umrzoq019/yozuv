@@ -28,17 +28,44 @@ def test_handshake_and_tools():
                               "clientInfo": {"name": "test", "version": "1"}})
     assert init["result"]["protocolVersion"] == "2025-06-18"
     tools = {t["name"]: t for t in rpc("tools/list")["result"]["tools"]}
-    assert set(tools) == {"convert_uzbek", "check_uzbek", "uzbek_alphabet"}
+    assert set(tools) == {
+        "convert_uzbek",
+        "check_uzbek",
+        "uzbek_alphabet",
+        "detect_uzbek_script",
+        "uzbek_search_keys",
+        "sort_uzbek",
+    }
     assert tools["convert_uzbek"]["inputSchema"]["properties"]["to"]["enum"] == ["new", "latin", "cyrillic"]
     assert all(t["annotations"]["readOnlyHint"] for t in tools.values())
 
 
-def test_convert_without_session():
+def test_convert_and_keep_without_session():
     # Stateless: a tools/call works on its own, with no initialize before it.
     res = rpc("tools/call", {"name": "convert_uzbek",
-                             "arguments": {"text": "Ўзбекистон, Тошкент шаҳри", "to": "new"}})["result"]
+                             "arguments": {"text": "Ўзбекистон, Тошкент шаҳри", "to": "new", "keep": ["Тошкент"]}})["result"]
     assert not res["isError"]
-    assert json.loads(res["content"][0]["text"])["text"] == "Özbekiston, Toşkent şahri"
+    assert json.loads(res["content"][0]["text"])["text"] == "Özbekiston, Тошкент şahri"
+
+
+def test_check_detect_keys_and_sort():
+    chk = rpc("tools/call", {"name": "check_uzbek", "arguments": {"text": "Ўзбекистон"}})["result"]
+    assert not chk["isError"]
+    issues = [json.loads(c["text"]) for c in chk["content"]]
+    assert len(issues) == 1
+    assert issues[0]["line"] == 1 and issues[0]["col"] == 1 and issues[0]["word"] == "Ўзбекистон"
+    assert issues[0]["suggestion"] == "Özbekiston"
+
+    det = rpc("tools/call", {"name": "detect_uzbek_script", "arguments": {"text": "Özbekiston"}})["result"]
+    assert json.loads(det["content"][0]["text"])["script"] == "new"
+
+    keys = rpc("tools/call", {"name": "uzbek_search_keys", "arguments": {"text": "Ўзбекистон"}})["result"]
+    k = json.loads(keys["content"][0]["text"])
+    assert k == {"search_key": "özbekiston", "loose_key": "ozbekiston"}
+
+    srt = rpc("tools/call", {"name": "sort_uzbek",
+                             "arguments": {"items": ["çoy", "öz", "samarqand", "şahar", "oz"]}})["result"]
+    assert json.loads(srt["content"][0]["text"])["items"] == ["oz", "öz", "samarqand", "şahar", "çoy"]
 
 
 def test_browser_and_preflight():
@@ -48,4 +75,3 @@ def test_browser_and_preflight():
     assert r["status"] == 405 and r["headers"]["allow"] == "POST, OPTIONS"
     r = call("OPTIONS")
     assert r["status"] == 204 and r["headers"]["access-control-allow-origin"] == "*"
-

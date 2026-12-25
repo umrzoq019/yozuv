@@ -1,3 +1,8 @@
+## yozuv 0.1.5 (25 December 2026)
+
+- **CLI parity & hardening (Python and npm):** added the `yozuv` CLI bin to the npm package (`js/cli.js`), matching exit codes (`1` only for `check --fail`, `2` for usage/I/O/`.docx` errors), flat JSON for `check --json`, `-V`/`--version`, `--keep=a,b` and trailing `--keep`, trailing-slash `-o dir/` support, clean read/write errors, and shared `yozuv.docx` handling in `yozuv/cli.py`.
+- **MCP server:** added `detect_uzbek_script`, `uzbek_search_keys`, and `sort_uzbek` tools, optional `keep` on `convert_uzbek`, `line`/`col`/`word` on issue objects, deduplicated CORS headers in `telegram-bot/mcp_http.py`, and fixed the stale docstring reference.
+
 ## yozuv 0.1.4 (19 December 2026)
 
 - **Desktop app, correct as you type:** works in Chrome, Telegram and other programs, also when typing fast: words are fixed at the first short pause, so your keys never mix with the fix. A held Ctrl or Alt no longer turns it off. The window shows whether it is on and how many words it has fixed.
