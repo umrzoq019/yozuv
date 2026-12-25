@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { check, convert } from "./index.js";
+import { check, convert, normalizeChat } from "./index.js";
 
 const TARGETS = new Set(["new", "latin", "cyrillic", "check"]);
 const PKG_VERSION = JSON.parse(fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
@@ -15,6 +15,7 @@ const USAGE = `Usage: yozuv <new|latin|cyrillic|check> [FILE ...] [options]
 Options:
   -o, --out PATH    Output file (one input) or folder (several inputs)
   --keep WORD ...   Words to leave unchanged (put files before --keep, or use --keep=a,b)
+  --chat            Normalize informal Uzbek chat spellings before converting
   --fail            Exit 1 when check finds any issues
   --json            Emit JSON output
   -h, --help        Show this help
@@ -51,7 +52,7 @@ function formatIssue(text, issue, file) {
 }
 
 function parseArgs(argv) {
-  const opts = { target: null, files: [], out: null, keep: [], fail: false, json: false, help: false, version: false };
+  const opts = { target: null, files: [], out: null, keep: [], chat: false, fail: false, json: false, help: false, version: false };
   let onlyFiles = false;
 
   for (let i = 0; i < argv.length; i++) {
@@ -68,6 +69,8 @@ function parseArgs(argv) {
       opts.version = true;
     } else if (arg === "--fail") {
       opts.fail = true;
+    } else if (arg === "--chat") {
+      opts.chat = true;
     } else if (arg === "--json") {
       opts.json = true;
     } else if (arg === "-o" || arg === "--out") {
@@ -115,6 +118,10 @@ function main() {
   }
 
   const keep = opts.keep.length ? opts.keep : undefined;
+  if (opts.chat && opts.target === "check") {
+    console.error("Error: --chat applies to conversion targets (new, latin, cyrillic), not check.");
+    return 2;
+  }
 
   if (opts.files.length === 0) {
     const text = fs.readFileSync(0, "utf8");
@@ -131,7 +138,8 @@ function main() {
       return opts.fail && issues.length > 0 ? 1 : 0;
     }
 
-    const res = convert(text, opts.target, keep);
+    const srcText = opts.chat ? normalizeChat(text, null, keep) : text;
+    const res = convert(srcText, opts.target, keep);
     if (opts.out) {
       if (isDirTarget(opts.out)) {
         console.error(`Error: ${opts.out} is a folder; pass a file path when reading stdin.`);
@@ -148,7 +156,7 @@ function main() {
     if (opts.json) {
       console.log(JSON.stringify({
         text: res.text,
-        issues: res.issues.map((i) => formatIssue(text, i)),
+        issues: res.issues.map((i) => formatIssue(srcText, i)),
       }, null, 2));
     } else if (!opts.out) {
       process.stdout.write(res.text);
@@ -217,7 +225,8 @@ function main() {
       console.error(`Error: cannot read ${file}: ${err.message}`);
       return 2;
     }
-    const res = convert(src, opts.target, keep);
+    const srcText = opts.chat ? normalizeChat(src, null, keep) : src;
+    const res = convert(srcText, opts.target, keep);
     try {
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.writeFileSync(dst, res.text, "utf8");
@@ -230,12 +239,12 @@ function main() {
       jsonRows.push({
         file,
         out: dst,
-        issues: res.issues.map((i) => formatIssue(src, i)),
+        issues: res.issues.map((i) => formatIssue(srcText, i)),
       });
     } else {
       console.log(`${file} -> ${dst} (${res.issues.length} issues to review)`);
       for (const i of res.issues) {
-        const { line, col } = lineCol(src, i.start);
+        const { line, col } = lineCol(srcText, i.start);
         console.log(`  ${line}:${col}\t${i.kind}\t${i.message}`);
       }
     }
