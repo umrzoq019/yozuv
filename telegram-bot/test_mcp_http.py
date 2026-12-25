@@ -31,6 +31,7 @@ def test_handshake_and_tools():
     assert set(tools) == {
         "convert_uzbek",
         "check_uzbek",
+        "normalize_uzbek_chat",
         "uzbek_alphabet",
         "detect_uzbek_script",
         "uzbek_search_keys",
@@ -75,3 +76,10 @@ def test_browser_and_preflight():
     assert r["status"] == 405 and r["headers"]["allow"] == "POST, OPTIONS"
     r = call("OPTIONS")
     assert r["status"] == 204 and r["headers"]["access-control-allow-origin"] == "*"
+
+
+def test_normalize_uzbek_chat():
+    res = rpc("tools/call", {"name": "normalize_uzbek_chat",
+                             "arguments": {"text": "kere xozir malumot bomidi"}})["result"]
+    assert not res.get("isError")
+    assert json.loads(res["content"][0]["text"])["text"] == "kerak hozir maʼlumot bölmaydi"

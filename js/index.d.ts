@@ -15,3 +15,4 @@ export function sortKey(text: string): number[];
 export function compare(a: string, b: string): number;
 export function detectScript(text: string): "cyrillic" | "new" | "latin" | "mixed" | "unknown";
 export function check(text: string): Issue[];
+export function normalizeChat(text: string, to?: Script | null, keep?: string[]): string;

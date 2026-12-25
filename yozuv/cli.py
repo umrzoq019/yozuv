@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import __version__
 from .core import Issue, check, convert
+from .core import normalize_chat
 
 
 def _line_col(text: str, pos: int) -> tuple[int, int]:
@@ -50,7 +51,7 @@ def _output_path(src: Path, target: str, out: str | None, total: int) -> Path:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="yozuv",
-        usage="%(prog)s [-h] [-o OUT] [--keep [WORD ...]] [--fail] [--json] [-V] {new,latin,cyrillic,check} [files ...]",
+        usage="%(prog)s [-h] [-o OUT] [--keep [WORD ...]] [--chat] [--fail] [--json] [-V] {new,latin,cyrillic,check} [files ...]",
         description="Uzbek Cyrillic / 1995 Latin / 2027 alphabet converter",
         epilog="files: input files (reads stdin when omitted)",
     )
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="WORD",
         help="words to leave unchanged (put files before --keep, or use --keep=a,b)",
     )
+    p.add_argument("--chat", action="store_true", help="normalize informal Uzbek chat spellings before converting")
     p.add_argument("--fail", action="store_true", help="exit 1 when check finds any issues")
     p.add_argument("--json", action="store_true", help="emit JSON output")
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
@@ -78,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"unrecognized arguments: {' '.join(bad)}")
     files = rest + after_dd
     keep = [w for item in a.keep for w in item.split(",") if w]
+    if a.chat and a.target == "check":
+        print("Error: --chat applies to conversion targets (new, latin, cyrillic), not check.", file=sys.stderr)
+        return 2
 
     if not files:
         text = sys.stdin.read()
@@ -91,7 +96,8 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"{line}:{col}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
             return 1 if a.fail and issues else 0
 
-        res = convert(text, a.target, keep)
+        src_text = normalize_chat(text, to=None, keep=keep) if a.chat else text
+        res = convert(src_text, a.target, keep)
         if a.out:
             if _is_dir_target(a.out):
                 print(f"Error: {a.out} is a folder; pass a file path when reading stdin.", file=sys.stderr)
@@ -105,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
         if a.json:
             print(json.dumps(
-                {"text": res.text, "issues": [_issue_dict(text, i) for i in res.issues]},
+                {"text": res.text, "issues": [_issue_dict(src_text, i) for i in res.issues]},
                 ensure_ascii=False,
                 indent=2,
             ))
@@ -153,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
 
         dst = _output_path(path, a.target, a.out, len(files))
         if path.suffix.lower() == ".docx":
+            if a.chat:
+                print(f"Error: --chat supports plain text files and stdin, not .docx ({path}).", file=sys.stderr)
+                return 2
             try:
                 from .docx import convert_docx
                 dst.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
             except (UnicodeDecodeError, OSError) as exc:
                 print(f"Error: cannot read {path}: {exc}", file=sys.stderr)
                 return 2
-            res = convert(text, a.target, keep)
+            src_text = normalize_chat(text, to=None, keep=keep) if a.chat else text
+            res = convert(src_text, a.target, keep)
             try:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 dst.write_text(res.text, encoding="utf-8")
@@ -189,12 +199,12 @@ def main(argv: list[str] | None = None) -> int:
                 json_rows.append({
                     "file": str(path),
                     "out": str(dst),
-                    "issues": [_issue_dict(text, i) for i in res.issues],
+                    "issues": [_issue_dict(src_text, i) for i in res.issues],
                 })
             else:
                 print(f"{path} -> {dst} ({len(res.issues)} issues to review)")
                 for i in res.issues:
-                    line, col = _line_col(text, i.start)
+                    line, col = _line_col(src_text, i.start)
                     print(f"  {line}:{col}\t{i.kind}\t{i.message}")
 
     if a.json:

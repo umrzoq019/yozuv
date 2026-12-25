@@ -43,13 +43,18 @@ _LAT_TO_CYR = {
 # Romanian s-comma is often typed for ş; the dotless/dotted Turkish i are left alone.
 _LOOKALIKE = str.maketrans({"\u0219": "ş", "\u0218": "Ş"})
 
-# Text that must never be changed: URLs, e-mail addresses, @handles, inline code.
+# Text that must never be changed: URLs (including bare domains), e-mail addresses, @handles, inline code.
+_TLD = r"(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)"
 _PROTECT = re.compile(
     r"(?:https?://|www\.)\S+"
     r"|[\w.+-]+@[\w-]+\.[\w.-]+"
     r"|(?<!\w)@\w+"
     r"|`[^`]*`"
+    rf"|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\.)+(?:[a-z]{{2,24}}/[^\s<>\")\]]*|{_TLD}(?![A-Za-z0-9_-]))"
+    r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])"
 )
+# Turkish/non-Uzbek Latin letters often leaked by keyboards or LLMs into 2027-alphabet text.
+_FOREIGN_LATIN = re.compile(r"[\u0130\u0131\u00fc\u00dc]")
 
 
 def _numeric_ranges() -> str:
@@ -323,16 +328,33 @@ def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
         if in_protected(s, e) or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word):
             pieces.append(word)
             continue
-        tail = ""
-        nxt = text[e:e + 1]
-        if word[-1] in APOSTROPHES and nxt and nxt in APOSTROPHES:   # x'' (double prime): keep as written
-            word, tail = word[:-1], word[-1]
-        elif s > 0 and _is_quote_pair(text[s - 1], word[-1]) and word[-2:-1].lower() != "o":   # 'shahar', 'bog', 'o'z': keep closing quote
-            word, tail = word[:-1], word[-1]
+        word, tail = _split_word_tail(text, s, e, word)
         pieces.append(_word_to_new(word, issues, s))
         pieces.append(tail)
     pieces.append(text[pos:])
     return "".join(pieces)
+
+
+def _split_word_tail(text: str, s: int, e: int, word: str) -> tuple[str, str]:
+    """Separate a closing quote or double-prime mark from the end of a matched word."""
+    nxt = text[e:e + 1]
+    quoted_og = (
+        s > 0
+        and word[-1] in APOSTROPHES
+        and bool(nxt)
+        and _is_quote_pair(text[s - 1], nxt)
+        and (
+            word[-2:-1].lower() == "g"
+            or (word[-2:-1].lower() == "o" and word[-1] in (TURNED_COMMA, "\u2018"))
+        )
+    )
+    if quoted_og:
+        return word, ""
+    if word[-1] in APOSTROPHES and nxt and nxt in APOSTROPHES:   # x'' (double prime): keep as written
+        return word[:-1], word[-1]
+    if s > 0 and _is_quote_pair(text[s - 1], word[-1]) and word[-2:-1].lower() != "o":   # 'shahar', 'bog', 'o'z': keep closing quote
+        return word[:-1], word[-1]
+    return word, ""
 
 
 def _word_to_new(word: str, issues: list[Issue], s: int) -> str:
@@ -523,13 +545,13 @@ def sort_key(text: str) -> tuple:
 
 
 def check(text: str) -> list[Issue]:
-    """Find what would need changing for the 2027 alphabet, plus mixed-script words."""
+    """Find what would need changing for the 2027 alphabet, plus mixed-script and Turkish-leak letters."""
     issues: list[Issue] = []
     protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
     for m in _WORD.finditer(text):
         s, e = m.span()
         word = m.group()
-        if any(ps <= s < pe for ps, pe in protected):
+        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected) or _is_brand(word):
             continue
         script = _word_script(word)
         if script == "mixed":
@@ -537,10 +559,84 @@ def check(text: str) -> list[Issue]:
         elif script == "cyrillic":
             issues.append(Issue(s, e, "cyrillic", "Cyrillic word", to_new(word)))
         else:
-            quoted = s > 0 and _is_quote_pair(text[s - 1], word[-1])
-            core = word[:-1] if quoted else word
-            if not _looks_foreign(core):
-                new = to_new(core) + word[-1] if quoted else to_new(word)
+            core, tail = _split_word_tail(text, s, e, word)
+            if _FOREIGN_LATIN.search(core):
+                if "\u0130" in core or "\u0131" in core:
+                    fixed = to_new(core.replace("\u0131", "i").replace("\u0130", "I")) + tail
+                    sug = fixed if fixed != word else None
+                else:
+                    sug = None
+                issues.append(Issue(s, e, "foreign_letter", "Uses non-Uzbek letter (ı, İ, or ü); check spelling", sug))
+            elif not _looks_foreign(core):
+                new = to_new(core) + tail
                 if new != word:
                     issues.append(Issue(s, e, "old_alphabet", "Uses the 1995 alphabet or a non-standard apostrophe", new))
     return issues
+
+# Opt-in informal Uzbek chat normalizer (never invoked by default in to_new/convert).
+_CHAT_WORDS: dict[str, str] = {
+    "kere": "kerak", "kerek": "kerak", "keremi": "kerakmi",
+    "keyn": "keyin", "kegin": "keyin",
+    "xozir": "hozir", "hozi": "hozir", "xozircha": "hozircha", "xozirgi": "hozirgi",
+    "xamma": "hamma", "xammaga": "hammaga", "xammasi": "hammasi",
+    "hursand": "xursand", "hohlasa": "xohlasa", "xoxlasa": "xohlasa",
+    "habar": "xabar", "huddi": "xuddi", "hullas": "xullas", "suxbat": "suhbat",
+    "raxmat": "rahmat", "xech": "hech", "xec": "hech", "hec": "hech",
+    "nme": "nima", "nma": "nima", "nmaga": "nimaga",
+    "qande": "qanday", "qandey": "qanday", "qanaq": "qanaqa",
+    "shunaq": "shunaqa", "bunaq": "bunaqa",
+    "qerga": "qayerga", "qerda": "qayerda", "blmadim": "bilmadim",
+    "lkn": "lekin", "msln": "masalan",
+    "sz": "siz", "szga": "sizga", "szni": "sizni", "szdan": "sizdan",
+    "bogan": "boʻlgan", "bogani": "boʻlgani", "bulgan": "boʻlgan", "bulgani": "boʻlgani",
+    "bomidi": "boʻlmaydi", "bomidimi": "boʻlmaydimi", "bulmaydi": "boʻlmaydi",
+    "buldi": "boʻldi", "bulsa": "boʻlsa", "busa": "boʻlsa",
+    "buladi": "boʻladi", "buladimi": "boʻladimi", "bopti": "boʻpti",
+    "uzi": "oʻzi", "uzim": "oʻzim", "uziz": "oʻzingiz",
+    "zur": "zoʻr", "tugri": "toʻgʻri", "togri": "toʻgʻri", "notogri": "notoʻgʻri",
+    "kup": "koʻp", "kotta": "katta",
+    "royxatdan": "roʻyxatdan", "ruyxatdan": "roʻyxatdan", "ruyhatdan": "roʻyxatdan",
+    "oquv": "oʻquv", "oquvchi": "oʻquvchi",
+    "talim": f"ta{TUTUQ}lim", "malumot": f"ma{TUTUQ}lumot", "etibor": f"e{TUTUQ}tibor",
+    "yani": f"ya{TUTUQ}ni", "bazi": f"ba{TUTUQ}zi", "maqul": f"ma{TUTUQ}qul",
+    "mano": f"ma{TUTUQ}no", "manoli": f"ma{TUTUQ}noli",
+    "tasir": f"ta{TUTUQ}sir", "tasirchan": f"ta{TUTUQ}sirchan",
+    "ucun": "uchun", "uchn": "uchun", "qacon": "qachon",
+    "yaxwi": "yaxshi", "yahshi": "yaxshi",
+}
+
+
+def normalize_chat(text: str, to: str | None = "new", keep: set[str] | list[str] | None = None) -> str:
+    """Opt-in normalizer for common informal Uzbek chat spellings and abbreviations.
+
+    Protected spans (URLs, bare domains, script filenames, emails, @handles, backticks),
+    brands, and `keep` words are left untouched. Pass `to=None` for normalized 1995 Latin only,
+    or `"new"` / `"latin"` / `"cyrillic"` to also convert scripts.
+    """
+    keep_l = {k.lower() for k in keep} if keep else set()
+    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    pieces: list[str] = []
+    pos = 0
+    for m in _WORD.finditer(text):
+        s, e = m.span()
+        word = m.group()
+        pieces.append(text[pos:s])
+        pos = e
+        lw = word.lower()
+        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected) or lw.strip(APOSTROPHES) in keep_l or _is_brand(word):
+            pieces.append(word)
+            continue
+        rep = _CHAT_WORDS.get(lw)
+        if rep is None:
+            pieces.append(word)
+        elif word.isupper() and len(word) > 1:
+            pieces.append(rep.upper())
+        elif word[0].isupper():
+            pieces.append(rep[0].upper() + rep[1:])
+        else:
+            pieces.append(rep)
+    pieces.append(text[pos:])
+    normalized = "".join(pieces)
+    if to is None:
+        return normalized
+    return convert(normalized, to, keep).text

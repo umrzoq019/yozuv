@@ -26,7 +26,8 @@ INSTRUCTIONS = (
     "official from 22 April 2027. Use convert_uzbek to write or rewrite Uzbek text in the 2027 alphabet, "
     "the 1995 Latin alphabet or Cyrillic (with optional keep words), check_uzbek to find words that still "
     "need converting, detect_uzbek_script to identify the script, uzbek_search_keys to normalize text for "
-    "search across scripts, sort_uzbek to sort in the official 2027 order, and uzbek_alphabet for the letter "
+    "search across scripts, sort_uzbek to sort in the official 2027 order, normalize_uzbek_chat for opt-in "
+    "informal chat normalization before converting, and uzbek_alphabet for the letter "
     "order and the changes. Text is converted and never stored."
 )
 
@@ -70,8 +71,20 @@ def convert_uzbek(
 
 
 @mcp.tool(**_READ_ONLY)
+def normalize_uzbek_chat(
+    text: str,
+    to: Literal["new", "latin", "cyrillic"] = "new",
+    keep: list[str] | None = None,
+) -> dict:
+    """Opt-in normalizer for informal Uzbek chat spellings (e.g. kere, xozir, bomidi, malumot),
+    then convert to the target script. URLs, emails, @handles, backticks, script filenames, brands,
+    and `keep` words are left unchanged."""
+    return {"text": core.normalize_chat(text, to, keep)}
+
+
+@mcp.tool(**_READ_ONLY)
 def check_uzbek(text: str) -> list[dict]:
-    """List words that are not in the 2027 alphabet (old letters, Cyrillic, odd apostrophes, mixed scripts),
+    """List words that are not in the 2027 alphabet (old letters, Cyrillic, odd apostrophes, foreign/Turkish letters, mixed scripts),
     each with its line, column, span, matched word, reason, and suggested replacement."""
     return [_issue_dict(text, i) for i in core.check(text)]
 

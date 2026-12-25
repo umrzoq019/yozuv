@@ -13,9 +13,26 @@
   });
   const enabled = () => cfg.autotype && !(cfg.off || []).includes(location.hostname);
 
-  const BOUNDARY = /^[\s.,!?;:)\]}"»…]$/u;
-  const WORD = /[\p{L}\p{M}ʻʼ'’‘`\u201b-]/u;
-  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u201b]/i;
+  const BOUNDARY = /^[\s.,!?;:)\]}"»…\u201d\u2014\u2013]$/u;
+  const WORD = /[\p{L}\p{M}\p{N}ʻʼ'’‘`\u00b4\u02b9\u2032\u201b-]/u;
+  const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]/i;
+  const ORDINAL = /^\d+-(?:chi|chisi|chidan|chiga|chida|chinchi|o[ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]rin)$/i;
+  const BARE_TRIM = /^[-\u2018'`\u00b4\u02b9\u2032\u201b«“"]+|[-\u2019'`\u00b4\u02b9\u2032\u201b»”"]+$/g;
+  const ignoreKey = (w) => w.replace(BARE_TRIM, "").toLowerCase().replace(/[ʻʼ'’‘`\u00b4\u02b9\u2032\u201b]/g, "'");
+  const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
+  const PROTECT = new RegExp(
+    `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
+    `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))` +
+    `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])`,
+    "gu"
+  );
+  const isProtected = (text, start, end) => {
+    for (const m of text.matchAll(PROTECT)) {
+      const ps = m.index, pe = ps + m[0].length;
+      if ((ps <= start && start < pe) || (ps < end && end <= pe)) return true;
+    }
+    return false;
+  };
   const ignored = new Set();     // words the user took back with Backspace
   let last = null;               // the last correction, for Backspace
   let busy = false;              // true while yozuv itself edits, so its own input events are ignored
@@ -28,10 +45,10 @@
   };
 
   async function correction(word) {
-    const bare = word.replace(/^[-‘'`\u201b]+|[-’'`\u201b]+$/g, "");
-    if (!bare || !OLD.test(bare) || /[\u0400-\u04FF\d@/\\_]/.test(word)) return null;
-    const lw = bare.toLowerCase().replace(/[ʻʼ'’‘`\u201b]/g, "'");
-    if (ignored.has(lw)) return null;
+    const bare = word.replace(BARE_TRIM, "");
+    if (!bare || !OLD.test(bare) || /[\u0400-\u04FF@/\\_]/.test(word)) return null;
+    if (/\d/.test(bare) && !ORDINAL.test(bare)) return null;
+    if (ignored.has(ignoreKey(bare))) return null;
     const out = await convertWord(word);
     return typeof out === "string" && out !== word ? out : null;
   }
@@ -47,7 +64,9 @@
     const caret = el.selectionStart;
     if (caret !== el.selectionEnd) return;
     const end = caret - blen, start = wordBefore(el.value, end);
-    const word = el.value.slice(start, end), out = await correction(word);
+    const word = el.value.slice(start, end);
+    if (isProtected(el.value, start, end)) return;
+    const out = await correction(word);
     if (!out || el.value.slice(start, end) !== word) return;      // the text changed meanwhile
     const now = el.selectionStart, delta = out.length - word.length;
     el.setSelectionRange(start, end);
@@ -62,7 +81,9 @@
     if (!sel.isCollapsed || sel.focusNode?.nodeType !== Node.TEXT_NODE) return;
     const node = sel.focusNode, caret = sel.focusOffset;
     const end = caret - blen, start = wordBefore(node.data, end);
-    const word = node.data.slice(start, end), out = await correction(word);
+    const word = node.data.slice(start, end);
+    if (isProtected(node.data, start, end)) return;
+    const out = await correction(word);
     if (!out || !node.isConnected || node.data.slice(start, end) !== word) return;
     sel = getSelection();
     if (!sel.isCollapsed || sel.focusNode !== node || sel.focusOffset < end) return;   // the caret moved elsewhere
@@ -105,7 +126,7 @@
       type(l.word);
       for (let i = 0; i < l.blen; i++) sel.modify("move", "forward", "character");
     } else { last = null; return; }
-    ignored.add(l.word.toLowerCase().replace(/[ʻʼ'’‘`\u201b]/g, "'"));
+    ignored.add(ignoreKey(l.word));
     last = null;
   }, true);
 })();

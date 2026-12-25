@@ -116,3 +116,21 @@ def test_file_check_flat_json_and_trailing_keep(tmp_path: Path):
     rdd = run_cli("new", "-o", str(dd_out), "--keep", "Тошкент", "--", str(keep_src))
     assert rdd.returncode == 0
     assert dd_out.read_text(encoding="utf-8") == "Тошкент Samarqand şahri"
+
+
+def test_chat_flag_and_guards():
+    r_plain = run_cli("new", stdin="kere xozir bomidi")
+    assert r_plain.returncode == 0
+    assert r_plain.stdout == "kere xozir bomidi"
+    r_chat = run_cli("new", "--chat", stdin="kere xozir malumot bomidi")
+    assert r_chat.returncode == 0
+    assert r_chat.stdout == "kerak hozir maʼlumot bölmaydi"
+    r_bad = run_cli("check", "--chat", stdin="kere")
+    assert r_bad.returncode == 2
+    r_json = run_cli("new", "--chat", "--json", stdin="kere radio'")
+    assert r_json.returncode == 0
+    data = json.loads(r_json.stdout)
+    assert data["text"] == "kerak radio'"
+    assert data["issues"][0]["kind"] == "ambiguous"
+    assert data["issues"][0]["word"] == "o'"
+    assert data["issues"][0]["col"] == 11

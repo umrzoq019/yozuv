@@ -9,3 +9,5 @@ node_modules/
 tests/corpus/.sample.jsonl
 tests/corpus/.lexicon-sample.jsonl
 tests/corpus/.compare-sample.jsonl
+.gradle/
+android/.gradle/

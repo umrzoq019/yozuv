@@ -3,41 +3,77 @@
 // window is hidden in the tray, so corrections keep working with the window closed.
 import { convert } from "/yozuv/index.js";
 
-const OLD = /sh|ch|[oOgG][ʻʼ'’‘`\u201b]/i;
+const AP_CLASS = "'\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b";
+const OLD = new RegExp(`sh|ch|[oOgG][${AP_CLASS}]`, "i");
+const ORDINAL = new RegExp(`^\\d+-(?:chi|chisi|chidan|chiga|chida|chinchi|o[${AP_CLASS}]rin)$`, "i");
+const BARE_TRIM = new RegExp(`^[-\u2018'\`\u00b4\u02b9\u2032\u201b«“"]+|[-\u2019'\`\u00b4\u02b9\u2032\u201b»”"]+$`, "g");
+const AP_ALL = new RegExp(`[${AP_CLASS}]`, "g");
+const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
+const PROTECT = new RegExp(
+  `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
+  `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))` +
+  `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])`,
+  "gu"
+);
+const WORD_DONE = new RegExp(`[\\p{L}\\p{M}\\p{N}${AP_CLASS}-]+(?=[\\s.,!?;:)\\]}"»…\u201d\u2014\u2013])`, "gu");
+const ISSUE_URL = "https://github.com/umrzoq019/yozuv/issues/new?template=wrong-word.yml";
+
+export function ignoreKey(word) {
+  return word.replace(BARE_TRIM, "").toLowerCase().replace(AP_ALL, "'");
+}
 
 export function correction(word) {
-  const bare = word.replace(/^[-‘'`\u201b]+|[-’'`\u201b]+$/g, "");
-  if (!bare || !OLD.test(bare) || /[\u0400-\u04FF\d@/\\_]/.test(word)) return null;
+  const bare = word.replace(BARE_TRIM, "");
+  if (!bare || !OLD.test(bare) || /[\u0400-\u04FF@/\\_]/.test(word)) return null;
+  if (/\d/.test(bare) && !ORDINAL.test(bare)) return null;
   const out = convert(word, "new").text;
   return out !== word ? out : null;
 }
 
-const tauri = window.__TAURI__;
+export function fixTailText(tail, ignored = new Set()) {
+  const normIgnored = new Set([...ignored].map(ignoreKey));
+  const spans = [...tail.matchAll(PROTECT)].map((m) => [m.index, m.index + m[0].length]);
+  const isProt = (s, e) => spans.some(([ps, pe]) => (ps <= s && s < pe) || (ps < e && e <= pe));
+  let changed = 0;
+  const out = tail.replace(WORD_DONE, (w, offset) => {
+    const end = offset + w.length;
+    if (isProt(offset, end) || normIgnored.has(ignoreKey(w))) return w;
+    const fixed = correction(w);
+    if (fixed) { changed++; return fixed; }
+    return w;
+  });
+  return { text: out, changed };
+}
+
+const tauri = typeof window !== "undefined" ? window.__TAURI__ : null;
 if (tauri) {
   let fixed = 0;
-  // Fix the finished words of a tail (text typed since the last pause); the last word is left
-  // alone unless a space or punctuation follows it, since it may still be being typed.
-  const fixTail = (tail, ignored) => tail.replace(/[\p{L}\p{M}ʻʼ'’‘`\u201b-]+(?=[\s.,!?;:)\]}"»…])/gu, (w) => {
-    const out = ignored.has(w.toLowerCase()) ? null : correction(w);
-    if (out) fixed++;
-    return out || w;
-  });
   tauri.event.listen("autotype-tail", async ({ payload: { seq, tail } }) => {
     const ignored = new Set(await tauri.core.invoke("autotype_ignored"));
-    const out = fixTail(tail, ignored);
-    if (out !== tail) tauri.core.invoke("autotype_apply", { seq, tail, fixed: out });
+    const res = fixTailText(tail, ignored);
+    fixed += res.changed;
+    if (res.text !== tail) tauri.core.invoke("autotype_apply", { seq, tail, fixed: res.text });
   });
-  // Status line: shows that correction in other programs is on and working.
+  // Status line: shows live-typing status plus a quick wrong-word report link.
   const bar = Object.assign(document.createElement("div"), { id: "autotype-status" });
-  bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;padding:6px 12px;font:13px system-ui;background:#10233f;color:#e8eef7;z-index:99";
+  bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;padding:6px 12px;font:13px system-ui;background:#10233f;color:#e8eef7;z-index:99;display:flex;justify-content:space-between;align-items:center;gap:12px";
+  const status = document.createElement("span");
+  const report = Object.assign(document.createElement("a"), {
+    href: ISSUE_URL,
+    target: "_blank",
+    rel: "noopener",
+    textContent: "Xato soʻz haqida xabar",
+  });
+  report.style.cssText = "color:#8ec5ff;text-decoration:none;white-space:nowrap";
+  bar.append(status, report);
   document.body.append(bar);
   const show = async () => {
     try {
       const s = await tauri.core.invoke("autotype_state");
-      bar.textContent = !s.listening ? "⚠ Klaviaturani kuzatib boʻlmadi (macOS: Accessibility ruxsatini bering; Linux: X11 kerak)"
+      status.textContent = !s.listening ? "⚠ Klaviaturani kuzatib boʻlmadi (macOS: Accessibility ruxsatini bering; Linux: X11 kerak)"
         : !s.enabled ? "Yozayotganda tuzatish oʻchirilgan (tray menyusida yoqing)"
         : `✓ Yozayotganda tuzatish yoqilgan: boshqa dasturlarda ham ishlaydi · ${s.words} soʻz koʻrildi · ${fixed} ta tuzatildi`;
-    } catch (e) { bar.textContent = "⚠ " + e; }
+    } catch (e) { status.textContent = "⚠ " + e; }
   };
   show(); setInterval(show, 2000);
 }
