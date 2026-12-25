@@ -1,58 +1,195 @@
-"""Command line: yozuv {new,latin,cyrillic,check} [FILE ...] [-o OUT] [--keep WORD ...]
+"""Command line: yozuv {new,latin,cyrillic,check} [FILE ...] [-o OUT] [--keep WORD ...] [--fail] [--json]
 
-Reads stdin when no file is given. .docx files keep their formatting (pip install yozuv[docx]).
+Reads stdin when no file is given. .docx files keep their formatting (pip install "yozuv[docx]").
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from .core import check, convert
+from . import __version__
+from .core import Issue, check, convert
 
 
-def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="yozuv", description="Uzbek Cyrillic / 1995 Latin / 2027 alphabet converter")
-    p.add_argument("target", choices=["new", "latin", "cyrillic", "check"])
-    p.add_argument("files", nargs="*")
+def _line_col(text: str, pos: int) -> tuple[int, int]:
+    line = text.count("\n", 0, pos) + 1
+    last_nl = text.rfind("\n", 0, pos)
+    return line, pos - last_nl
+
+
+def _issue_dict(text: str, issue: Issue, file: str | None = None) -> dict:
+    line, col = _line_col(text, issue.start)
+    item: dict = {"file": file} if file is not None else {}
+    item.update({
+        "line": line,
+        "col": col,
+        "start": issue.start,
+        "end": issue.end,
+        "kind": issue.kind,
+        "word": text[issue.start:issue.end],
+        "message": issue.message,
+        "suggestion": issue.suggestion,
+    })
+    return item
+
+
+def _is_dir_target(out: str) -> bool:
+    return out.endswith(("/", "\\")) or Path(out).is_dir()
+
+
+def _output_path(src: Path, target: str, out: str | None, total: int) -> Path:
+    if not out:
+        return src.with_name(f"{src.stem}.{target}{src.suffix}")
+    if total > 1 or _is_dir_target(out):
+        return Path(out) / src.name
+    return Path(out)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        prog="yozuv",
+        description="Uzbek Cyrillic / 1995 Latin / 2027 alphabet converter",
+    )
+    p.add_argument("target", choices=("new", "latin", "cyrillic", "check"))
+    p.add_argument("files", nargs="*", help="input files (reads stdin when omitted)")
     p.add_argument("-o", "--out", help="output file (one input) or folder (several inputs)")
-    p.add_argument("--keep", nargs="*", default=[], help="words to leave unchanged (brand names, foreign words)")
+    p.add_argument(
+        "--keep",
+        action="extend",
+        nargs="*",
+        default=[],
+        metavar="WORD",
+        help="words to leave unchanged (put files before --keep, or use --keep=a,b)",
+    )
+    p.add_argument("--fail", action="store_true", help="exit 1 when check finds any issues")
+    p.add_argument("--json", action="store_true", help="emit JSON output")
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     a = p.parse_args(argv)
+    keep = [w for item in a.keep for w in item.split(",") if w]
 
     if not a.files:
         text = sys.stdin.read()
         if a.target == "check":
-            for i in check(text):
-                print(f"{i.start}-{i.end}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
-            return 0
-        sys.stdout.write(convert(text, a.target, a.keep).text)
+            issues = check(text)
+            if a.json:
+                print(json.dumps([_issue_dict(text, i) for i in issues], ensure_ascii=False, indent=2))
+            else:
+                for i in issues:
+                    line, col = _line_col(text, i.start)
+                    print(f"{line}:{col}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
+            return 1 if a.fail and issues else 0
+
+        res = convert(text, a.target, keep)
+        if a.out:
+            if _is_dir_target(a.out):
+                print(f"Error: {a.out} is a folder; pass a file path when reading stdin.", file=sys.stderr)
+                return 2
+            dst = Path(a.out)
+            try:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(res.text, encoding="utf-8")
+            except OSError as exc:
+                print(f"Error: cannot write {dst}: {exc}", file=sys.stderr)
+                return 2
+        if a.json:
+            print(json.dumps(
+                {"text": res.text, "issues": [_issue_dict(text, i) for i in res.issues]},
+                ensure_ascii=False,
+                indent=2,
+            ))
+        elif not a.out:
+            sys.stdout.write(res.text)
         return 0
 
-    for f in a.files:
-        path = Path(f)
+    if a.target != "check" and a.out and len(a.files) > 1:
+        out_path = Path(a.out)
+        if out_path.exists() and not out_path.is_dir():
+            print(f"Error: {a.out} is a file; pass a folder for multiple inputs.", file=sys.stderr)
+            return 2
+
+    found_issues = False
+    json_rows: list[dict] = []
+
+    for raw in a.files:
+        path = Path(raw)
+        if not path.is_file():
+            print(f"Error: file not found: {path}", file=sys.stderr)
+            return 2
+
         if a.target == "check":
-            text = path.read_text(encoding="utf-8")
-            for i in check(text):
-                print(f"{path}:{i.start}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
+            if path.suffix.lower() == ".docx":
+                print(
+                    f"Error: 'check' supports plain text files; convert {path} first or inspect its text.",
+                    file=sys.stderr,
+                )
+                return 2
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError) as exc:
+                print(f"Error: cannot read {path}: {exc}", file=sys.stderr)
+                return 2
+            issues = check(text)
+            if issues:
+                found_issues = True
+            if a.json:
+                json_rows.extend(_issue_dict(text, i, str(path)) for i in issues)
+            else:
+                for i in issues:
+                    line, col = _line_col(text, i.start)
+                    print(f"{path}:{line}:{col}\t{i.kind}\t{text[i.start:i.end]}\t-> {i.suggestion or ''}")
             continue
-        if a.out and len(a.files) > 1:
-            Path(a.out).mkdir(parents=True, exist_ok=True)
-            dst = Path(a.out) / path.name
-        elif a.out:
-            dst = Path(a.out)
-        else:
-            dst = path.with_name(f"{path.stem}.{a.target}{path.suffix}")
+
+        dst = _output_path(path, a.target, a.out, len(a.files))
         if path.suffix.lower() == ".docx":
-            from .docx import convert_docx
-            n = convert_docx(str(path), str(dst), a.target, a.keep)
-            print(f"{path} -> {dst} ({n} runs changed)")
+            try:
+                from .docx import convert_docx
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                n = convert_docx(str(path), str(dst), a.target, keep)
+            except ImportError as exc:
+                if exc.name and exc.name.split(".")[0] not in ("docx", "lxml"):
+                    raise
+                print(
+                    "Error: python-docx is required for .docx files. Run:\n"
+                    '  pip install "yozuv[docx]"\n'
+                    "or:\n"
+                    '  uvx --from "yozuv[docx]" yozuv ...',
+                    file=sys.stderr,
+                )
+                return 2
+            if a.json:
+                json_rows.append({"file": str(path), "out": str(dst), "runs_changed": n})
+            else:
+                print(f"{path} -> {dst} ({n} runs changed)")
         else:
-            res = convert(path.read_text(encoding="utf-8"), a.target, a.keep)
-            dst.write_text(res.text, encoding="utf-8")
-            print(f"{path} -> {dst} ({len(res.issues)} issues to review)")
-            for i in res.issues:
-                print(f"  {i.start}\t{i.kind}\t{i.message}")
-    return 0
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError) as exc:
+                print(f"Error: cannot read {path}: {exc}", file=sys.stderr)
+                return 2
+            res = convert(text, a.target, keep)
+            try:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_text(res.text, encoding="utf-8")
+            except OSError as exc:
+                print(f"Error: cannot write {dst}: {exc}", file=sys.stderr)
+                return 2
+            if a.json:
+                json_rows.append({
+                    "file": str(path),
+                    "out": str(dst),
+                    "issues": [_issue_dict(text, i) for i in res.issues],
+                })
+            else:
+                print(f"{path} -> {dst} ({len(res.issues)} issues to review)")
+                for i in res.issues:
+                    line, col = _line_col(text, i.start)
+                    print(f"  {line}:{col}\t{i.kind}\t{i.message}")
+
+    if a.json:
+        print(json.dumps(json_rows, ensure_ascii=False, indent=2))
+    return 1 if a.target == "check" and a.fail and found_issues else 0
 
 
 if __name__ == "__main__":

@@ -51,7 +51,12 @@ async def app(scope, receive, send):
 
     async def send_with_cors(message):
         if message["type"] == "http.response.start":
-            message = {**message, "headers": [*message.get("headers", []), *_CORS]}
+            headers = list(message.get("headers", []))
+            existing = {k.lower() for k, _ in headers}
+            for k, v in _CORS:
+                if k.lower() not in existing:
+                    headers.append((k, v))
+            message = {**message, "headers": headers}
         await send(message)
 
     scope = {**scope, "path": PATH, "raw_path": PATH.encode(), "root_path": ""}
