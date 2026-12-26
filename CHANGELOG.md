@@ -1,3 +1,9 @@
+## yozuv 0.1.6 (26 December 2026)
+
+- **Core conversion & checker (Python, JS, Android):** preserved quoted `o'`/`g'` tutuq behavior (e.g. `'tog''` → `'toğ'`), protected bare URLs and shell/patch filenames (`.sh`, `.bash`, `.zsh`, `.fish`, `.csh`, `.patch`, `.chm`, `.cshtml`, `.shtml`), and flagged non-Uzbek Turkish letters (`ı`, `İ`, `ü`) as `foreign_letter` in `check()`.
+- **Opt-in chat normalization:** added `normalize_chat()` / `normalizeChat()` (Python, JS, TypeScript types), the `--chat` flag across both Python and JS CLIs (`new`/`latin`/`cyrillic`, plain text and stdin), and the `normalize_uzbek_chat` MCP tool.
+- **As-you-type & repo polish:** synced `desktop.js`, `extension/autotype.js`, `AutoCorrect.java`, and `autotype.rs` for curly quotes, dashes, extra apostrophe variants (`´`, `ʹ`, `′`), `5-chi` ordinals, URL/email/`@handle`/backtick/`.sh` skipping, and undo ignore-key normalization; untracked `android/.gradle/` cache files and ignored `.gradle/`.
+
 ## yozuv 0.1.5 (25 December 2026)
 
 - **CLI parity & hardening (Python and npm):** added the `yozuv` CLI bin to the npm package (`js/cli.js`), matching exit codes (`1` only for `check --fail`, `2` for usage/I/O/`.docx` errors), flat JSON for `check --json`, `-V`/`--version`, `--keep=a,b` and trailing `--keep`, trailing-slash `-o dir/` support, clean read/write errors, and shared `yozuv.docx` handling in `yozuv/cli.py`.

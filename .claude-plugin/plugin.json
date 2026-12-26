@@ -1,6 +1,6 @@
 {
   "name": "yozuv",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Convert Uzbek text between Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç).",
   "author": { "name": "Umrzoq Primqulov", "url": "https://github.com/umrzoq019" },
   "homepage": "https://yozuv-bot.vercel.app",

@@ -4,4 +4,4 @@ from .core import (ALPHABET, TUTUQ, Issue, Result, check, convert, detect_script
 
 __all__ = ["ALPHABET", "TUTUQ", "Issue", "Result", "check", "convert", "detect_script", "loose_key",
            "normalize_chat", "search_key", "sort_key", "to_cyrillic", "to_latin", "to_new"]
-__version__ = "0.1.5"
+__version__ = "0.1.6"
