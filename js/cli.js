@@ -254,4 +254,8 @@ function main() {
   return opts.target === "check" && opts.fail && foundIssues ? 1 : 0;
 }
 
+process.stdout.on("error", (err) => {
+  if (err && err.code === "EPIPE") process.exit(0);
+  throw err;
+});
 process.exitCode = main();

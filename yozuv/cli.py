@@ -85,7 +85,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if not files:
-        text = sys.stdin.read()
+        try:
+            text = sys.stdin.read()
+        except UnicodeDecodeError as exc:
+            print(f"Error: cannot decode stdin as UTF-8: {exc}", file=sys.stderr)
+            return 2
         if a.target == "check":
             issues = check(text)
             if a.json:
@@ -233,4 +237,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except BrokenPipeError:
+        raise SystemExit(0)

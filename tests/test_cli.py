@@ -143,3 +143,18 @@ def test_file_conversion_keeps_windows_line_endings(tmp_path):
     src.write_bytes(b"shahar\r\nchoy\r\n")
     assert main(["new", str(src)]) == 0
     assert (tmp_path / "a.new.txt").read_bytes() == "şahar\r\nçoy\r\n".encode("utf-8")
+
+
+def test_empty_and_invalid_utf8_stdin():
+    r_empty = run_cli("new", stdin="")
+    assert r_empty.returncode == 0
+    assert r_empty.stdout == ""
+
+    r_bad = subprocess.run(
+        [sys.executable, "-m", "yozuv.cli", "new"],
+        input=b"\xff\xfe",
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    assert r_bad.returncode == 2
+    assert b"UTF-8" in r_bad.stderr
