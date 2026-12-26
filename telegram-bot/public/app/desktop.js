@@ -37,7 +37,9 @@ export function fixTailText(tail, ignored = new Set()) {
   let changed = 0;
   const out = tail.replace(WORD_DONE, (w, offset) => {
     const end = offset + w.length;
-    if (isProt(offset, end) || normIgnored.has(ignoreKey(w))) return w;
+    const prev = offset > 0 ? tail[offset - 1] : "";
+    const next = end < tail.length ? tail[end] : "";
+    if (isProt(offset, end) || /[@/\\_]/.test(prev) || /[@/\\_]/.test(next) || normIgnored.has(ignoreKey(w))) return w;
     const fixed = correction(w);
     if (fixed) { changed++; return fixed; }
     return w;
@@ -51,8 +53,10 @@ if (tauri) {
   tauri.event.listen("autotype-tail", async ({ payload: { seq, tail } }) => {
     const ignored = new Set(await tauri.core.invoke("autotype_ignored"));
     const res = fixTailText(tail, ignored);
-    fixed += res.changed;
-    if (res.text !== tail) tauri.core.invoke("autotype_apply", { seq, tail, fixed: res.text });
+    if (res.text !== tail) {
+      const applied = await tauri.core.invoke("autotype_apply", { seq, tail, fixed: res.text });
+      if (applied !== false) fixed += res.changed;
+    }
   });
   // Status line: shows live-typing status plus a quick wrong-word report link.
   const bar = Object.assign(document.createElement("div"), { id: "autotype-status" });
