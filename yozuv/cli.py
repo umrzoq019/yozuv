@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{path} -> {dst} ({n} runs changed)")
         else:
             try:
-                text = path.read_text(encoding="utf-8")
+                text = path.read_bytes().decode("utf-8")      # keep CRLF line endings
             except (UnicodeDecodeError, OSError) as exc:
                 print(f"Error: cannot read {path}: {exc}", file=sys.stderr)
                 return 2
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
             res = convert(src_text, a.target, keep)
             try:
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_text(res.text, encoding="utf-8")
+                dst.write_bytes(res.text.encode("utf-8"))
             except OSError as exc:
                 print(f"Error: cannot write {dst}: {exc}", file=sys.stderr)
                 return 2

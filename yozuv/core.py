@@ -43,7 +43,8 @@ _LAT_TO_CYR = {
 # Romanian s-comma is often typed for ş; the dotless/dotted Turkish i are left alone.
 _LOOKALIKE = str.maketrans({"\u0219": "ş", "\u0218": "Ş"})
 
-# Text that must never be changed: URLs (including bare domains), e-mail addresses, @handles, inline code.
+# Text that must never be changed: URLs (including bare domains), e-mail addresses, @handles, inline code,
+# file paths and names, HTML tags and {template} placeholders.
 _TLD = r"(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)"
 _PROTECT = re.compile(
     r"(?:https?://|www\.)\S+"
@@ -51,8 +52,18 @@ _PROTECT = re.compile(
     r"|(?<!\w)@\w+"
     r"|`[^`]*`"
     rf"|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\.)+(?:[a-z]{{2,24}}/[^\s<>\")\]]*|{_TLD}(?![A-Za-z0-9_-]))"
-    r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])"
+    r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml|py|js|mjs|ts|tsx|jsx|json|yml|yaml|toml|md|txt|csv|html|css|xml|php|java|exe|apk|zip|rar|pdf|doc|docx|xls|xlsx|ppt|pptx|png|jpg|jpeg|gif|svg|webp|mp3|mp4)(?![A-Za-z0-9_-])"
+    r"|(?<![A-Za-z0-9_\\])(?:[A-Za-z]:|\\\\[A-Za-z0-9_.$-]+)\\[^\s\x22<>|]*|(?<![A-Za-z0-9_./<-])(?:~|\.\.?)?/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]*|</?[A-Za-z][A-Za-z0-9-]*\s*/?>|<[A-Za-z][A-Za-z0-9-]*\s[^<>]*=[^<>]*>|\$\{[^{}\s]*\}|\{\{?[A-Za-z_][A-Za-z0-9_.]*\}\}?"
 )
+# II–XXXIX stay Latin in Cyrillic text (XIX аср); a lone I, V or X only before "asr".
+_ROMAN = re.compile(r"(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})")
+_BEFORE_ASR = re.compile(r"[\s-]*asr", re.IGNORECASE)
+
+
+def _is_roman(word: str, text: str, end: int) -> bool:
+    return bool(_ROMAN.fullmatch(word)) and (len(word) > 1 or bool(_BEFORE_ASR.match(text, end)))
+
+
 # Turkish/non-Uzbek Latin letters often leaked by keyboards or LLMs into 2027-alphabet text.
 _FOREIGN_LATIN = re.compile(r"[\u0130\u0131\u00fc\u00dc]")
 
@@ -492,6 +503,7 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         pos = e
         known_uzbek = to == "cyrillic" and word.lower() in CYRILLIC_WORDS   # sath, fath: Uzbek despite "th"
         skip = (any(ps <= s < pe for ps, pe in protected) or word.lower() in keep_l or _is_brand(word)
+                or (to == "cyrillic" and _is_roman(word, new, e))
                 or _word_script(word) != "latin" or (_looks_foreign(word) and not known_uzbek))
         if skip:
             pieces.append(word)

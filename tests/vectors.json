@@ -1,6 +1,18 @@
 {
   "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
   "to_new": [
+    ["C:\\Users\\shox\\Desktop\\ish.txt", "C:\\Users\\shox\\Desktop\\ish.txt"],
+    ["/home/shox/choy", "/home/shox/choy"],
+    ["shahar.docx", "shahar.docx"],
+    ["main_shahar.py", "main_shahar.py"],
+    ["<a class=\"choy\">", "<a class=\"choy\">"],
+    ["</shahar>", "</shahar>"],
+    ["${shahar}", "${shahar}"],
+    ["{choy}", "{choy}"],
+    ["{{choyxona}}", "{{choyxona}}"],
+    ["<b>shahar</b>", "<b>şahar</b>"],
+    ["shahar/qishloq", "şahar/qişloq"],
+    ["Faylni och: shahar.pdf", "Faylni oç: shahar.pdf"],
     [
       "oʻzbek",
       "özbek"
@@ -549,6 +561,10 @@
     ]
   ],
   "to_cyrillic": [
+    ["XIX asr", "XIX аср"],
+    ["XX-XXI asrlar", "XX-XXI асрлар"],
+    ["X asr", "X аср"],
+    ["II bob", "II боб"],
     [
       "özbek",
       "ўзбек"

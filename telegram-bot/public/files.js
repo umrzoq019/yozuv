@@ -35,10 +35,14 @@ export function convertWordXml(xml, to) {
   let changed = 0;
   for (const p of doc.getElementsByTagNameNS(W, "p")) {
     // text boxes hold paragraphs inside paragraphs: each w:t belongs to its nearest one
-    const ts = [...p.getElementsByTagNameNS(W, "t")].filter((el) => ownParagraph(el) === p);
+    const els = [...p.getElementsByTagNameNS(W, "*")]
+      .filter((el) => ["t", "tab", "br", "cr"].includes(el.localName) && ownParagraph(el) === p);
+    const ts = els.filter((el) => el.localName === "t");
     if (!ts.length) continue;
+    // a tab or line break separates words, so it goes in as a space and is left as it was
+    const all = convertRuns(els.map((el) => (el.localName === "t" ? el.textContent : " ")), to);
     const before = ts.map((el) => el.textContent);
-    const after = convertRuns(before, to);
+    const after = all.filter((_, i) => els[i].localName === "t");
     let any = false;
     after.forEach((s, i) => {
       if (s === before[i]) return;
