@@ -129,3 +129,20 @@ def test_convert_docx_contents_tracked_text_footnote_marks_and_tabs(tmp_path):
     body = docx.Document(dst).element.body
     assert [e.text for e in body.iter(qn("w:t"))] == ["boğ", "çoy", "şahar", "Şahar", "yer"]
     assert len(list(body.iter(qn("w:footnoteReference")))) == 1
+
+
+def test_convert_docx_footnote_text(tmp_path):
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml.ns import nsdecls
+
+    d = docx.Document()
+    xml = f'<w:footnotes {nsdecls("w")}><w:footnote w:id="1"><w:p><w:r><w:t>shahar</w:t></w:r></w:p></w:footnote></w:footnotes>'
+    kind = "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"
+    note = Part(PackURI("/word/footnotes.xml"), kind, xml.encode(), d.part.package)
+    d.part.relate_to(note, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes")
+    src, dst = tmp_path / "a.docx", tmp_path / "b.docx"
+    d.save(src)
+    assert convert_docx(str(src), str(dst)) == 1
+    out = [p for p in docx.Document(dst).part.package.iter_parts() if str(p.partname) == "/word/footnotes.xml"]
+    assert "şahar" in out[0].blob.decode("utf-8")

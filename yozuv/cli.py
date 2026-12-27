@@ -1,6 +1,6 @@
 """Command line: yozuv {new,latin,cyrillic,check} [FILE ...] [-o OUT] [--keep WORD ...] [--fail] [--json]
 
-Reads stdin when no file is given. .docx files keep their formatting (pip install "yozuv[docx]").
+Reads stdin when no file is given. .docx and .pptx files keep their formatting (pip install "yozuv[docx]" or "yozuv[pptx]").
 """
 from __future__ import annotations
 
@@ -135,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         if a.target == "check":
-            if path.suffix.lower() == ".docx":
+            if path.suffix.lower() in (".docx", ".pptx"):
                 print(
                     f"Error: 'check' supports plain text files; convert {path} first or inspect its text.",
                     file=sys.stderr,
@@ -158,7 +158,27 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         dst = _output_path(path, a.target, a.out, len(files))
-        if path.suffix.lower() == ".docx":
+        if path.suffix.lower() == ".pptx":
+            if a.chat:
+                print(f"Error: --chat supports plain text files and stdin, not .pptx ({path}).", file=sys.stderr)
+                return 2
+            try:
+                from .pptx import convert_pptx
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                n = convert_pptx(str(path), str(dst), a.target, keep)
+            except ImportError as exc:
+                if exc.name and exc.name.split(".")[0] != "lxml":
+                    raise
+                print('Error: lxml is required for .pptx files. Run:\n  pip install "yozuv[pptx]"', file=sys.stderr)
+                return 2
+            except (ValueError, OSError) as exc:
+                print(f"Error: cannot convert {path}: {exc}", file=sys.stderr)
+                return 2
+            if a.json:
+                json_rows.append({"file": str(path), "out": str(dst), "paragraphs_changed": n})
+            else:
+                print(f"{path} -> {dst} ({n} paragraphs changed)")
+        elif path.suffix.lower() == ".docx":
             if a.chat:
                 print(f"Error: --chat supports plain text files and stdin, not .docx ({path}).", file=sys.stderr)
                 return 2

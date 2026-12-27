@@ -256,3 +256,20 @@ def test_sitemap_lists_pages_that_exist():
         path = loc.split("vercel.app/", 1)[1]
         assert (PUBLIC / path / "index.html").is_file() or (PUBLIC / path).is_file(), loc
     assert "sitemap.xml" in (PUBLIC / "robots.txt").read_text()
+
+
+def test_powerpoint_file_converts_in_the_browser(site, tmp_path):
+    from test_pptx import deck
+
+    src = tmp_path / "taqdimot.pptx"
+    deck(src)
+    page = open_page(site)
+    d = convert_on(page, src)
+    assert d.suggested_filename == "taqdimot-yangi.pptx"
+    out = tmp_path / "out.pptx"
+    d.save_as(out)
+    with zipfile.ZipFile(out) as z:
+        slide = z.read("ppt/slides/slide1.xml").decode()
+        assert "Özb" in slide and ">yer<" in slide
+        assert "shahar" in z.read("ppt/charts/chart1.xml").decode()
+    assert not page.errors

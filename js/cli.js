@@ -180,9 +180,9 @@ function main() {
       return 2;
     }
     const ext = path.extname(file).toLowerCase();
-    if (ext === ".docx") {
+    if (ext === ".docx" || ext === ".pptx") {
       console.error(
-        `Error: .docx files require Python: pip install "yozuv[docx]" (or use https://yozuv-bot.vercel.app).`
+        `Error: ${ext} files require Python: pip install "yozuv[${ext.slice(1)}]" (or use https://yozuv-bot.vercel.app).`
       );
       return 2;
     }
