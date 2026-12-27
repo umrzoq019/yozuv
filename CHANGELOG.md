@@ -6,9 +6,10 @@
 
 ## Unreleased
 
+- PowerPoint (`.pptx`) conversion in the library, CLI and website (`pip install "yozuv[pptx]"`).
 - Roman numerals (XIX asr) stay Latin in Cyrillic output.
 - File paths, file names, HTML tags and `{template}` placeholders are no longer converted.
-- `.docx` in the library, CLI and MCP now covers contents, content controls, tracked insertions, footnotes and comments, and keeps footnote marks and pictures.
+- `.docx` in the library and CLI now covers contents, content controls, tracked insertions, footnotes and comments, and keeps footnote marks and pictures.
 - Tabs and line breaks in Word files separate words.
 - The CLI keeps Windows (CRLF) line endings.
 

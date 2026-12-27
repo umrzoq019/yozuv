@@ -1,4 +1,4 @@
-// Convert files in the browser: Word (.docx) keeping its formatting, PDF (its text), and text
+// Convert files in the browser: Word (.docx) and PowerPoint (.pptx) keeping its formatting, PDF (its text), and text
 // files (.txt, .srt, .vtt, .md, .csv, .tsv). No size or count limit, nothing is uploaded.
 import { convertRuns, convert } from "/yozuv/index.js";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "/vendor/fflate.js";
@@ -9,8 +9,11 @@ const XML = "http://www.w3.org/XML/1998/namespace";
 const TEXT = /\.(txt|srt|vtt|md|csv|tsv)$/i;
 // Body, headers, footers, footnotes, endnotes and comments
 const WORD_PARTS = /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/;
+// Slides, speaker notes, layouts, masters and SmartArt (not charts: they copy an embedded sheet)
+const SLIDE_PARTS = /^ppt\/((slides|notesSlides|slideLayouts|slideMasters|notesMasters|handoutMasters)\/[^/]+|diagrams\/(data|drawing)\d*)\.xml$/;
+const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const SUFFIX = { new: "yangi", latin: "lotin", cyrillic: "kirill" };
-export const ACCEPT = ".docx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv,image/*";
+export const ACCEPT = ".docx,.pptx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv,image/*";
 const IMAGE = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i;
 export const isImage = (file) => file.type.startsWith("image/") || IMAGE.test(file.name);
 
@@ -88,6 +91,29 @@ const outName = (name, to, ext) => {
   return `${base}-${SUFFIX[to]}${ext ?? (dot > 0 ? name.slice(dot) : "")}`;
 };
 
+/** Convert the text of one PowerPoint XML part, paragraph by paragraph. */
+export function convertSlideXml(xml, to) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("bad_pptx");
+  let changed = 0;
+  for (const p of doc.getElementsByTagNameNS(A, "p")) {
+    const els = [...p.getElementsByTagNameNS(A, "*")].filter((el) => el.localName === "t" || el.localName === "br");
+    const before = els.map((el) => (el.localName === "t" ? el.textContent : "\n"));
+    const after = convertRuns(before, to);
+    let any = false;
+    after.forEach((s, i) => {
+      if (els[i].localName !== "t" || s === before[i]) return;
+      els[i].textContent = s;
+      any = true;
+    });
+    if (any) changed++;
+  }
+  const decl = xml.match(/^<\?xml[^>]*\?>/)?.[0];
+  let out = new XMLSerializer().serializeToString(doc);
+  if (decl && !out.startsWith("<?xml")) out = decl + "\r\n" + out;
+  return { xml: out, changed };
+}
+
 /** Convert a File. Returns { bytes, name, changed, type }; changed counts paragraphs or lines. */
 export async function convertFile(file, to) {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -103,6 +129,19 @@ export async function convertFile(file, to) {
     }
     return { bytes: zipSync(files, { level: 6 }), name: outName(file.name, to), changed,
              type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+  }
+  if (/\.pptx$/i.test(file.name)) {
+    let files;
+    try { files = unzipSync(bytes); } catch { throw new Error("bad_pptx"); }
+    if (!files["ppt/presentation.xml"]) throw new Error("bad_pptx");
+    let changed = 0;
+    for (const path of Object.keys(files)) {
+      if (!SLIDE_PARTS.test(path)) continue;
+      const r = convertSlideXml(strFromU8(files[path]), to);
+      if (r.changed) { files[path] = strToU8(r.xml); changed += r.changed; }
+    }
+    return { bytes: zipSync(files, { level: 6 }), name: outName(file.name, to), changed,
+             type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" };
   }
   if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
     const { text } = await pdfText(bytes);
@@ -134,7 +173,7 @@ export function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : e.message === "unsupported" ? t("file_unsupported") : t("file_failed", name));
+const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : e.message === "bad_pptx" ? t("file_bad_pptx") : e.message === "unsupported" ? t("file_unsupported") : t("file_failed", name));
 
 /**
  * Wire a button (opens the file picker) and a drop area to file conversion.
