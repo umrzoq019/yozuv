@@ -368,3 +368,21 @@ def test_channel_commands_skip_and_unchanged():
     bot.handle({"channel_post": {"message_id": 3, "chat": {"id": -1, "type": "channel"}, "text": "Toşkent"}}, g.api)
     bot.handle({"edited_channel_post": {"message_id": 5, "chat": {"id": -1, "type": "channel"}, "photo": [{}], "caption": "shahar"}}, g.api)
     assert [c[0] for c in g.calls] == ["editMessageCaption"] and g.calls[0][1]["caption"] == "şahar"
+
+
+def test_pptx_document():
+    import io
+    import zipfile
+
+    ns = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+    deck = io.BytesIO()
+    with zipfile.ZipFile(deck, "w") as z:
+        z.writestr("ppt/presentation.xml", f"<x {ns}/>")
+        z.writestr("ppt/slides/slide1.xml", f"<x {ns}><a:p><a:r><a:t>shahar</a:t></a:r></a:p></x>")
+    sent = []
+    msg = {"message_id": 3, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "b.pptx", "file_size": 10}}
+    bot.handle_document(msg, lambda *a, **k: None, lambda *a, **k: sent.append((a, k)), lambda *a: deck.getvalue())
+    args, _ = sent[0]
+    assert args[2] == "b_yangi.pptx"
+    with zipfile.ZipFile(io.BytesIO(args[3])) as z:
+        assert "şahar" in z.read("ppt/slides/slide1.xml").decode("utf-8")

@@ -17,6 +17,7 @@ from pathlib import Path
 
 from yozuv import convert
 from yozuv.docx import convert_docx, convert_runs
+from yozuv.pptx import convert_pptx
 
 TOKEN = os.environ.get("BOT_TOKEN", "")
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "yozuvbot")
@@ -57,7 +58,7 @@ TEXTS = {
         "already": "Matn allaqaçon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
         "review": "⚠️ Tekşirib köring: {words}",
         "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki ögiriladigan xabarga javoban yuboring.",
-        "only_files": "Bu turdagi faylni ögira olmayman. Word (.docx), PDF yoki matn (.txt) fayl yuboring.",
+        "only_files": "Bu turdagi faylni ögira olmayman. Word (.docx), PowerPoint (.pptx), PDF yoki matn (.txt) fayl yuboring.",
         "old_word": "Bu eski Word fayli (.doc). Uni Word’da oçib, «Saqlaş» → «Word hujjati (.docx)» qilib qayta yuboring.",
         "pdf_scanned": "Bu PDF faylda matn yöq: u skaner qilingan rasmga öxşaydi. Rasmdagi matnni öqiy olmayman.",
         "pdf_note": "PDF faylning matni Word faylda (bezaklari saqlanmaydi).",
@@ -97,7 +98,7 @@ TEXTS = {
         "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
         "review": "⚠️ Проверьте: {words}",
         "usage": "Напишите текст после команды ({cmd} Salom) или отправьте её ответом на сообщение.",
-        "only_files": "Такой файл я перевести не могу. Пришлите Word (.docx), PDF или текстовый файл (.txt).",
+        "only_files": "Такой файл я перевести не могу. Пришлите Word (.docx), PowerPoint (.pptx), PDF или текстовый файл (.txt).",
         "old_word": "Это старый файл Word (.doc). Откройте его в Word, сохраните как «Документ Word (.docx)» и пришлите снова.",
         "pdf_scanned": "В этом PDF нет текста: похоже, это скан. Текст на картинках я читать не умею.",
         "pdf_note": "Текст из PDF в файле Word (оформление не сохраняется).",
@@ -137,7 +138,7 @@ TEXTS = {
         "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
         "review": "⚠️ Please check: {words}",
         "usage": "Write text after the command ({cmd} Salom) or send it as a reply to a message.",
-        "only_files": "I can't convert this kind of file. Send a Word (.docx), PDF or text (.txt) file.",
+        "only_files": "I can't convert this kind of file. Send a Word (.docx), PowerPoint (.pptx), PDF or text (.txt) file.",
         "old_word": "This is an old Word file (.doc). Open it in Word, save it as «Word Document (.docx)» and send it again.",
         "pdf_scanned": "This PDF has no text: it looks like a scan. I can't read text in pictures.",
         "pdf_note": "The PDF's text, as a Word file (its layout is not kept).",
@@ -671,7 +672,7 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
     if suffix == ".doc":
         api_fn("sendMessage", chat_id=chat, text=t(lang, "old_word"), reply_to_message_id=msg["message_id"])
         return
-    if suffix not in (".docx", ".pdf") and suffix not in TEXT_FILES:
+    if suffix not in (".docx", ".pptx", ".pdf") and suffix not in TEXT_FILES:
         api_fn("sendMessage", chat_id=chat, text=t(lang, "only_files"), reply_to_message_id=msg["message_id"])
         return
     if doc.get("file_size", 0) > MAX_FILE:
@@ -697,6 +698,12 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
             res = convert(text, target)
             out = res.text.encode("utf-8-sig" if suffix == ".csv" else "utf-8")   # Excel needs the BOM
             note = review_note(res.issues, text, lang)
+        elif suffix == ".pptx":
+            with tempfile.TemporaryDirectory() as d:
+                src, dst = Path(d) / "in.pptx", Path(d) / "out.pptx"
+                src.write_bytes(data)
+                convert_pptx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), ""
         else:
             with tempfile.TemporaryDirectory() as d:
                 src, dst = Path(d) / "in.docx", Path(d) / "out.docx"
