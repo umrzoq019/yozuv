@@ -64,55 +64,58 @@ def _opcodes(a: str, b: str):
         ib += len(wb)
 
 
-def _runs(paragraph):
-    """Every run with text, including runs inside hyperlinks."""
-    inner = getattr(paragraph, "iter_inner_content", None)
-    if inner is None:                            # python-docx < 1.0
-        yield from paragraph.runs
-        return
-    for item in inner():
-        if hasattr(item, "runs"):                # Hyperlink
-            yield from item.runs
-        else:
-            yield item
+# Body, headers, footers, footnotes, endnotes and comments (as the website converts)
+_PARTS = re.compile(r"/word/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml")
 
 
-def _block_paragraphs(container):
-    yield from container.paragraphs
-    for table in container.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                yield from _block_paragraphs(cell)   # cells can hold nested tables
+def _convert_element(root, to: str, keep) -> int:
+    """Convert every paragraph under `root`, wherever it sits: tables, contents, text boxes,
+    content controls, tracked insertions. Only the text of w:t changes, so pictures and
+    footnote marks in the same run stay."""
+    from docx.oxml.ns import qn
 
-
-def _paragraphs(doc):
-    yield from _block_paragraphs(doc)
-    for section in doc.sections:
-        for name in ("header", "footer", "first_page_header", "first_page_footer",
-                     "even_page_header", "even_page_footer"):
-            part = getattr(section, name, None)
-            # A linked part has no text of its own (reading it would create an empty one).
-            if part is not None and not part.is_linked_to_previous:
-                yield from _block_paragraphs(part)
+    p_tag, t_tag = qn("w:p"), qn("w:t")
+    breaks = {qn("w:tab"): "\t", qn("w:br"): "\n", qn("w:cr"): "\n"}
+    paragraphs = {}                              # w:p -> [(w:t or None, text)]
+    for el in root.iter(t_tag, *breaks):
+        owner = next((a for a in el.iterancestors(p_tag)), None)
+        if owner is not None:
+            is_text = el.tag == t_tag
+            paragraphs.setdefault(owner, []).append(
+                (el if is_text else None, (el.text or "") if is_text else breaks[el.tag]))
+    changed = 0
+    for pieces in paragraphs.values():
+        new = convert_runs([text for _, text in pieces], to, keep)
+        dirty = False
+        for (el, old), text in zip(pieces, new):
+            if el is None or text == old:
+                continue
+            el.text, dirty = text, True
+            if text != text.strip():
+                el.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+        changed += dirty
+    return changed
 
 
 def convert_docx(src: str, dst: str, to: str = "new", keep=None) -> int:
     """Convert all text in `src` and save to `dst`. Returns the number of paragraphs changed."""
     from docx import Document  # python-docx
+    from docx.oxml import parse_xml
+    from lxml import etree
 
     doc = Document(src)
-    changed, seen = 0, {}                        # id -> element (kept alive so ids stay unique)
-    for p in _paragraphs(doc):
-        if id(p._p) in seen:                     # merged table cells repeat the same paragraph
+    changed = 0
+    for part in doc.part.package.iter_parts():
+        if not _PARTS.fullmatch(str(part.partname)):
             continue
-        seen[id(p._p)] = p._p
-        runs = list(_runs(p))
-        texts = [r.text for r in runs]
-        new = convert_runs(texts, to, keep)
-        if new != texts:
-            changed += 1
-            for r, t, n in zip(runs, texts, new):
-                if t != n:
-                    r.text = n
+        root = getattr(part, "element", None)
+        if root is not None:
+            changed += _convert_element(root, to, keep)
+            continue
+        root = parse_xml(part.blob)              # footnotes and endnotes load as raw bytes
+        n = _convert_element(root, to, keep)
+        if n:
+            part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+            changed += n
     doc.save(dst)
     return changed

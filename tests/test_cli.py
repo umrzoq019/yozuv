@@ -134,3 +134,12 @@ def test_chat_flag_and_guards():
     assert data["issues"][0]["kind"] == "ambiguous"
     assert data["issues"][0]["word"] == "o'"
     assert data["issues"][0]["col"] == 11
+
+
+def test_file_conversion_keeps_windows_line_endings(tmp_path):
+    from yozuv.cli import main
+
+    src = tmp_path / "a.txt"
+    src.write_bytes(b"shahar\r\nchoy\r\n")
+    assert main(["new", str(src)]) == 0
+    assert (tmp_path / "a.new.txt").read_bytes() == "şahar\r\nçoy\r\n".encode("utf-8")

@@ -106,3 +106,26 @@ def test_runs_vectors_shared_with_javascript():
     from pathlib import Path
     for texts, to, expected in json.loads((Path(__file__).parent / "vectors.json").read_text(encoding="utf-8"))["runs"]:
         assert convert_runs(texts, to) == expected, texts
+
+
+def test_convert_docx_contents_tracked_text_footnote_marks_and_tabs(tmp_path):
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    d = docx.Document()
+    p = d.add_paragraph()
+    p._p.append(parse_xml(f'<w:ins {nsdecls("w")} w:id="1" w:author="a"><w:r><w:t>choy</w:t></w:r></w:ins>'))
+    r = d.add_paragraph().add_run("shahar")
+    r._r.append(parse_xml(f'<w:footnoteReference {nsdecls("w")} w:id="1"/>'))
+    t = d.add_paragraph().add_run("Шаҳар")
+    t.add_tab()
+    t.add_text("ер")
+    d.element.body.insert(0, parse_xml(
+        f'<w:sdt {nsdecls("w")}><w:sdtContent><w:p><w:r><w:t>bogʻ</w:t></w:r></w:p></w:sdtContent></w:sdt>'))
+    src, dst = tmp_path / "a.docx", tmp_path / "b.docx"
+    d.save(src)
+
+    assert convert_docx(str(src), str(dst)) == 4
+    body = docx.Document(dst).element.body
+    assert [e.text for e in body.iter(qn("w:t"))] == ["boğ", "çoy", "şahar", "Şahar", "yer"]
+    assert len(list(body.iter(qn("w:footnoteReference")))) == 1

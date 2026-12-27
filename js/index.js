@@ -30,9 +30,13 @@ const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|
 const PROTECT = new RegExp(
   `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
   `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))` +
-  `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])`,
+  `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml|py|js|mjs|ts|tsx|jsx|json|yml|yaml|toml|md|txt|csv|html|css|xml|php|java|exe|apk|zip|rar|pdf|doc|docx|xls|xlsx|ppt|pptx|png|jpg|jpeg|gif|svg|webp|mp3|mp4)(?![A-Za-z0-9_-])` +
+  `|(?<![A-Za-z0-9_\\\\])(?:[A-Za-z]:|\\\\\\\\[A-Za-z0-9_.$-]+)\\\\[^\\s"<>|]*|(?<![A-Za-z0-9_./<-])(?:~|\\.\\.?)?/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]*|</?[A-Za-z][A-Za-z0-9-]*\\s*/?>|<[A-Za-z][A-Za-z0-9-]*\\s[^<>]*=[^<>]*>|\\$\\{[^{}\\s]*\\}|\\{\\{?[A-Za-z_][A-Za-z0-9_.]*\\}\\}?`,
   "gu"
 );
+// II–XXXIX stay Latin in Cyrillic text (XIX аср); a lone I, V or X only before "asr".
+const ROMAN = /^(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})$/u;
+const isRoman = (w, text, end) => ROMAN.test(w) && (w.length > 1 || /^[\s-]*asr/iu.test(text.slice(end)));
 const FOREIGN_LATIN = /[\u0130\u0131\u00fc\u00dc]/u;
 const WORD = new RegExp(`\\p{L}(?:\\p{L}|[${AP}](?=\\p{L}))*[${AP}]?`, "gu");
 const AP_RE = new RegExp(`[${AP}]`, "gu");
@@ -329,7 +333,7 @@ export function convert(text, to = "new", keep = null) {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
     const lw = w.toLowerCase();
     const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(CYRILLIC_WORDS, lw) ? CYRILLIC_WORDS[lw] : null;
-    if (prot || keepL.has(w.toLowerCase()) || isBrand(w) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
+    if (prot || keepL.has(w.toLowerCase()) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
     return known ? sameCase(w, known) : monthStemToCyr(lw, newWordToCyr(w));
   });
