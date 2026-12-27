@@ -1,10 +1,4 @@
-## yozuv 0.1.6 (26 December 2026)
-
-- **Core conversion & checker (Python, JS, Android):** preserved quoted `o'`/`g'` tutuq behavior (e.g. `'tog''` → `'toğ'`), protected bare URLs and shell/patch filenames (`.sh`, `.bash`, `.zsh`, `.fish`, `.csh`, `.patch`, `.chm`, `.cshtml`, `.shtml`), and flagged non-Uzbek Turkish letters (`ı`, `İ`, `ü`) as `foreign_letter` in `check()`.
-- **Opt-in chat normalization:** added `normalize_chat()` / `normalizeChat()` (Python, JS, TypeScript types), the `--chat` flag across both Python and JS CLIs (`new`/`latin`/`cyrillic`, plain text and stdin), and the `normalize_uzbek_chat` MCP tool.
-- **As-you-type & repo polish:** synced `desktop.js`, `extension/autotype.js`, `AutoCorrect.java`, and `autotype.rs` for curly quotes, dashes, extra apostrophe variants (`´`, `ʹ`, `′`), `5-chi` ordinals, URL/email/`@handle`/backtick/`.sh` skipping, and undo ignore-key normalization; untracked `android/.gradle/` cache files and ignored `.gradle/`.
-
-## Unreleased
+## yozuv 0.1.7 (27 December 2026)
 
 - PowerPoint (`.pptx`) conversion in the library, CLI and website (`pip install "yozuv[pptx]"`).
 - Roman numerals (XIX asr) stay Latin in Cyrillic output.
@@ -12,6 +6,12 @@
 - `.docx` in the library and CLI now covers contents, content controls, tracked insertions, footnotes and comments, and keeps footnote marks and pictures.
 - Tabs and line breaks in Word files separate words.
 - The CLI keeps Windows (CRLF) line endings.
+
+## yozuv 0.1.6 (26 December 2026)
+
+- **Core conversion & checker (Python, JS, Android):** preserved quoted `o'`/`g'` tutuq behavior (e.g. `'tog''` → `'toğ'`), protected bare URLs and shell/patch filenames (`.sh`, `.bash`, `.zsh`, `.fish`, `.csh`, `.patch`, `.chm`, `.cshtml`, `.shtml`), and flagged non-Uzbek Turkish letters (`ı`, `İ`, `ü`) as `foreign_letter` in `check()`.
+- **Opt-in chat normalization:** added `normalize_chat()` / `normalizeChat()` (Python, JS, TypeScript types), the `--chat` flag across both Python and JS CLIs (`new`/`latin`/`cyrillic`, plain text and stdin), and the `normalize_uzbek_chat` MCP tool.
+- **As-you-type & repo polish:** synced `desktop.js`, `extension/autotype.js`, `AutoCorrect.java`, and `autotype.rs` for curly quotes, dashes, extra apostrophe variants (`´`, `ʹ`, `′`), `5-chi` ordinals, URL/email/`@handle`/backtick/`.sh` skipping, and undo ignore-key normalization; untracked `android/.gradle/` cache files and ignored `.gradle/`.
 
 ## yozuv 0.1.5 (25 December 2026)
 
