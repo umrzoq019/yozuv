@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>yozuv — kirill, lotin va yangi alifbo (Ö Ğ Ş Ç) ögirgiçi</title>
-<meta name="description" content="Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotinga va kirillga bepul va çeklovsiz ögiring: matn, Word, PDF. Telefon, kompyuter, brauzer, Word, Telegram va AI yordamçilar uçun.">
+<title>yozuv — kirill, lotin va yangi alifbo (Ö Ğ Ş Ç) oʻgirgichi</title>
+<meta name="description" content="Oʻzbekcha matnni yangi alifboga (Ö Ğ Ş Ç), 1995 yilgi lotinga va kirillga bepul va cheklovsiz oʻgiring: matn, Word, PDF. Telefon, kompyuter, brauzer, Word, Telegram va AI yordamchilar uchun.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/icon.png" sizes="192x192">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0d2a6e">
 <meta property="og:title" content="yozuv — kirill, lotin va yangi alifbo">
-<meta property="og:description" content="Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirillga bepul ögiring.">
+<meta property="og:description" content="Oʻzbekcha matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirillga bepul oʻgiring.">
 <meta property="og:image" content="https://yozuv-bot.vercel.app/og.png">
 <meta property="og:url" content="https://yozuv-bot.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
@@ -50,6 +50,13 @@
   h1 { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -0.025em; max-width: 22ch; }
   h1 .new { background: linear-gradient(135deg, var(--yz-cobalt), var(--yz-turq)); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
   @media (prefers-color-scheme: dark) { h1 .new { background: linear-gradient(135deg, #7fb2ff, #3fd0dc); -webkit-background-clip: text; background-clip: text; } }
+  nav a.cta { background: var(--yz-gold); color: #3b2600; font-weight: 700; padding: 7px 14px; border-radius: 10px; }
+  nav a.cta:hover { color: #3b2600; filter: brightness(1.05); }
+  .trust { margin: -12px 0 18px; font-size: 14.5px; color: var(--yz-muted); }
+  .chip.pending { background: none; border-style: dashed; color: var(--yz-muted); cursor: default; }
+  .faq details { padding: 14px 18px; border: 1px solid var(--yz-line); border-radius: 14px; margin-bottom: 8px; background: var(--yz-wash); }
+  .faq summary { cursor: pointer; font-weight: 700; }
+  .faq p { margin: 8px 0 0; color: var(--yz-muted); }
   .lead { font-size: 18.5px; color: var(--yz-muted); max-width: 68ch; margin: 0 0 22px; }
   .wrap > section { margin: 0 0 64px; }
   h2 { font-size: clamp(24px, 3vw, 30px); margin: 0 0 6px; letter-spacing: -0.015em; }
@@ -105,7 +112,7 @@
     <a class="brand" href="/"><img src="/icon.svg" alt="" width="38" height="38">yozuv</a>
     <nav>
       <a href="#ogirish" data-i="nav_convert"></a>
-      <a href="#yuklab" data-i="nav_download"></a>
+      <a href="#yuklab" class="cta" data-i="nav_download"></a>
       <a href="#ai" class="opt" data-i="nav_ai"></a>
       <a href="https://t.me/yozuv_official_bot">Telegram</a>
       <span id="lang"></span>
@@ -115,6 +122,7 @@
   <div class="hero">
     <h1><span data-i="hero_title"></span> <span class="new">Ö Ğ Ş Ç</span></h1>
     <p class="lead" data-i="hero_lead"></p>
+    <p class="trust" data-i="hero_trust"></p>
   </div>
 
   <section id="ogirish" aria-label="yozuv"><div id="converter"></div></section>
@@ -139,7 +147,7 @@
     <div class="cards">
       <div class="card" data-os="windows"><h3>Windows</h3><p data-i="c_windows"></p>
         <div class="links"><a class="chip main" data-dl="windows">.exe</a><a class="chip" data-dl="msi">.msi</a></div></div>
-      <div class="card" data-os="mac"><h3>macOS</h3><p data-i="c_mac"></p>
+      <div class="card" data-os="mac"><h3>macOS</h3><p data-i="c_mac"></p><p class="soon" data-i="mac_soon" hidden></p>
         <div class="links"><a class="chip main" data-dl="mac">.dmg</a></div></div>
       <div class="card" data-os="linux"><h3>Linux</h3><p data-i="c_linux"></p>
         <div class="links"><a class="chip main" data-dl="deb">.deb</a><a class="chip" data-dl="rpm">.rpm</a><a class="chip" data-dl="appimage">.AppImage</a></div></div>
@@ -158,6 +166,14 @@
       <div class="card"><h3 data-i="c_dev_t"></h3><p><code>pip install yozuv</code> · <code>npm install yozuv</code></p><p data-i="c_dev"></p>
         <div class="links"><a class="chip" href="https://pypi.org/project/yozuv/">PyPI</a><a class="chip" href="https://www.npmjs.com/package/yozuv">npm</a><a class="chip" href="https://github.com/umrzoq019/yozuv">GitHub</a></div></div>
     </div>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h" data-i="faq_title"></h2>
+    <details><summary data-i="q1"></summary><p data-i="a1"></p></details>
+    <details><summary data-i="q2"></summary><p data-i="a2"></p></details>
+    <details><summary data-i="q3"></summary><p data-i="a3"></p></details>
+    <details><summary data-i="q4"></summary><p data-i="a4"></p></details>
   </section>
 
   <section class="connect" id="ai" aria-labelledby="ai-h">
@@ -226,12 +242,19 @@
 <script type="module">
   import { addStrings, applyI18n, onLang, languageSelect, t } from "/i18n.js";
   import { mountConverter } from "/converter.js";
-  import { url, detectOS, VERSION } from "/downloads.js";
+  import { url, detectOS, pendingFiles, PENDING, VERSION } from "/downloads.js";
 
   addStrings({
     nav_convert: "Oʻgirish", nav_download: "Yuklab olish", nav_ai: "AI yordamchilar",
-    hero_title: "Kirill, lotin va yangi alifbo:",
-    hero_lead: "22-aprel 2027-yildan yangi alifbo rasmiy. yozuv matnni, Word va PDF fayllarni bir zumda oʻgiradi: shu yerda, telefonda, kompyuterda, brauzerda, Wordda, Telegramda va AI yordamchida. Bepul, cheklovsiz, matn qurilmangizdan chiqmaydi.",
+    hero_title: "Matningizni yangi alifboga oʻgiring:",
+    hero_lead: "Matn yozing yoki Word, PowerPoint, Excel faylini tashlang: natija darhol chiqadi. Kirill va eski lotin ham.",
+    hero_trust: "Bepul va ochiq kodli · Matningiz qurilmangizdan chiqmaydi · Yangi alifbo 2027-yil 22-apreldan",
+    soon: "Tez orada", mac_soon: "macOS fayli yigʻilmoqda. Hozircha veb-ilovadan foydalaning.",
+    faq_title: "Koʻp soʻraladigan savollar",
+    q1: "Matnim biror joyga yuboriladimi?", a1: "Sayt va ilovalarda matn va fayllar qurilmangizning oʻzida oʻgiriladi. Istisno: rasmdagi matnni oʻqish uchun rasm serverga yuboriladi. Telegram botiga yuborilgan matn va fayllar serverda oʻgiriladi. Hech biri saqlanmaydi.",
+    q2: "Excel faylida formulalar buzilmaydimi?", a2: "Yoʻq. Faqat matnli kataklar oʻgiriladi: formulalar, sonlar, sanalar, ranglar va ustun kengligi oʻzgarmaydi.",
+    q3: "Windows ogohlantirish koʻrsatsa-chi?", a3: "SmartScreen oynasida «More info», soʻng «Run anyway» tugmasini bosing. Fayllarning SHA-256 summasi GitHubdagi reliz sahifasida koʻrsatilgan.",
+    q4: "Yangi alifbo qachondan kuchga kiradi?", a4: "2027-yil 22-apreldan. Unda oʻ, gʻ, sh, ch oʻrniga Ö, Ğ, Ş, Ç yoziladi.",
     free_title: "Hammasi bepul. Hech qanday cheklov yoʻq.",
     free_sub: "Pullik tarif yoʻq va boʻlmaydi: yozuv ochiq kodli loyiha.",
     free_1: "Cheksiz matn: soʻz soni cheklanmagan",
@@ -273,8 +296,15 @@
     f_license: "Ochiq kod, MIT litsenziyasi.", f_privacy: "Maxfiylik",
   }, {
     nav_convert: "Перевести", nav_download: "Скачать", nav_ai: "ИИ-ассистенты",
-    hero_title: "Кириллица, латиница и новый алфавит:",
-    hero_lead: "С 22 апреля 2027 года новый алфавит официален. yozuv мгновенно переводит текст, файлы Word и PDF: здесь, на телефоне, компьютере, в браузере, Word, Telegram и ИИ-ассистентах. Бесплатно, без ограничений, текст не покидает устройство.",
+    hero_title: "Переведите текст на новый алфавит:",
+    hero_lead: "Напишите текст или перетащите файл Word, PowerPoint, Excel: результат сразу. Кириллица и старая латиница тоже.",
+    hero_trust: "Бесплатно, открытый код · Текст не покидает устройство · Новый алфавит с 22 апреля 2027 года",
+    soon: "Скоро", mac_soon: "Файл для macOS ещё собирается. Пока пользуйтесь веб-приложением.",
+    faq_title: "Частые вопросы",
+    q1: "Мой текст куда-то отправляется?", a1: "На сайте и в приложениях текст и файлы переводятся на вашем устройстве. Исключение: чтобы прочитать текст на картинке, она отправляется на сервер. Отправленное Telegram-боту переводится на сервере. Ничего не сохраняется.",
+    q2: "Не сломаются ли формулы в Excel?", a2: "Нет. Переводятся только текстовые ячейки: формулы, числа, даты, цвета и ширина столбцов не меняются.",
+    q3: "Что делать, если Windows предупреждает?", a3: "В окне SmartScreen нажмите «More info», затем «Run anyway». Суммы SHA-256 указаны на странице релиза в GitHub.",
+    q4: "Когда вступает в силу новый алфавит?", a4: "22 апреля 2027 года. Вместо oʻ, gʻ, sh, ch пишутся Ö, Ğ, Ş, Ç.",
     free_title: "Всё бесплатно. Никаких ограничений.",
     free_sub: "Платного тарифа нет и не будет: yozuv — проект с открытым кодом.",
     free_1: "Текст любой длины", free_2: "Файлы Word, PDF и текстовые любого размера",
@@ -310,8 +340,15 @@
     f_author: "Автор:", f_contact: "Связь:", f_credit: "Создано с помощью Claude (Anthropic).", f_license: "Открытый код, лицензия MIT.", f_privacy: "Конфиденциальность",
   }, {
     nav_convert: "Convert", nav_download: "Download", nav_ai: "AI assistants",
-    hero_title: "Cyrillic, Latin and the new alphabet:",
-    hero_lead: "From 22 April 2027 the new alphabet is official. yozuv converts text, Word and PDF files instantly: here, on your phone and computer, in the browser, Word, Telegram and AI assistants. Free, unlimited, and your text never leaves your device.",
+    hero_title: "Convert your text to the new alphabet:",
+    hero_lead: "Type, or drop a Word, PowerPoint or Excel file: the result is instant. Cyrillic and old Latin too.",
+    hero_trust: "Free and open source · Your text stays on your device · New alphabet from 22 April 2027",
+    soon: "Coming soon", mac_soon: "The macOS file is still being built. Use the web app for now.",
+    faq_title: "Questions",
+    q1: "Is my text sent anywhere?", a1: "On the website and in the apps, text and files are converted on your device. The exception: to read text in a picture, the picture is sent to the server. What you send the Telegram bot is converted on the server. Nothing is stored.",
+    q2: "Will Excel formulas survive?", a2: "Yes. Only text cells are converted: formulas, numbers, dates, colours and column widths stay.",
+    q3: "What if Windows shows a warning?", a3: "In the SmartScreen window choose “More info”, then “Run anyway”. SHA-256 sums are listed on the GitHub release page.",
+    q4: "When does the new alphabet take effect?", a4: "On 22 April 2027. Ö, Ğ, Ş, Ç replace oʻ, gʻ, sh, ch.",
     free_title: "All free. No limits.",
     free_sub: "There is no paid plan and there won't be: yozuv is open source.",
     free_1: "Text of any length", free_2: "Word, PDF and text files of any size",
@@ -350,15 +387,29 @@
   document.getElementById("lang").append(languageSelect());
   mountConverter(document.getElementById("converter"));
 
-  // Downloads: direct links, the right one first
-  document.querySelectorAll("[data-dl]").forEach((a) => { a.href = url(a.dataset.dl); a.setAttribute("download", ""); });
+  // Downloads: direct links, the right one first; a file the release lacks says "coming soon"
   const os = detectOS();
   const OS_NAME = { windows: "Windows", mac: "macOS", linux: "Linux" };
   const MAIN = { windows: "windows", mac: "mac", linux: "deb" };
   const main = document.getElementById("dl-main");
-  function renderMain() {
-    if (MAIN[os]) { main.hidden = false; main.href = url(MAIN[os]); main.textContent = `${t("dl_for", OS_NAME[os])} · v${VERSION}`; }
+  let pending = new Set(PENDING);
+  function renderDownloads() {
+    document.querySelectorAll("[data-dl]").forEach((a) => {
+      const key = a.dataset.dl, soon = pending.has(key);
+      a.dataset.ext ??= a.textContent;
+      a.textContent = soon ? `${a.dataset.ext} · ${t("soon")}` : a.dataset.ext;
+      a.classList.toggle("pending", soon);
+      a.classList.toggle("main", !soon && ["windows", "mac", "deb", "extension"].includes(key));
+      if (soon) { a.removeAttribute("href"); a.removeAttribute("download"); a.setAttribute("aria-disabled", "true"); }
+      else { a.href = url(key); a.setAttribute("download", ""); a.removeAttribute("aria-disabled"); }
+    });
+    document.querySelector('[data-i="mac_soon"]').hidden = !pending.has("mac");
+    if (!MAIN[os]) return;
+    main.hidden = pending.has(MAIN[os]);                  // the card below says why
+    main.href = url(MAIN[os]);
+    main.textContent = `${t("dl_for", OS_NAME[os])} · v${VERSION}`;
   }
+  pendingFiles().then((keys) => { pending = new Set(keys); renderDownloads(); });
   document.querySelector(`.card[data-os="${os}"]`)?.classList.add("me");
 
   // Install as an app (Chrome, Edge, Android)
@@ -396,7 +447,7 @@
     });
   });
 
-  function page() { applyI18n(document.body); renderMain(); }
+  function page() { applyI18n(document.body); renderDownloads(); }
   onLang(page); page();
 </script>
 </body>

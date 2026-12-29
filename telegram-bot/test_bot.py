@@ -1,7 +1,11 @@
 """Offline tests: fake Bot API, no network."""
 import io
 import sys
+import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import bot  # noqa: E402
@@ -69,7 +73,7 @@ def test_rejects_other_files():
     f = Fake()
     msg = {"message_id": 4, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "c.exe", "file_size": 10}}
     bot.handle({"message": msg}, f.api, f.upload, lambda *a: b"")
-    assert "ögira olmayman" in f.calls[0][1]["text"] and "PDF" in f.calls[0][1]["text"]
+    assert "oʻgira olmayman" in f.calls[0][1]["text"] and "PDF" in f.calls[0][1]["text"]
 
 
 def test_setup_endpoint(monkeypatch, asgi):
@@ -111,7 +115,8 @@ def test_webhook_checks_secret_and_handles_update(monkeypatch, asgi):
 
 def test_profile_texts_fit_telegram_limits():
     for lang, p in bot.PROFILE.items():
-        assert len(p["name"]) <= 64 and len(p["description"]) <= 512 and len(p["short"]) <= 120, lang
+        if not lang:
+            assert len(p["name"]) <= 64 and len(p["description"]) <= 512 and len(p["short"]) <= 120
         assert all(len(d) <= 256 for _, d in p["commands"])
 
 
@@ -120,8 +125,9 @@ def test_configure_profile_sets_every_language():
     out = bot.configure_profile(f.api)
     assert set(out) == {"default", "ru", "en", "menu_button"}
     methods = [m for m, _ in f.calls]
-    assert methods.count("setMyDescription") == 3 and methods.count("setMyCommands") == 3
-    assert {p.get("language_code") for m, p in f.calls} == {None, "ru", "en"}
+    assert methods.count("setMyCommands") == 1 and methods.count("deleteMyCommands") == 2
+    # ru/en profiles are cleared, so every Telegram app shows the Uzbek one
+    assert all(p["description"] == "" for m, p in f.calls if m == "setMyDescription" and p.get("language_code"))
 
 
 def test_app_button_in_private_chats_only():
@@ -159,12 +165,18 @@ def test_text_already_in_new_alphabet_offers_buttons():
     assert [b["callback_data"] for b in p["reply_markup"]["inline_keyboard"][0]] == ["to:new", "to:latin", "to:cyrillic"]
 
 
-def test_replies_in_users_language():
-    f = Fake(picked=None)   # no language picked yet: Telegram's language is used
+def test_uzbek_by_default_whatever_the_telegram_language():
+    f = Fake(picked=None)
     bot.handle(_msg("/help", lang="ru"), f.api)
     bot.handle(_msg("Toshkent", lang="en"), f.api)
+    assert f.calls[0][1]["text"].startswith("Assalomu alaykum")
+    assert f.calls[1][1]["reply_markup"]["inline_keyboard"][0][0]["text"].endswith("Yangi alifbo")
+
+
+def test_picked_language_is_used():
+    f = Fake(picked="ru")
+    bot.handle(_msg("/help"), f.api)
     assert f.calls[0][1]["text"].startswith("Здравствуйте")
-    assert f.calls[1][1]["reply_markup"]["inline_keyboard"][0][2]["text"] == "Cyrillic"
 
 
 def test_groups_answer_commands_only():
@@ -370,19 +382,67 @@ def test_channel_commands_skip_and_unchanged():
     assert [c[0] for c in g.calls] == ["editMessageCaption"] and g.calls[0][1]["caption"] == "şahar"
 
 
-def test_pptx_document():
-    import io
-    import zipfile
+A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
 
-    ns = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-    deck = io.BytesIO()
-    with zipfile.ZipFile(deck, "w") as z:
-        z.writestr("ppt/presentation.xml", f"<x {ns}/>")
-        z.writestr("ppt/slides/slide1.xml", f"<x {ns}><a:p><a:r><a:t>shahar</a:t></a:r></a:p></x>")
-    sent = []
-    msg = {"message_id": 3, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "b.pptx", "file_size": 10}}
-    bot.handle_document(msg, lambda *a, **k: None, lambda *a, **k: sent.append((a, k)), lambda *a: deck.getvalue())
-    args, _ = sent[0]
-    assert args[2] == "b_yangi.pptx"
-    with zipfile.ZipFile(io.BytesIO(args[3])) as z:
-        assert "şahar" in z.read("ppt/slides/slide1.xml").decode("utf-8")
+
+def _deck(title, bullets, cells):
+    """A .pptx with a title, a bulleted list and a table, shaped like PowerPoint writes them."""
+    par = lambda text, extra="": f'<a:p>{extra}<a:r><a:rPr lang="uz" b="1"/><a:t>{text}</a:t></a:r></a:p>'
+    shape = lambda kind, body: (f'<p:sp><p:nvSpPr><p:nvPr><p:ph type="{kind}"/></p:nvPr></p:nvSpPr>'
+                                f'<p:txBody><a:bodyPr/>{body}</p:txBody></p:sp>')
+    rows = "".join('<a:tr h="1">' + "".join(f"<a:tc><a:txBody><a:bodyPr/>{par(c)}</a:txBody></a:tc>" for c in row)
+                   + "</a:tr>" for row in cells)
+    slide = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld {A} {P}><p:cSld><p:spTree>'
+             + shape("title", par(title))
+             + shape("body", "".join(par(b, '<a:pPr lvl="1"><a:buChar char="•"/></a:pPr>') for b in bullets))
+             + f"<p:graphicFrame><a:graphic><a:graphicData><a:tbl>{rows}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
+             + "</p:spTree></p:cSld></p:sld>")
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("ppt/presentation.xml", f"<p:presentation {P}/>")
+        z.writestr("ppt/slides/slide1.xml", slide)
+        z.writestr("ppt/media/image1.png", b"\x89PNG shahar")
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("target, title, bullets, cells, expected, name", [
+    ("cyrillic", "Oʻzbekiston shaharlari", ["Toshkent shahri", "Bogʻ va choy"], [["Shahar", "Aholi"], ["Guliston", "100 &amp; &lt;5"]],
+     ["Ўзбекистон шаҳарлари", "Тошкент шаҳри", "Боғ ва чой", "Шаҳар", "Аҳоли", "Гулистон", "100 & <5"], "b_kirill.pptx"),
+    ("latin", "Ўзбекистон шаҳарлари", ["Тошкент шаҳри", "Боғ ва чой"], [["Шаҳар", "Аҳоли"], ["Гулистон", "100 &amp; &lt;5"]],
+     ["Oʻzbekiston shaharlari", "Toshkent shahri", "Bogʻ va choy", "Shahar", "Aholi", "Guliston", "100 & <5"], "b_lotin.pptx"),
+])
+def test_pptx_smoke_both_directions(target, title, bullets, cells, expected, name):
+    deck = _deck(title, bullets, cells)
+    f = Fake()
+    msg = {"message_id": 3, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "b.pptx", "file_size": len(deck)}}
+    bot.handle_document(msg, f.api, f.upload, lambda *a: deck, target)
+    sent = f.calls[-1][1]
+    assert sent["filename"] == name
+    with zipfile.ZipFile(io.BytesIO(sent["data"])) as z, zipfile.ZipFile(io.BytesIO(deck)) as old:
+        assert z.namelist() == old.namelist()
+        for part in z.namelist():
+            if part.endswith(".xml"):
+                ElementTree.fromstring(z.read(part))          # still well-formed
+        slide = ElementTree.fromstring(z.read("ppt/slides/slide1.xml"))
+        ns = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+        assert [t.text for t in slide.iter(ns + "t")] == expected
+        assert len(list(slide.iter(ns + "tc"))) == 4 and len(list(slide.iter(ns + "buChar"))) == 2
+        assert all(r.get("b") == "1" for r in slide.iter(ns + "rPr"))
+        assert z.read("ppt/media/image1.png") == old.read("ppt/media/image1.png")
+
+
+def test_xlsx_document():
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    book = io.BytesIO()
+    with zipfile.ZipFile(book, "w") as z:
+        z.writestr("xl/workbook.xml", f"<workbook {ns}/>")
+        z.writestr("xl/sharedStrings.xml", f"<sst {ns}><si><t>shahar</t></si></sst>")
+        z.writestr("xl/worksheets/sheet1.xml", f'<worksheet {ns}><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row></sheetData></worksheet>')
+    f = Fake()
+    msg = {"message_id": 3, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "c.xlsx", "file_size": 10}}
+    bot.handle_document(msg, f.api, f.upload, lambda *a: book.getvalue())
+    sent = f.calls[-1][1]
+    assert sent["filename"] == "c_yangi.xlsx"
+    with zipfile.ZipFile(io.BytesIO(sent["data"])) as z:
+        assert "şahar" in z.read("xl/sharedStrings.xml").decode()

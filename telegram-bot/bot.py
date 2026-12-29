@@ -3,7 +3,7 @@
 Features: convert messages and photo captions (buttons switch between scripts); /yangi, /lotin, /kirill
 with text or as a reply (works in groups, where only commands are answered); inline mode in any chat;
 .docx, .txt, .srt, .md and .csv files, and the text of PDFs as a Word file, with buttons for the other scripts; the converter app as a Mini App;
-replies in Uzbek, Russian or English from the user's Telegram language. Text is never stored or logged.
+replies in Uzbek, or in Russian or English once picked with /lang. Text is never stored or logged.
 """
 from __future__ import annotations
 
@@ -19,6 +19,11 @@ from yozuv import convert
 from yozuv.docx import convert_docx, convert_runs
 from yozuv.pptx import convert_pptx
 
+try:                        # Excel needs a yozuv release newer than 0.1.7; until then .xlsx is refused politely
+    from yozuv.xlsx import convert_xlsx
+except ImportError:
+    convert_xlsx = None
+
 TOKEN = os.environ.get("BOT_TOKEN", "")
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "yozuvbot")
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -32,47 +37,47 @@ COMMANDS = {"/yangi": "new", "/new": "new", "/lotin": "latin", "/latin": "latin"
 TEXT_FILES = {".txt", ".srt", ".md", ".csv"}
 FILE_TAG = {"new": "yangi", "latin": "lotin", "cyrillic": "kirill"}
 
-# Replies in the user's Telegram language: Uzbek (default), Russian, English.
+# Replies in Uzbek (1995 Latin) by default; Russian or English once picked with /lang.
 TEXTS = {
     "uz": {
         "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
-        "lang_saved": "Til: özbekça ✓. Keyin /lang bilan özgartiriş mumkin.",
-        "ocr_fail": "Rasmda matn topilmadi. Aniqroq rasm yoki matnning özini yuboring.",
-        "start": ("Assalomu alaykum! 👋\nMen özbekça matnni yangi alifboga (Ö, Ğ, Ş, Ç) ögiraman.\n\n"
-                  "1️⃣ Matnni şu yerga yozing yoki nusxalab qöying: kirillda ham, lotinda ham bölaveradi.\n"
+        "lang_saved": "Til: oʻzbekcha ✓. Keyin /lang bilan oʻzgartirish mumkin.",
+        "ocr_fail": "Rasmda matn topilmadi. Aniqroq rasm yoki matnning oʻzini yuboring.",
+        "start": ("Assalomu alaykum! 👋\nMen oʻzbekcha matnni yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiraman.\n\n"
+                  "1️⃣ Matnni shu yerga yozing yoki nusxalab qoʻying: kirillda ham, lotinda ham boʻlaveradi.\n"
                   "2️⃣ Men uni darhol yangi alifboda qaytaraman.\n"
-                  "3️⃣ Lotin yoki kirill kerak bölsa, javob tagidagi tugmani bosing.\n\n"
-                  "📄 Word, PDF, .txt fayl yoki 📷 rasm (skrinşot) yuborsangiz, uni ham ögiraman.\n\n"
-                  "Sinab köring: pastdagi «Misol» tugmasini bosing."),
-        "help": ("Assalomu alaykum! Men özbekça matnni 2027-yilgi yangi alifboga ögirib beraman.\n\n"
+                  "3️⃣ Lotin yoki kirill kerak boʻlsa, javob tagidagi tugmani bosing.\n\n"
+                  "📄 Word, PDF, .txt fayl yoki 📷 rasm (skrinshot) yuborsangiz, uni ham oʻgiraman.\n\n"
+                  "Sinab koʻring: pastdagi «Misol» tugmasini bosing."),
+        "help": ("Assalomu alaykum! Men oʻzbekcha matnni 2027-yilgi yangi alifboga oʻgirib beraman.\n\n"
                   "Kirill yoki eski lotin yozuvidagi matnni yuboring: yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
-                  "Tugmalar bilan eski lotin yoki kirill yozuviga ham ötkaziş mumkin.\n\n"
-                  "Word (.docx) fayllarni formatini saqlab ögiraman. PDF faylning matnini Word faylda qaytaraman. "
-                  ".txt, .srt (subtitr), .md va .csv fayllar ham bölaveradi.\n\n"
+                  "Tugmalar bilan eski lotin yoki kirill yozuviga ham oʻtkazish mumkin.\n\n"
+                  "Word (.docx) fayllarni formatini saqlab oʻgiraman. PDF faylning matnini Word faylda qaytaraman. "
+                  ".txt, .srt (subtitr), .md va .csv fayllar ham boʻlaveradi.\n\n"
                   "Guruhlarda: xabarga javoban /yangi, /lotin yoki /kirill yozing.\n"
-                  "Istalgan çatda: @{bot} va matn.\n\n"
-                  "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga örnatiş, AI yordamçilarga "
-                  "(Claude, ChatGPT) ulaş: yozuv-bot.vercel.app\n\n"
-                  "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi.\n\n📢 Kanal: botni admin qiling («Xabarlarni tahrirlash» ruxsati bilan), har bir post yangi alifboga ögiriladi. Postni özgartirmaslik uchun #asl qöşing; /lotin yoki /kirill bilan boşlangan post şu yozuvga ögiriladi."),
+                  "Istalgan chatda: @{bot} va matn.\n\n"
+                  "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga oʻrnatish, AI yordamchilarga "
+                  "(Claude, ChatGPT) ulash: yozuv-bot.vercel.app\n\n"
+                  "Yangi alifbo 2027-yil 22-apreldan kuchga kiradi. Matnlaringiz saqlanmaydi.\n\n📢 Kanal: botni admin qiling («Xabarlarni tahrirlash» ruxsati bilan), har bir post yangi alifboga oʻgiriladi. Postni oʻzgartirmaslik uchun #asl qoʻshing; /lotin yoki /kirill bilan boshlangan post shu yozuvga oʻgiriladi."),
         "labels": {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"},
-        "already": "Matn allaqaçon yangi alifboda. Eski lotin yoki kirill kerak bölsa, tugmani bosing.",
-        "review": "⚠️ Tekşirib köring: {words}",
-        "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki ögiriladigan xabarga javoban yuboring.",
-        "only_files": "Bu turdagi faylni ögira olmayman. Word (.docx), PowerPoint (.pptx), PDF yoki matn (.txt) fayl yuboring.",
-        "old_word": "Bu eski Word fayli (.doc). Uni Word’da oçib, «Saqlaş» → «Word hujjati (.docx)» qilib qayta yuboring.",
-        "pdf_scanned": "Bu PDF faylda matn yöq: u skaner qilingan rasmga öxşaydi. Rasmdagi matnni öqiy olmayman.",
+        "already": "Matn allaqachon yangi alifboda. Eski lotin yoki kirill kerak boʻlsa, tugmani bosing.",
+        "review": "⚠️ Tekshirib koʻring: {words}",
+        "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki oʻgiriladigan xabarga javoban yuboring.",
+        "only_files": "Bu turdagi faylni oʻgira olmayman. Word (.docx), PowerPoint (.pptx), PDF yoki matn (.txt) fayl yuboring.",
+        "old_word": "Bu eski Word fayli (.doc). Uni Word’da ochib, «Saqlash» → «Word hujjati (.docx)» qilib qayta yuboring.",
+        "pdf_scanned": "Bu PDF faylda matn yoʻq: u skaner qilingan rasmga oʻxshaydi. Rasmdagi matnni oʻqiy olmayman.",
         "pdf_note": "PDF faylning matni Word faylda (bezaklari saqlanmaydi).",
-        "send_text": "Menga matn yoki fayl yuboring: men uni yangi alifboga ögiraman.",
+        "send_text": "Menga matn yoki fayl yuboring: men uni yangi alifboga oʻgiraman.",
         "demo_button": "✍️ Misol",
         "help_button": "❓ Batafsil",
         "demo": "Ўзбекистон — гўзал юрт. Шаҳар ва қишлоқларда чойхоналар бор.",
-        "too_big": "Fayl juda katta (20 MB dan oşmasin).",
-        "bad_file": "Faylni öqib bölmadi. U buzilmaganini tekşiring va qaytadan yuboring.",
+        "too_big": "Fayl juda katta (20 MB dan oshmasin).",
+        "bad_file": "Faylni oʻqib boʻlmadi. U buzilmaganini tekshiring va qaytadan yuboring.",
         "done": "Tayyor ✓ {label}",
         "lost_text": "Asl matn topilmadi. Matnni qaytadan yuboring.",
         "lost_file": "Asl fayl topilmadi. Faylni qaytadan yuboring.",
-        "app": "Ilovada matnni yozing yoki qöying: natija darhol çiqadi.",
-        "app_button": "Ilovani oçiş",
+        "app": "Ilovada matnni yozing yoki qoʻying: natija darhol chiqadi.",
+        "app_button": "Ilovani ochish",
     },
     "ru": {
         "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
@@ -157,12 +162,9 @@ TEXTS = {
 }
 START = TEXTS["uz"]["start"]
 LABELS = TEXTS["uz"]["labels"]
-_RU_READERS = {"ru", "uk", "be", "kk", "ky", "tg"}
-
-
 def lang_of(user: dict | None) -> str:
-    code = ((user or {}).get("language_code") or "uz").split("-")[0].lower()
-    return "uz" if code == "uz" else "ru" if code in _RU_READERS else "en"
+    """Uzbek for everyone until they pick another language with /lang."""
+    return "uz"
 
 
 def t(lang: str, key: str, **kw) -> str:
@@ -172,7 +174,7 @@ def t(lang: str, key: str, **kw) -> str:
 # --------------------------------------------------------------------------- Chosen language
 # The language a user picked with /lang is kept in Telegram itself, as the chat's own command menu
 # (setMyCommands with a chat scope), so the bot needs no database and the menu shows in that language.
-LANG_BUTTONS = {"inline_keyboard": [[{"text": "🇺🇿 Özbekça", "callback_data": "lang:uz"},
+LANG_BUTTONS = {"inline_keyboard": [[{"text": "🇺🇿 Oʻzbekcha", "callback_data": "lang:uz"},
                                      {"text": "🇷🇺 Русский", "callback_data": "lang:ru"},
                                      {"text": "🇬🇧 English", "callback_data": "lang:en"}]]}
 _LANG_CACHE: dict = {}
@@ -203,45 +205,27 @@ def save_lang(chat, lang: str, api_fn) -> None:
     _LANG_CACHE[chat] = lang
 
 
-# Bot profile shown in Telegram, per app language ("" = default, used for Uzbek and everyone else).
+# Bot profile shown in Telegram ("", Uzbek, for everyone) and the command menus /lang switches between.
 # Limits: name 64, description 512, short description 120 characters.
 PROFILE = {
     "": {
         "name": "Yozuv — yangi alifbo",
-        "description": ("Özbekça matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) ögiradi.\n\n"
+        "description": ("Oʻzbekcha matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiradi.\n\n"
                         "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
-                        "• Tugmalar bilan eski lotin va kirill yozuviga ham ötkazadi\n"
-                        "• Word (.docx) fayllarni formatini saqlab ögiradi; PDF, .txt va rasmlar (skrinşot, foto) ham\n"
-                        "• Istalgan çatda: @yozuv_official_bot va matn\n"
+                        "• Tugmalar bilan eski lotin va kirill yozuviga ham oʻtkazadi\n"
+                        "• Word (.docx) fayllarni formatini saqlab oʻgiradi; PDF, .txt va rasmlar (skrinshot, foto) ham\n"
+                        "• Istalgan chatda: @yozuv_official_bot va matn\n"
                         "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                        "Yangi alifbo 2027-yil 22-apreldan kuçga kiradi. Matnlaringiz saqlanmaydi."),
-        "short": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga ögiradi. Word fayllar ham.",
-        "commands": [("start", "Bot haqida"), ("app", "Ilovani oçiş"), ("yangi", "Yangi alifboga (javoban ham)"),
-                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("lang", "Til / Язык / Language"), ("help", "Qanday foydalaniş")],
+                        "Yangi alifbo 2027-yil 22-apreldan kuchga kiradi. Matnlaringiz saqlanmaydi."),
+        "short": "Oʻzbekcha matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga oʻgiradi. Word fayllar ham.",
+        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("yangi", "Yangi alifboga (javoban ham)"),
+                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("lang", "Til / Yazik / Language"), ("help", "Qanday foydalanish")],
     },
     "ru": {
-        "name": "Yozuv — новый узбекский алфавит",
-        "description": ("Конвертирует узбекский текст в новый латинский алфавит 2027 года (Ö, Ğ, Ş, Ç).\n\n"
-                        "• Отправьте текст на кириллице или старой латинице — бот вернёт его в новом алфавите\n"
-                        "• Кнопками можно переключить на старую латиницу или кириллицу\n"
-                        "• Переводит файлы Word (.docx) с сохранением оформления, а также PDF, .txt и фото (скриншоты)\n"
-                        "• В любом чате: @yozuv_official_bot и текст\n"
-                        "• Сайт и подключение к ИИ (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                        "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются."),
-        "short": "Узбекский текст: новый алфавит (Ö Ğ Ş Ç), старая латиница и кириллица. Файлы Word тоже.",
         "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("yangi", "В новый алфавит (можно ответом)"),
                      ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("lang", "Язык / Til / Language"), ("help", "Как пользоваться")],
     },
     "en": {
-        "name": "Yozuv — new Uzbek alphabet",
-        "description": ("Converts Uzbek text to the 2027 Latin alphabet (Ö, Ğ, Ş, Ç).\n\n"
-                        "• Send text in Cyrillic or the old Latin alphabet and get it back in the new one\n"
-                        "• Buttons switch it to the old Latin alphabet or Cyrillic\n"
-                        "• Converts Word (.docx) files keeping their formatting, plus PDF, .txt and photos (screenshots)\n"
-                        "• In any chat: @yozuv_official_bot followed by your text\n"
-                        "• Website and AI assistants (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                        "The new alphabet takes effect on 22 April 2027. Your texts are not stored."),
-        "short": "Converts Uzbek text between the new alphabet (Ö Ğ Ş Ç), the old Latin alphabet and Cyrillic. Word files too.",
         "commands": [("start", "About the bot"), ("app", "Open the app"), ("yangi", "To the new alphabet (also as a reply)"),
                      ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("lang", "Language / Til / Язык"), ("help", "How to use it")],
     },
@@ -249,16 +233,23 @@ PROFILE = {
 
 
 def configure_profile(api_fn=None) -> dict:
-    """Set the bot's name, descriptions and commands in every language. Returns Telegram's answers."""
+    """Set the bot's Uzbek name, descriptions and commands, and clear any per-language profile so that
+    every Telegram app shows the Uzbek one. Returns Telegram's answers."""
     api_fn = api_fn or api
-    results = {}
-    for lang, p in PROFILE.items():
-        extra = {"language_code": lang} if lang else {}
-        results[lang or "default"] = {
-            "name": api_fn("setMyName", name=p["name"], **extra).get("ok"),
-            "description": api_fn("setMyDescription", description=p["description"], **extra).get("ok"),
-            "short_description": api_fn("setMyShortDescription", short_description=p["short"], **extra).get("ok"),
-            "commands": api_fn("setMyCommands", commands=[{"command": c, "description": d} for c, d in p["commands"]], **extra).get("ok"),
+    p = PROFILE[""]
+    commands = [{"command": c, "description": d} for c, d in p["commands"]]
+    results = {"default": {
+        "name": api_fn("setMyName", name=p["name"]).get("ok"),
+        "description": api_fn("setMyDescription", description=p["description"]).get("ok"),
+        "short_description": api_fn("setMyShortDescription", short_description=p["short"]).get("ok"),
+        "commands": api_fn("setMyCommands", commands=commands).get("ok"),
+    }}
+    for code in ("ru", "en"):
+        results[code] = {
+            "name": api_fn("setMyName", name="", language_code=code).get("ok"),
+            "description": api_fn("setMyDescription", description="", language_code=code).get("ok"),
+            "short_description": api_fn("setMyShortDescription", short_description="", language_code=code).get("ok"),
+            "commands": api_fn("deleteMyCommands", language_code=code).get("ok"),
         }
     # The button left of the message box opens the converter app inside Telegram.
     results["menu_button"] = api_fn("setChatMenuButton", menu_button={
@@ -672,8 +663,11 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
     if suffix == ".doc":
         api_fn("sendMessage", chat_id=chat, text=t(lang, "old_word"), reply_to_message_id=msg["message_id"])
         return
-    if suffix not in (".docx", ".pptx", ".pdf") and suffix not in TEXT_FILES:
-        api_fn("sendMessage", chat_id=chat, text=t(lang, "only_files"), reply_to_message_id=msg["message_id"])
+    if suffix not in (".docx", ".pptx", ".pdf", *((".xlsx",) if convert_xlsx else ())) and suffix not in TEXT_FILES:
+        text = t(lang, "only_files")
+        if convert_xlsx:
+            text = text.replace("(.pptx)", "(.pptx), Excel (.xlsx)")
+        api_fn("sendMessage", chat_id=chat, text=text, reply_to_message_id=msg["message_id"])
         return
     if doc.get("file_size", 0) > MAX_FILE:
         api_fn("sendMessage", chat_id=chat, text=t(lang, "too_big"), reply_to_message_id=msg["message_id"])
@@ -703,6 +697,12 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
                 src, dst = Path(d) / "in.pptx", Path(d) / "out.pptx"
                 src.write_bytes(data)
                 convert_pptx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), ""
+        elif suffix == ".xlsx":
+            with tempfile.TemporaryDirectory() as d:
+                src, dst = Path(d) / "in.xlsx", Path(d) / "out.xlsx"
+                src.write_bytes(data)
+                convert_xlsx(str(src), str(dst), target)
                 out, note = dst.read_bytes(), ""
         else:
             with tempfile.TemporaryDirectory() as d:

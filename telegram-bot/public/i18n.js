@@ -27,7 +27,7 @@ const UZ = {
   out_empty: "Natija shu yerda chiqadi",
   keys: "Klaviaturada yoʻq harflar",
   file: "Fayl",
-  file_hint: "Word (.docx), PowerPoint (.pptx), PDF, .txt, .srt, .md, .csv. Fayl brauzerdan chiqmaydi.",
+  file_hint: "Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, .txt, .srt, .md, .csv. Fayl brauzerdan chiqmaydi.",
   clear: "Tozalash",
   copy: "Nusxalash",
   copied: "Nusxa olindi",
@@ -64,9 +64,17 @@ const UZ = {
   file_same: "{0}: oʻzgaradigan matn yoʻq, yuklab olindi",
   file_bad_pptx: "Bu PowerPoint (.pptx) fayl emas yoki buzilgan.",
   file_bad_docx: "Bu Word (.docx) fayl emas yoki buzilgan. Eski .doc faylni Wordda .docx qilib saqlang.",
-  file_unsupported: "Bu fayl turi oʻgirilmaydi. Word (.docx), PowerPoint (.pptx), PDF, rasm, .txt, .srt, .md yoki .csv tanlang.",
+  file_unsupported: "Bu fayl turi oʻgirilmaydi. Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, rasm, .txt, .srt, .md yoki .csv tanlang.",
   file_failed: "{0}: oʻgirib boʻlmadi",
   print_title: "yozuv natijasi",
+  paste: "Joylash",
+  paste_fail: "Brauzer ruxsat bermadi: Ctrl + V bosing.",
+  file_bad_xlsx: "Bu Excel (.xlsx) fayl emas yoki buzilgan.",
+  preview_title: "Koʻrib chiqing: {0}",
+  preview_download: "Yuklab olish",
+  preview_cancel: "Bekor qilish",
+  preview_more: "… yana {0} qator",
+  preview_empty: "Faylda oʻgiriladigan matn topilmadi.",
 };
 
 const RU = {
@@ -94,7 +102,7 @@ const RU = {
   out_empty: "Здесь появится результат",
   keys: "Буквы, которых нет на клавиатуре",
   file: "Файл",
-  file_hint: "Word (.docx), PowerPoint (.pptx), PDF, .txt, .srt, .md, .csv. Файл не покидает браузер.",
+  file_hint: "Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, .txt, .srt, .md, .csv. Файл не покидает браузер.",
   clear: "Очистить",
   copy: "Копировать",
   copied: "Скопировано",
@@ -131,9 +139,17 @@ const RU = {
   file_same: "{0}: менять нечего, файл скачан",
   file_bad_pptx: "Это не файл PowerPoint (.pptx) или он повреждён.",
   file_bad_docx: "Это не файл Word (.docx) или он повреждён. Старый .doc сохраните в Word как .docx.",
-  file_unsupported: "Этот тип файла не поддерживается. Выберите Word (.docx), PowerPoint (.pptx), PDF, изображение, .txt, .srt, .md или .csv.",
+  file_unsupported: "Этот тип файла не поддерживается. Выберите Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, изображение, .txt, .srt, .md или .csv.",
   file_failed: "{0}: не удалось перевести",
   print_title: "Результат yozuv",
+  paste: "Вставить",
+  paste_fail: "Браузер не разрешил: нажмите Ctrl + V.",
+  file_bad_xlsx: "Это не файл Excel (.xlsx) или он повреждён.",
+  preview_title: "Проверьте: {0}",
+  preview_download: "Скачать",
+  preview_cancel: "Отмена",
+  preview_more: "… ещё строк: {0}",
+  preview_empty: "В файле нет текста для перевода.",
 };
 
 const EN = {
@@ -161,7 +177,7 @@ const EN = {
   out_empty: "The result appears here",
   keys: "Letters missing from your keyboard",
   file: "File",
-  file_hint: "Word (.docx), PowerPoint (.pptx), PDF, .txt, .srt, .md, .csv. Files never leave your browser.",
+  file_hint: "Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, .txt, .srt, .md, .csv. Files never leave your browser.",
   clear: "Clear",
   copy: "Copy",
   copied: "Copied",
@@ -198,13 +214,21 @@ const EN = {
   file_same: "{0}: nothing to change, downloaded",
   file_bad_pptx: "This is not a PowerPoint (.pptx) file, or it is damaged.",
   file_bad_docx: "This is not a Word (.docx) file, or it is damaged. Save an old .doc file as .docx in Word.",
-  file_unsupported: "This file type cannot be converted. Choose Word (.docx), PowerPoint (.pptx), PDF, an image, .txt, .srt, .md or .csv.",
+  file_unsupported: "This file type cannot be converted. Choose Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PDF, an image, .txt, .srt, .md or .csv.",
   file_failed: "{0}: could not convert",
   print_title: "yozuv result",
+  paste: "Paste",
+  paste_fail: "The browser did not allow it: press Ctrl + V.",
+  file_bad_xlsx: "This is not an Excel (.xlsx) file, or it is damaged.",
+  preview_title: "Preview: {0}",
+  preview_download: "Download",
+  preview_cancel: "Cancel",
+  preview_more: "… {0} more lines",
+  preview_empty: "No text to convert in this file.",
 };
 
 // Names, keys, file types and marks that stay as written in every script
-const KEEP = ["", "o", "g", "PDF", "Word", "docx", "PowerPoint", "pptx", "txt", "srt", "md", "csv", "zip", "exe", "msi", "dmg", "deb", "rpm", "AppImage",
+const KEEP = ["", "o", "g", "PDF", "Word", "docx", "Excel", "xlsx", "SmartScreen", "More", "info", "Run", "anyway", "PowerPoint", "pptx", "txt", "srt", "md", "csv", "zip", "exe", "msi", "dmg", "deb", "rpm", "AppImage",
   "Ctrl", "Enter", "Alt", "Shift", "Y", "Unicode", "Telegram", "Claude", "ChatGPT", "Cursor", "VS", "Code", "Settings", "Connectors",
   "Apps", "Developer", "mode", "Add", "custom", "connector", "yozuv", "MCP", "uv", "Desktop", "Chrome", "Safari", "Edge", "Yandex",
   "Opera", "Brave", "Load", "unpacked", "Install", "app", "Ubuntu", "Debian", "Fedora", "Windows", "macOS", "Linux", "Apple",
@@ -217,8 +241,8 @@ const mapAll = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) 
 
 // Oʻzbekcha in each script; the language names stay in their own script
 export const LANGS = {
-  "uz": { ...mapAll(UZ, toNew), lang_name: "Özbekça" },
   "uz-Latn": { ...UZ },
+  "uz": { ...mapAll(UZ, toNew), lang_name: "Özbekça" },
   "uz-Cyrl": { ...mapAll(UZ, toCyrillic), lang_name: "Ўзбекча" },
   "ru": { ...RU },
   "en": { ...EN },
@@ -243,10 +267,7 @@ function initial() {
   if (hl && LANGS[hl]) { store.set("yozuv-lang", hl); return hl; }
   const saved = store.get("yozuv-lang");
   if (saved && LANGS[saved]) return saved;
-  const nav = (navigator.language || "").toLowerCase();
-  if (nav.startsWith("ru")) return "ru";
-  if (nav.startsWith("en")) return "en";
-  return "uz";
+  return "uz-Latn";                                               // Uzbek until the visitor picks another
 }
 
 let current = initial();
@@ -264,7 +285,7 @@ export const onLang = (fn) => listeners.add(fn);
 
 /** Text for key, with {0}, {1}… filled in. */
 export function t(key, ...args) {
-  const s = LANGS[current][key] ?? LANGS.uz[key] ?? key;
+  const s = LANGS[current][key] ?? LANGS["uz-Latn"][key] ?? key;
   return s.replace(/\{(\d)\}/g, (_, i) => String(args[+i] ?? ""));
 }
 

@@ -72,6 +72,8 @@ def convert_on(page, *paths, to="new"):
     choose_files(page, *paths)
     with page.expect_download() as dl:
         page.click(f'[data-file-to="{to}"]')               # which script, asked after choosing
+        if Path(paths[0]).suffix.lower() in (".docx", ".pptx", ".xlsx") and len(paths) == 1:
+            page.click('[data-preview="ok"]')              # Office files are looked over first
     return dl.value
 
 
@@ -226,8 +228,68 @@ def test_interface_languages(site, lang, clear):
     page.close()
 
 
+def release_assets(page, *keys):
+    """Answer GitHub's release API with these downloads attached (the test never goes online)."""
+    import re
+    source = (PUBLIC / "downloads.js").read_text(encoding="utf-8")
+    version = re.search(r'VERSION = "([^"]+)"', source).group(1)
+    names = {k: v.replace("${VERSION}", version) for k, v in re.findall(r"(\w+): `([^`]+)`", source)}
+    page.route("https://api.github.com/**", lambda route: route.fulfill(
+        json={"assets": [{"name": names[k]} for k in (keys or names)]}, headers={"Access-Control-Allow-Origin": "*"}))
+
+
+def test_missing_download_says_coming_soon(site):
+    browser, url = site
+    page = browser.new_page()
+    release_assets(page, "windows", "msi", "deb", "rpm", "appimage", "extension")
+    page.goto(url + "/")
+    page.wait_for_selector('[data-dl="windows"][href]')
+    mac = page.locator('[data-dl="mac"]')
+    assert mac.get_attribute("href") is None and "Tez orada" in mac.inner_text()
+    assert "yigʻilmoqda" in page.inner_text('.card[data-os="mac"]')
+    page.close()
+    page = browser.new_page()
+    release_assets(page)                                     # the file arrives: the page heals by itself
+    page.goto(url + "/")
+    page.wait_for_selector('[data-dl="mac"][href$=".dmg"]')
+    page.close()
+
+
+def test_uzbek_latin_is_the_default_for_every_browser(site):
+    browser, url = site
+    page = browser.new_page(locale="ru-RU")
+    page.goto(url + "/")
+    page.wait_for_selector(".yz-src")
+    assert page.inner_text('[data-act="clear"]') == "Tozalash"
+    page.close()
+
+
+def test_excel_file_is_previewed_then_downloaded(site, tmp_path):
+    from test_xlsx import book, s as cell, sheet, values
+
+    src = tmp_path / "jadval.xlsx"
+    formula = '<c r="C1"><f>COUNTIF(A:A,"Guliston")</f><v>1</v></c>'
+    book(src, ["Тошкент шаҳри", "Guliston"], [sheet([cell("A1", 0) + cell("B1", 1) + formula])])
+    page = open_page(site)
+    choose_files(page, src)
+    page.click('[data-file-to="latin"]')
+    page.wait_for_selector(".yz-preview:not([hidden])")
+    assert "Toshkent shahri" in page.inner_text(".yz-preview")
+    with page.expect_download() as dl:
+        page.click('[data-preview="ok"]')
+    out = tmp_path / "out.xlsx"
+    dl.value.save_as(out)
+    assert values(out) == {"A1": "Toshkent shahri", "B1": "Guliston", "C1": "1"}
+    assert not page.errors
+    page.close()
+
+
 def test_download_links_point_to_this_release(site):
-    page = open_page(site, "/")
+    browser, url = site
+    page = browser.new_page()
+    release_assets(page)
+    page.goto(url + "/")
+    page.wait_for_selector('[data-dl="mac"][href]')
     hrefs = page.eval_on_selector_all("[data-dl]", "els => els.map((a) => a.href)")
     # the newest release in the changelog that has a date (published), not the version being worked on
     import re
@@ -273,3 +335,25 @@ def test_powerpoint_file_converts_in_the_browser(site, tmp_path):
         assert "Özb" in slide and ">yer<" in slide
         assert "shahar" in z.read("ppt/charts/chart1.xml").decode()
     assert not page.errors
+
+
+def test_browser_and_library_convert_a_table_workbook_the_same_way(site, tmp_path):
+    from test_xlsx import M, R, book, part, s as cell, sheet, values
+
+    table = (f'<table xmlns="{M}" ref="A1:B2"><tableColumns count="2"><tableColumn id="1" name="Shahar"/>'
+             '<tableColumn id="2" name="Narxi"/></tableColumns></table>')
+    rels = ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            f'<Relationship Id="rId1" Type="{R}/table" Target="../tables/table1.xml"/></Relationships>')
+    rows = [cell("A1", 0) + cell("B1", 1), cell("A2", 1) + '<c r="B2"><f>SUM(Jadval1[Narxi])</f><v>0</v></c>']
+    src = tmp_path / "jadval.xlsx"
+    book(src, ["Shahar", "Narxi"], [sheet(rows)],
+         parts={"xl/tables/table1.xml": table, "xl/worksheets/_rels/sheet1.xml.rels": rels})
+    page = open_page(site)
+    d = convert_on(page, src, to="cyrillic")
+    out = tmp_path / "out.xlsx"
+    d.save_as(out)
+    got = values(out)
+    assert (got["A1"], got["B1"], got["A2"]) == ("Шаҳар", "Narxi", "Нархи")
+    assert 'name="Шаҳар"' in part(out, "xl/tables/table1.xml").decode()
+    assert not page.errors
+    page.close()

@@ -116,3 +116,9 @@
   .yz-src { min-height: 170px; font-size: 17px; }
   .yz-out { font-size: 17px; max-height: none; }
 }
+.yz-card-tools [data-act="copy"] { display: inline-flex; align-items: center; width: auto; gap: 6px; padding: 0 10px; }
+.yz-icon-label { font: 600 14px/1 system-ui, sans-serif; }
+.yz-preview { margin-top: 14px; padding: 16px 18px; border-radius: 14px; background: var(--yz-paper); border: 1px solid var(--yz-gold); }
+.yz-preview h3 { margin: 0 0 8px; font-size: 17px; overflow-wrap: anywhere; }
+.yz-preview ol { max-height: 260px; overflow: auto; margin: 0 0 8px; padding-left: 28px; overflow-wrap: anywhere; }
+.yz-primary { background: var(--yz-accent); color: var(--yz-accent-ink); border-color: var(--yz-accent); }
