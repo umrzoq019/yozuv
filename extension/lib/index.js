@@ -28,7 +28,14 @@ const NEW_TO_OLD = { ö: "o" + TURNED_COMMA, ğ: "g" + TURNED_COMMA, ş: "sh", �
 
 const TLD = "(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)";
 const PROTECT = new RegExp(
-  `(?:https?:\\/\\/|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+|(?<!\\w)@\\w+|\`[^\`]*\`` +
+  `(?:https?:\\/\\/|www\\.)\\S+` +
+  `|(?<![\\w.+-])[\\w.+-]+@[\\w-]+\\.[\\w.-]+` +
+  `|(?<!\\w)@\\w+` +
+  `|(?<![\\p{L}\\p{N}_])#[\\p{L}\\p{M}\\p{N}_]+(?:[${AP}][\\p{L}\\p{M}\\p{N}_]+)*` +
+  `|(?<=\\]\\()[^\\s()]+` +
+  `|\`[^\`]*\`` +
+  `|(?<![\\w./-])[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+){2,}` +
+  `|(?<![\\w./-])[A-Za-z0-9_.-]+/[A-Za-z0-9_-]+\\.[A-Za-z0-9]{1,8}(?![A-Za-z0-9_-])` +
   `|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\\.)+(?:[a-z]{2,24}\\/[^\\s<>")\\]]*|${TLD}(?![A-Za-z0-9_-]))` +
   `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml|py|js|mjs|ts|tsx|jsx|json|yml|yaml|toml|md|txt|csv|html|css|xml|php|java|exe|apk|zip|rar|pdf|doc|docx|xls|xlsx|ppt|pptx|png|jpg|jpeg|gif|svg|webp|mp3|mp4)(?![A-Za-z0-9_-])` +
   `|(?<![A-Za-z0-9_\\\\])(?:[A-Za-z]:|\\\\\\\\[A-Za-z0-9_.$-]+)\\\\[^\\s"<>|]*|(?<![A-Za-z0-9_./<-])(?:~|\\.\\.?)?/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]*|</?[A-Za-z][A-Za-z0-9-]*\\s*/?>|<[A-Za-z][A-Za-z0-9-]*\\s[^<>]*=[^<>]*>|\\$\\{[^{}\\s]*\\}|\\{\\{?[A-Za-z_][A-Za-z0-9_.]*\\}\\}?`,
@@ -37,9 +44,16 @@ const PROTECT = new RegExp(
 // II–XXXIX stay Latin in Cyrillic text (XIX аср); a lone I, V or X only before "asr".
 const ROMAN = /^(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})$/u;
 const isRoman = (w, text, end) => ROMAN.test(w) && (w.length > 1 || /^[\s-]*asr/iu.test(text.slice(end)));
+const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/gm;
 const FOREIGN_LATIN = /[\u0130\u0131\u00fc\u00dc]/u;
 const WORD = new RegExp(`\\p{L}(?:\\p{L}|[${AP}](?=\\p{L}))*[${AP}]?`, "gu");
 const AP_RE = new RegExp(`[${AP}]`, "gu");
+const AP_TRIM = new RegExp(`^[${AP}]+|[${AP}]+$`, "gu");
+const stripAp = (w) => w.replace(AP_TRIM, "");
+const ALNUM = /[\p{L}\p{N}]/u;
+const inSnakeId = (text, s, e) =>
+  (s >= 2 && text[s - 1] === "_" && ALNUM.test(text[s - 2])) ||
+  (e + 1 < text.length && text[e] === "_" && ALNUM.test(text[e + 1]));
 
 /** ChatGPT, Chrome, Chevrolet… also with a suffix after an apostrophe (Chrome’da). */
 const AP_SPLIT = new RegExp(`[${AP}]`, "u");
@@ -154,8 +168,61 @@ function applyCase(src, out, caps) {
   if (!isUpper(src)) return out;
   return caps ? out.toUpperCase() : out[0].toUpperCase() + out.slice(1);
 }
+function fencedCodeSpans(text) {
+  const spans = [];
+  const n = text.length;
+  let pos = 0;
+  while (pos < n) {
+    FENCE_OPEN.lastIndex = pos;
+    const m = FENCE_OPEN.exec(text);
+    if (!m) break;
+    const fence = m[1];
+    const ch = fence[0];
+    const flen = fence.length;
+    const start = m.index;
+    const nl = text.indexOf("\n", m.index + m[0].length);
+    if (nl === -1) break;
+    let cur = nl + 1, end = n, closed = false;
+    while (cur <= n) {
+      let lineEnd = text.indexOf("\n", cur);
+      if (lineEnd === -1) lineEnd = n;
+      const stripped = text.slice(cur, lineEnd).replace(/^[ \t]+/, "");
+      let k = 0;
+      while (k < stripped.length && stripped[k] === ch) k++;
+      if (k >= flen && stripped.slice(k).trim() === "") {
+        end = lineEnd;
+        closed = true;
+        break;
+      }
+      if (lineEnd === n) break;
+      cur = lineEnd + 1;
+    }
+    if (closed) {
+      spans.push([start, end]);
+      pos = end + (end < n && text[end] === "\n" ? 1 : 0);
+    } else {
+      pos = nl + 1;
+    }
+  }
+  return spans;
+}
+
 function protectedSpans(text) {
-  return [...text.matchAll(PROTECT)].map((m) => [m.index, m.index + m[0].length]);
+  const fenced = fencedCodeSpans(text);
+  if (!fenced.length) return [...text.matchAll(PROTECT)].map((m) => [m.index, m.index + m[0].length]);
+  const out = [];
+  let cur = 0;
+  for (const [fs, fe] of fenced) {
+    if (cur < fs) {
+      for (const m of text.slice(cur, fs).matchAll(PROTECT)) out.push([cur + m.index, cur + m.index + m[0].length]);
+    }
+    out.push([fs, fe]);
+    cur = fe;
+  }
+  if (cur < text.length) {
+    for (const m of text.slice(cur).matchAll(PROTECT)) out.push([cur + m.index, cur + m.index + m[0].length]);
+  }
+  return out;
 }
 const inSpans = (spans, s, e) => spans.some(([ps, pe]) => (ps <= s && s < pe) || (ps < e && e <= pe));
 
@@ -283,7 +350,7 @@ function mapWords(text, fn) {
   let out = "", pos = 0;
   for (const m of text.matchAll(WORD)) {
     const s = m.index, e = s + m[0].length;
-    out += text.slice(pos, s) + fn(m[0], s, e, inSpans(spans, s, e));
+    out += text.slice(pos, s) + fn(m[0], s, e, inSpans(spans, s, e) || inSnakeId(text, s, e));
     pos = e;
   }
   return out + text.slice(pos);
@@ -317,7 +384,7 @@ export function convert(text, to = "new", keep = null) {
   const issues = [];
   const src = text.normalize("NFC").replace(/\u0219/gu, "ş").replace(/\u0218/gu, "Ş");
   const nw = mapWords(src, (w, s, e, prot) => {
-    if (prot || keepL.has(w.toLowerCase().replace(AP_RE, "")) || isBrand(w)) return w;
+    if (prot || keepL.has(stripAp(w.toLowerCase())) || isBrand(w)) return w;
     const [core, tail] = splitWordTail(src, s, e, w);
     return wordToNew(core, s, e - tail.length) + tail;
   });
@@ -333,7 +400,7 @@ export function convert(text, to = "new", keep = null) {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
     const lw = w.toLowerCase();
     const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(CYRILLIC_WORDS, lw) ? CYRILLIC_WORDS[lw] : null;
-    if (prot || keepL.has(w.toLowerCase()) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
+    if (prot || keepL.has(stripAp(lw)) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
     return known ? sameCase(w, known) : monthStemToCyr(lw, newWordToCyr(w));
   });
@@ -521,7 +588,7 @@ export function normalizeChat(text, to = "new", keep) {
   const keepL = new Set((keep ?? []).map((k) => k.toLowerCase()));
   const normalized = mapWords(text, (w, s, e, prot) => {
     const lw = w.toLowerCase();
-    if (prot || keepL.has(lw.replace(AP_RE, "")) || isBrand(w)) return w;
+    if (prot || keepL.has(stripAp(lw)) || isBrand(w)) return w;
     const rep = CHAT_WORDS.get(lw);
     if (!rep) return w;
     if (w === w.toUpperCase() && w !== w.toLowerCase() && w.length > 1) return rep.toUpperCase();

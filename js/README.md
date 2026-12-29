@@ -46,9 +46,16 @@ yozuv.search_key("shahar") == yozuv.search_key("шаҳар") == yozuv.search_key
 
 ```bash
 echo "Toshkent shahri" | yozuv new           # Toşkent şahri
+echo "Toshkent shahri" | npx yozuv new       # Toşkent şahri (Node.js 18+)
 yozuv new hisobot.docx                       # Word file, formatting kept (pip install "yozuv[docx]")
 yozuv new taqdimot.pptx                      # PowerPoint, formatting kept (pip install "yozuv[pptx]")
 yozuv new jadval.xlsx --sheet-names            # Excel, formulas and formatting kept (pip install "yozuv[xlsx]")
+
+curl -sS https://yozuv-bot.vercel.app/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"convert_uzbek","arguments":{"text":"Ўзбекистон, Тошкент шаҳри","to":"new"}}}'
 ```
 
 The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 April 2027**: Oʻ, Gʻ, Sh and Ch become Ö, Ğ, Ş and Ç. Websites, apps and databases will hold text in all three forms for years. `yozuv` converts between them and makes search and sorting treat them as the same words.
@@ -81,23 +88,26 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 
 `skills/yozuv/SKILL.md` works as a skill for Claude Code, Codex, Cursor and other agents: copy the folder into your agent's skills directory. In Claude Code: `/plugin marketplace add umrzoq019/yozuv`, then `/plugin install yozuv@yozuv` (skill + MCP server). The MCP server is also in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.umrzoq019/yozuv` ([mcptry listing](https://mcptry.com/servers/io.github.umrzoq019/yozuv)).
 
-## How it compares
+## Benchmarks
 
-The same Uzbek text through yozuv and the two other open-source libraries, alifbo 0.6.1 and UzTransliterator 2.0.2 (December 2026):
+Measured offline with `python benchmarks/run.py` on Python 3.12.16 using only the repo-local fixtures (`tests/vectors.json` and `tests/corpus/words.json`):
 
-| | yozuv | alifbo | UzTransliterator |
-|---|---|---|---|
-| Cyrillic words back exactly after Cyrillic → Latin → Cyrillic¹ | **99.56%** | 97.57% | 94.74% |
-| Wrong words per 1,000 | **4.4** | 24.3 | 52.6 |
-| Words with a known correct spelling, 1995 alphabet² | **60/60** | 47/60 | 51/60 |
-| New alphabet (Ö Ğ Ş Ç) | yes, 10/10 | yes, 10/10 | no |
-| Python and JavaScript | yes | yes | Python |
-| Website, phone and desktop apps, Telegram bot, online MCP server | yes | no | no |
+| Metric | Result | Token diffs |
+|---|---|---|
+| Vectors `to_new` | 127/127 (100.00%) | 0 |
+| Vectors `to_latin` | 21/21 (100.00%) | 0 |
+| Vectors `to_cyrillic` | 58/58 (100.00%) | 0 |
+| Corpus round-trip (`Cyr → 1995 → 2027 → Cyr`) | 1921/1935 (99.28%) | 14 |
+| Corpus canonical 1995 Latin (`1995 → 2027 → 1995`) | 1801/1801 (100.00%) | 0 |
+| Corpus `to_new` idempotency | 3748/3748 (100.00%) | 0 |
+| Throughput `to_new` (Cyrillic, 144,930 chars) | 227,565 chars/sec | — |
+| Throughput `to_new` (Latin, 146,430 chars) | 218,262 chars/sec | — |
 
-¹ 1,457 Cyrillic documents (984,131 words) from the [Uzbek Language Corpus](https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus), none of them used to build yozuv's word list. A document a library crashes on counts as wrong (UzTransliterator: 2).
-² Typical misses elsewhere: sement → семент, kompyuter → компютер, iyun → июн, iPhone → иПҳоне, ШАҲАР → ShAHAR.
+Top recurring Cyrillic round-trip drift patterns on the corpus snapshot:
+- **dropped soft sign (`ь`)** (12): `нефть` → `нефт`, `автомобиль` → `автомобил`, `Автомобиль` → `Автомобил`
+- **inserted soft sign (`ь`)** (2): `апрел` → `апрель`, `январ` → `январь`
 
-UzTransliterator is about twice as fast (0.68 against 0.30 million characters a second); alifbo explains each guess with its alternatives. Run it yourself: `pip install alifbo UzTransliterator` and `python tests/corpus/compare.py`.
+To reproduce: `python benchmarks/run.py` (or `--json`). For optional third-party comparisons against `alifbo` and `UzTransliterator`, install them and run `python tests/corpus/compare.py`.
 
 ## Install
 
@@ -158,14 +168,17 @@ Also included:
 
 - **Latin input** may mix the 1995 and 2027 alphabets. Every apostrophe variant after o or g (ʻ ‘ ’ ' \`) is read as Ö or Ğ, except the tutuq sign ʼ (U+02BC) itself (Moʼiz); other apostrophes become ʼ. `sʼh` stays separate (Isʼhoq = Исҳоқ).
 - **Cyrillic input** follows the 1995 spelling rules: е → ye at the start of a word and after a vowel; ц → s at the start and after a consonant, ts after a vowel; ъ → ʼ (dropped after ў and before е, ё, ю, я); ь is dropped; ё, ю, я → yo, yu, ya.
-- **Left unchanged:** URLs, e-mail addresses, @handles, `code`, words you pass in `keep`, Latin words with spellings Uzbek never uses (w, th, ph, gh, c outside ch, or letters outside the alphabet such as ü or í), such as WhatsApp, Shanghai or Photoshop, and brand names like iPhone, iOS or eBay. A word with oʻ, gʻ, ö or ğ is always treated as Uzbek (koʻphad).
+- **Left unchanged:** URLs (including bare domains), e-mail addresses, `@handles`, `#hashtags`, Markdown link destinations, file paths (`path/to/file.ext`), `snake_case` identifiers, inline `` `code` ``, fenced code blocks (```` ``` ```` / `~~~`), words passed in `keep`, Latin words with spellings Uzbek never uses (`w`, `th`, `ph`, `gh`, `c` outside `ch`, or letters outside the alphabet such as `ü` or `í`), and brand names like `iPhone`, `iOS` or `eBay`. A word with `oʻ`, `gʻ`, `ö` or `ğ` is always treated as Uzbek (`koʻphad`).
 
-## Known limits
+## Known Limitations
 
-- **Latin → Cyrillic loses information:** Latin s can be с or ц (sirk = цирк), and the soft sign ь cannot always be restored. A list of about 5,600 words learned from 68,000 documents of the open Uzbek corpus fixes the common cases (sement = цемент, kompyuter = компьютер, rayon = район, iyun = июнь, kompetensiya = компетенция), and "ye" after a consonant becomes ъе or ье (obyekt = объект, premyer = премьер). On corpus documents the list was not built from, 99.6% of Cyrillic words come back exactly after a trip to Latin and back (see [How it compares](#how-it-compares)). Rarer Russian loanwords need checking; where both spellings are about equally common (модул, модуль) the plain one is used.
-- **Foreign words without w/th/c** (English "she", brand "Chevrolet") are converted unless listed in `keep`.
-- **"o" + apostrophe at the end of a word** is treated as a closing quote, kept as written and reported for review.
-- Щ has no fixed Uzbek Latin form; it is converted to şç and reported.
+- **Lossy Latin → Cyrillic:** Latin `s` can represent `с` or `ц` (`sirk` = `цирк`), and the soft sign `ь` cannot always be restored. A lookup list learned from the Uzbek corpus covers ~5,600 common words (`sement`, `kompyuter`, `rayon`, `iyun`, `kompetensiya`), and `ye` after a consonant maps to `ъе`/`ье` (`obyekt`, `premyer`). On the 1,935-word Cyrillic corpus snapshot, all 14 round-trip diffs are soft-sign (`ь`) differences (12 dropped, 2 normalized to `апрель`/`январь`).
+- **Single-letter digraph case collapse:** mixed-case digraphs collapse to single letters in 2027 Latin and normalize to Title Case on reverse (`SHoʻrva` → `Şörva` → `Shoʻrva`; standalone `SH` → `Ş` → `Sh`).
+- **Unlisted foreign words without `w`/`th`/`ph`/`gh`/`c`:** words like English `she` or unlisted brand names are converted unless passed in `keep`.
+- **Official tutuq `ʼ` (U+02BC) after `o`/`g`:** intentionally preserved as tutuq (`Moʼiz` → `Моъиз`), not converted to `ö`/`ğ`.
+- **Trailing `o` + apostrophe:** treated as a closing quote (e.g. `'radio'`), left unchanged, and flagged `ambiguous`.
+- **`Щ`:** has no fixed Uzbek Latin spelling; converted to `şç` and flagged `ambiguous`.
+- **MCP payload limits:** `yozuv-mcp` enforces caps of 200,000 characters per text input, 1,000 `keep` entries (128 chars each), and 10,000 `sort_uzbek` items (1,000 chars each), returning structured JSON errors when exceeded.
 
 Found a word it gets wrong? Add it to [`tests/vectors.json`](tests/vectors.json): both the Python and JavaScript test suites read that file. Both suites also check about 3,700 frequent words from the [Uzbek Language Corpus](https://huggingface.co/datasets/Digitaluz/uzbek-language-corpus) (ODC-By), in [`tests/corpus/`](tests/corpus/).
 
