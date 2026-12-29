@@ -139,3 +139,94 @@ def test_normalize_chat_opt_in_and_safe():
     assert yozuv.normalize_chat("kere", to=None) == "kerak"
     assert yozuv.normalize_chat("organik ozgina ortiqcha qosh zor-intizor") == "organik ozgina ortiqça qoş zor-intizor"
     assert yozuv.normalize_chat("github.com/xozir install.sh @kere `bomidi`") == "github.com/xozir install.sh @kere `bomidi`"
+
+
+def test_edge_mixed_apostrophes_and_tutuq():
+    for ap in ("'", "\u2018", "\u2019", "\u02bb", "`"):
+        assert yozuv.to_new(f"o{ap}zbek") == "özbek", repr(ap)
+        assert yozuv.to_new(f"g{ap}alaba") == "ğalaba", repr(ap)
+        assert yozuv.to_new(f"ta{ap}lim") == "ta\u02bclim", repr(ap)
+        assert yozuv.to_new(f"O{ap}ZBEKISTON") == "ÖZBEKISTON", repr(ap)
+    # Official tutuq U+02BC after o/g is preserved as tutuq (e.g. Moʼiz from Моъиз)
+    assert yozuv.to_new("Mo\u02bciz") == "Mo\u02bciz"
+    assert yozuv.to_cyrillic("Mo\u02bciz") == "Моъиз"
+
+
+def test_edge_cyrillic_ambiguous_letters():
+    assert yozuv.to_new("цирк цемент акция лицей") == "sirk sement aksiya litsey"
+    assert yozuv.to_cyrillic("sirk sement aksiya litsey") == "цирк цемент акция лицей"
+    assert yozuv.to_new("объект съезд маъно мўъжиза жомеъ") == "obyekt syezd ma\u02bcno möjiza jome\u02bc"
+    assert yozuv.to_cyrillic("obyekt syezd ma\u02bcno möjiza jome\u02bc") == "объект съезд маъно мўъжиза жомеъ"
+    assert yozuv.to_new("елим кеча аёл элак аэропорт ёш юлдуз яша") == "yelim keça ayol elak aeroport yoş yulduz yaşa"
+    assert yozuv.to_cyrillic("yelim keça ayol elak aeroport yoş yulduz yaşa") == "елим кеча аёл элак аэропорт ёш юлдуз яша"
+
+
+def test_edge_case_preservation_and_round_trip():
+    cases = [
+        ("SHAHAR", "ŞAHAR", "ШАҲАР"),
+        ("Shahar", "Şahar", "Шаҳар"),
+        ("CHOY", "ÇOY", "ЧОЙ"),
+        ("Choy", "Çoy", "Чой"),
+        ("O\u02bbZBEKISTON", "ÖZBEKISTON", "ЎЗБЕКИСТОН"),
+        ("G\u02bbALABA", "ĞALABA", "ҒАЛАБА"),
+    ]
+    for lat, new, cyr in cases:
+        assert yozuv.to_new(lat) == new
+        assert yozuv.to_new(cyr) == new
+        assert yozuv.to_latin(new) == lat
+        assert yozuv.to_cyrillic(new) == cyr
+    # Mixed-case digraphs collapse to single-letter Ş/Ç and normalize to Title Case on reverse
+    assert yozuv.to_new("SHo\u02bbrva") == "Şörva"
+    assert yozuv.to_latin("Şörva") == "Sho\u02bbrva"
+    assert yozuv.to_new("CHo\u02bbl") == "Çöl"
+    assert yozuv.to_latin("Çöl") == "Cho\u02bbl"
+    # Full Cyrillic -> 1995 Latin -> 2027 Latin -> Cyrillic round-trip
+    cyr_text = "Ўзбекистон Республикаси Тошкент шаҳри. Чойхонада шеър ўқилди, боғда ғалаба!"
+    assert yozuv.to_cyrillic(yozuv.to_new(yozuv.to_latin(cyr_text))) == cyr_text
+
+
+def test_edge_protected_spans_not_corrupted():
+    protected = [
+        "https://example.uz/shahar?q=choy#bolim",
+        "user+shahar@choy.uz",
+        "@shahar_uz",
+        "#shahar",
+        "#o'zbekiston",
+        "#ToshkentShahar",
+        "`shahar choy o'zbek`",
+        "```js\nconst s = `shahar`;\nconst t = \"choy\";\n```",
+        "~~~js\nconst shahar = 1;\n~~~",
+        "my_shahar_var",
+        "path/to/shahar.txt",
+        "docs/shahar.md",
+    ]
+    for s in protected:
+        assert yozuv.to_new(s) == s, f"to_new corrupted: {s!r}"
+        assert yozuv.to_cyrillic(s) == s, f"to_cyrillic corrupted: {s!r}"
+    # Numbers and Uzbek units stay untouched in Latin and transliterate normally to Cyrillic
+    units = "10kg 5sm 20m 3soat 100km/soat 50% 100$"
+    assert yozuv.to_new(units) == units
+    assert yozuv.to_cyrillic(units) == "10кг 5см 20м 3соат 100км/соат 50% 100$"
+    # Markdown headings, link text, italic, and slash prose still convert
+    assert yozuv.to_new("# Shahar") == "# Şahar"
+    assert yozuv.to_new("[Toshkent shahri](relative/path/shahar.md)") == "[Toşkent şahri](relative/path/shahar.md)"
+    assert yozuv.to_new("_shahar_") == "_şahar_"
+    assert yozuv.to_new("shahar/qishloq") == "şahar/qişloq"
+    # Second-pass keep parity with apostrophes
+    assert yozuv.to_cyrillic("'Shohruh' shahar", keep=["Shohruh"]) == "'Shohruh' шаҳар"
+    assert yozuv.to_new("'ta'lim' shahar", keep=["ta'lim"]) == "'ta'lim' şahar"
+
+
+def test_edge_degenerate_and_no_backtracking():
+    import time
+
+    for s in ("", "   \t\n  ", "😀🎉🇺🇿!!!...???"):
+        assert yozuv.to_new(s) == s
+        assert yozuv.to_latin(s) == s
+        assert yozuv.to_cyrillic(s) == s
+    for payload in ("s" * 50_000, "a." * 2_000 + "!", "a_b." * 2_000 + "x", "```" + "x" * 20_000):
+        t0 = time.perf_counter()
+        yozuv.to_new(payload)
+        elapsed = time.perf_counter() - t0
+        assert elapsed < 0.5, f"slow/backtracking regex on len={len(payload)}: {elapsed:.3f}s"
+

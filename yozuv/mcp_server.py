@@ -5,6 +5,7 @@ Online, nothing to install: https://yozuv-bot.vercel.app/mcp (telegram-bot/mcp_h
 """
 from __future__ import annotations
 
+import json
 from typing import Literal
 
 try:  # mcp 2.x
@@ -21,17 +22,98 @@ except ImportError:  # older mcp
 
 from . import core
 
+MAX_TEXT_LEN = 200_000
+MAX_KEEP_ITEMS = 1_000
+MAX_KEEP_WORD_LEN = 128
+MAX_SORT_ITEMS = 10_000
+MAX_SORT_ITEM_LEN = 1_000
+VALID_TARGETS = ("new", "latin", "cyrillic")
+
 INSTRUCTIONS = (
-    "Uzbek text tools. Uzbekistan's revised Latin alphabet (2027: Ö Ğ Ş Ç instead of Oʻ Gʻ Sh Ch) is "
-    "official from 22 April 2027. Use convert_uzbek to write or rewrite Uzbek text in the 2027 alphabet, "
-    "the 1995 Latin alphabet or Cyrillic (with optional keep words), check_uzbek to find words that still "
-    "need converting, detect_uzbek_script to identify the script, uzbek_search_keys to normalize text for "
-    "search across scripts, sort_uzbek to sort in the official 2027 order, normalize_uzbek_chat for opt-in "
-    "informal chat normalization before converting, and uzbek_alphabet for the letter "
-    "order and the changes. Text is converted and never stored."
+    "Stateless Uzbek text tools for Cyrillic, 1995 Latin (Oʻ Gʻ Sh Ch), and the 2027 alphabet "
+    "(Ö Ğ Ş Ç, Law ÖRQ-1184, effective 22 April 2027). Text is never stored."
 )
 
 mcp = _Server("yozuv", instructions=INSTRUCTIONS)
+
+
+def _bad_input(code: str, message: str, **details) -> ValueError:
+    payload: dict = {"error": {"code": code, "message": message}}
+    if details:
+        payload["error"]["details"] = details
+    return ValueError(json.dumps(payload, ensure_ascii=False))
+
+
+def _validate_text(text: str, *, field: str = "text", max_len: int = MAX_TEXT_LEN) -> str:
+    if not isinstance(text, str):
+        raise _bad_input("invalid_type", f"{field} must be a string", field=field)
+    if len(text) > max_len:
+        raise _bad_input(
+            "payload_too_large",
+            f"{field} exceeds maximum length of {max_len} characters",
+            field=field,
+            length=len(text),
+            max_length=max_len,
+        )
+    return text
+
+
+def _validate_target(to: str) -> str:
+    if not isinstance(to, str) or to not in VALID_TARGETS:
+        raise _bad_input("invalid_target", "to must be 'new', 'latin', or 'cyrillic'", value=to)
+    return to
+
+
+def _validate_keep(keep: list[str] | None) -> list[str] | None:
+    if keep is None:
+        return None
+    if not isinstance(keep, list):
+        raise _bad_input("invalid_type", "keep must be a list of strings", field="keep")
+    if len(keep) > MAX_KEEP_ITEMS:
+        raise _bad_input(
+            "payload_too_large",
+            f"keep exceeds maximum of {MAX_KEEP_ITEMS} entries",
+            field="keep",
+            length=len(keep),
+            max_length=MAX_KEEP_ITEMS,
+        )
+    for i, word in enumerate(keep):
+        if not isinstance(word, str):
+            raise _bad_input("invalid_type", "keep entries must be strings", field="keep", index=i)
+        if len(word) > MAX_KEEP_WORD_LEN:
+            raise _bad_input(
+                "payload_too_large",
+                f"keep entry exceeds maximum length of {MAX_KEEP_WORD_LEN} characters",
+                field="keep",
+                index=i,
+                max_length=MAX_KEEP_WORD_LEN,
+            )
+    return keep
+
+
+def _validate_items(items: list[str]) -> list[str]:
+    if not isinstance(items, list):
+        raise _bad_input("invalid_type", "items must be a list of strings", field="items")
+    if len(items) > MAX_SORT_ITEMS:
+        raise _bad_input(
+            "payload_too_large",
+            f"items exceeds maximum of {MAX_SORT_ITEMS} entries",
+            field="items",
+            length=len(items),
+            max_length=MAX_SORT_ITEMS,
+        )
+    for i, item in enumerate(items):
+        if not isinstance(item, str):
+            raise _bad_input("invalid_type", "items entries must be strings", field="items", index=i)
+        if len(item) > MAX_SORT_ITEM_LEN:
+            raise _bad_input(
+                "payload_too_large",
+                f"item exceeds maximum length of {MAX_SORT_ITEM_LEN} characters",
+                field="items",
+                index=i,
+                max_length=MAX_SORT_ITEM_LEN,
+            )
+    return items
 
 
 def _line_col(text: str, pos: int) -> tuple[int, int]:
@@ -60,12 +142,10 @@ def convert_uzbek(
     to: Literal["new", "latin", "cyrillic"] = "new",
     keep: list[str] | None = None,
 ) -> dict:
-    """Convert Uzbek text between scripts.
-
-    to: "new" = 2027 alphabet (Ö Ğ Ş Ç, official from 22 April 2027), "latin" = 1995 alphabet (Oʻ Gʻ Sh Ch),
-    "cyrillic". keep: optional list of words to leave unchanged (brands, names).
-    The source script is detected per word. Returns the text and any spots to review.
-    """
+    """Convert Uzbek text to 'new' (2027), 'latin' (1995), or 'cyrillic'. Optional `keep` preserves words verbatim."""
+    _validate_text(text)
+    _validate_target(to)
+    _validate_keep(keep)
     r = core.convert(text, to, keep)
     return {"text": r.text, "issues": [_issue_dict(text, i) for i in r.issues]}
 
@@ -76,40 +156,44 @@ def normalize_uzbek_chat(
     to: Literal["new", "latin", "cyrillic"] = "new",
     keep: list[str] | None = None,
 ) -> dict:
-    """Opt-in normalizer for informal Uzbek chat spellings (e.g. kere, xozir, bomidi, malumot),
-    then convert to the target script. URLs, emails, @handles, backticks, script filenames, brands,
-    and `keep` words are left unchanged."""
+    """Normalize informal Uzbek chat spellings (opt-in) and convert to `to`. Protected spans and `keep` words stay unchanged."""
+    _validate_text(text)
+    _validate_target(to)
+    _validate_keep(keep)
     return {"text": core.normalize_chat(text, to, keep)}
 
 
 @mcp.tool(**_READ_ONLY)
 def check_uzbek(text: str) -> list[dict]:
-    """List words that are not in the 2027 alphabet (old letters, Cyrillic, odd apostrophes, foreign/Turkish letters, mixed scripts),
-    each with its line, column, span, matched word, reason, and suggested replacement."""
+    """Return words needing conversion to the 2027 alphabet, plus mixed-script and non-Uzbek letter issues."""
+    _validate_text(text)
     return [_issue_dict(text, i) for i in core.check(text)]
 
 
 @mcp.tool(**_READ_ONLY)
 def detect_uzbek_script(text: str) -> dict:
-    """Detect the script of Uzbek text: cyrillic, new (2027), latin (1995), mixed, or unknown."""
+    """Detect script: 'cyrillic', 'new' (2027), 'latin' (1995), 'mixed', or 'unknown'."""
+    _validate_text(text)
     return {"script": core.detect_script(text)}
 
 
 @mcp.tool(**_READ_ONLY)
 def uzbek_search_keys(text: str) -> dict:
-    """Return script-independent search keys for Uzbek text so Cyrillic, 1995 Latin, and 2027 text match."""
+    """Return script-independent `search_key` and forgiving `loose_key`."""
+    _validate_text(text)
     return {"search_key": core.search_key(text), "loose_key": core.loose_key(text)}
 
 
 @mcp.tool(**_READ_ONLY)
 def sort_uzbek(items: list[str]) -> dict:
-    """Sort Uzbek words or names in the official 2027 alphabet order."""
+    """Sort strings in official 2027 Uzbek alphabet order."""
+    _validate_items(items)
     return {"items": sorted(items, key=core.sort_key)}
 
 
 @mcp.tool(**_READ_ONLY)
 def uzbek_alphabet() -> dict:
-    """The 2027 Uzbek alphabet in official order and the four changes from the 1995 alphabet."""
+    """Return the official 2027 Uzbek alphabet order and its four changes from 1995 Latin."""
     return {
         "order": core.ALPHABET,
         "changes": {"Oʻ oʻ": "Ö ö", "Gʻ gʻ": "Ğ ğ", "Sh sh": "Ş ş", "Ch ch": "Ç ç"},

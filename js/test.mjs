@@ -41,3 +41,54 @@ test("corpus words: toNew is idempotent", () => {
 test("formatted pieces convert as one text, same as Python", () => {
   for (const [texts, to, want] of V.runs) assert.deepEqual(y.convertRuns(texts, to), want, texts.join("|"));
 });
+
+test("edge cases: apostrophes, case, protected spans, keep, and linear perf", () => {
+  for (const ap of ["'", "\u2018", "\u2019", "\u02bb", "`"]) {
+    assert.equal(y.toNew(`o${ap}zbek`), "özbek");
+    assert.equal(y.toNew(`g${ap}alaba`), "ğalaba");
+    assert.equal(y.toNew(`ta${ap}lim`), "ta\u02bclim");
+    assert.equal(y.toNew(`O${ap}ZBEKISTON`), "ÖZBEKISTON");
+  }
+  assert.equal(y.toNew("Mo\u02bciz"), "Mo\u02bciz");
+  assert.equal(y.toCyrillic("Mo\u02bciz"), "Моъиз");
+
+  const protectedCases = [
+    "https://example.uz/shahar?q=choy#bolim",
+    "user+shahar@choy.uz",
+    "@shahar_uz",
+    "#shahar",
+    "#o'zbekiston",
+    "#ToshkentShahar",
+    "`shahar choy o'zbek`",
+    "```js\nconst s = `shahar`;\nconst t = \"choy\";\n```",
+    "~~~js\nconst shahar = 1;\n~~~",
+    "my_shahar_var",
+    "path/to/shahar.txt",
+    "docs/shahar.md",
+  ];
+  for (const s of protectedCases) {
+    assert.equal(y.toNew(s), s, `toNew corrupted: ${s}`);
+    assert.equal(y.toCyrillic(s), s, `toCyrillic corrupted: ${s}`);
+  }
+  const units = "10kg 5sm 20m 3soat 100km/soat 50% 100$";
+  assert.equal(y.toNew(units), units);
+  assert.equal(y.toCyrillic(units), "10кг 5см 20м 3соат 100км/соат 50% 100$");
+  assert.equal(y.toNew("# Shahar"), "# Şahar");
+  assert.equal(y.toNew("[Toshkent shahri](relative/path/shahar.md)"), "[Toşkent şahri](relative/path/shahar.md)");
+  assert.equal(y.toNew("_shahar_"), "_şahar_");
+  assert.equal(y.toNew("shahar/qishloq"), "şahar/qişloq");
+  assert.equal(y.toCyrillic("'Shohruh' shahar", ["Shohruh"]), "'Shohruh' шаҳар");
+  assert.equal(y.toNew("'ta'lim' shahar", ["ta'lim"]), "'ta'lim' şahar");
+
+  for (const s of ["", "   \t\n  ", "😀🎉🇺🇿!!!...???"]) {
+    assert.equal(y.toNew(s), s);
+    assert.equal(y.toLatin(s), s);
+    assert.equal(y.toCyrillic(s), s);
+  }
+  for (const payload of ["s".repeat(50_000), "a.".repeat(2_000) + "!", "a_b.".repeat(2_000) + "x", "```" + "x".repeat(20_000)]) {
+    const t0 = performance.now();
+    y.toNew(payload);
+    const dt = performance.now() - t0;
+    assert.ok(dt < 500, `slow regex on len=${payload.length}: ${dt.toFixed(1)}ms`);
+  }
+});

@@ -22,7 +22,13 @@ fn show(app: &tauri::AppHandle) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
-        .invoke_handler(tauri::generate_handler![autotype::autotype_apply, autotype::autotype_state, autotype::autotype_ignored])
+        .invoke_handler(tauri::generate_handler![
+            autotype::autotype_apply,
+            autotype::autotype_state,
+            autotype::autotype_ignored,
+            autotype::autotype_unignore,
+            autotype::autotype_clear_ignored,
+        ])
         .setup(|app| {
             let handle = app.handle().clone();
             let enabled = autotype::load_enabled(&handle);

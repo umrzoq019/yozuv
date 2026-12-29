@@ -43,14 +43,19 @@ _LAT_TO_CYR = {
 # Romanian s-comma is often typed for ş; the dotless/dotted Turkish i are left alone.
 _LOOKALIKE = str.maketrans({"\u0219": "ş", "\u0218": "Ş"})
 
-# Text that must never be changed: URLs (including bare domains), e-mail addresses, @handles, inline code,
-# file paths and names, HTML tags and {template} placeholders.
+# Text that must never be changed: URLs (including bare domains), e-mail addresses, @handles,
+# #hashtags, Markdown link targets, file paths and names, HTML tags, {template} placeholders,
+# inline code and fenced code blocks.
 _TLD = r"(?:com|org|net|uz|ru|io|dev|app|me|ai|edu|gov|info|biz|co|uk|de|kz|kg|tj|tm|az|tr|tv|gg|cc|ly|xyz|tech|site|online)"
 _PROTECT = re.compile(
     r"(?:https?://|www\.)\S+"
-    r"|[\w.+-]+@[\w-]+\.[\w.-]+"
+    r"|(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+"
     r"|(?<!\w)@\w+"
+    rf"|(?<!\w)#\w+(?:[{_AP}]\w+)*"
+    r"|(?<=\]\()[^\s()]+"
     r"|`[^`]*`"
+    r"|(?<![\w./-])[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+){2,}"
+    r"|(?<![\w./-])[A-Za-z0-9_.-]+/[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,8}(?![A-Za-z0-9_-])"
     rf"|(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9-]+\.)+(?:[a-z]{{2,24}}/[^\s<>\")\]]*|{_TLD}(?![A-Za-z0-9_-]))"
     r"|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml|py|js|mjs|ts|tsx|jsx|json|yml|yaml|toml|md|txt|csv|html|css|xml|php|java|exe|apk|zip|rar|pdf|doc|docx|xls|xlsx|ppt|pptx|png|jpg|jpeg|gif|svg|webp|mp3|mp4)(?![A-Za-z0-9_-])"
     r"|(?<![A-Za-z0-9_\\])(?:[A-Za-z]:|\\\\[A-Za-z0-9_.$-]+)\\[^\s\x22<>|]*|(?<![A-Za-z0-9_./<-])(?:~|\.\.?)?/(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]*|</?[A-Za-z][A-Za-z0-9-]*\s*/?>|<[A-Za-z][A-Za-z0-9-]*\s[^<>]*=[^<>]*>|\$\{[^{}\s]*\}|\{\{?[A-Za-z_][A-Za-z0-9_.]*\}\}?"
@@ -64,8 +69,80 @@ def _is_roman(word: str, text: str, end: int) -> bool:
     return bool(_ROMAN.fullmatch(word)) and (len(word) > 1 or bool(_BEFORE_ASR.match(text, end)))
 
 
+_FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})", re.M)
 # Turkish/non-Uzbek Latin letters often leaked by keyboards or LLMs into 2027-alphabet text.
 _FOREIGN_LATIN = re.compile(r"[\u0130\u0131\u00fc\u00dc]")
+
+
+def _fenced_code_spans(text: str) -> list[tuple[int, int]]:
+    """Linear scan for Markdown fenced code blocks (``` or ~~~) so inner backticks never break out."""
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    n = len(text)
+    while pos < n:
+        m = _FENCE_OPEN.search(text, pos)
+        if not m:
+            break
+        fence = m.group(1)
+        ch = fence[0]
+        flen = len(fence)
+        start = m.start()
+        nl = text.find("\n", m.end())
+        if nl == -1:
+            break
+        cur = nl + 1
+        end = n
+        closed = False
+        while cur <= n:
+            line_end = text.find("\n", cur)
+            if line_end == -1:
+                line_end = n
+            stripped = text[cur:line_end].lstrip(" \t")
+            k = 0
+            while k < len(stripped) and stripped[k] == ch:
+                k += 1
+            if k >= flen and stripped[k:].strip(" \t\r") == "":
+                end = line_end
+                closed = True
+                break
+            if line_end == n:
+                break
+            cur = line_end + 1
+        if closed:
+            spans.append((start, end))
+            pos = end + (1 if end < n and text[end] == "\n" else 0)
+        else:
+            pos = nl + 1
+    return spans
+
+
+def _protected_spans(text: str) -> list[tuple[int, int]]:
+    spans = _fenced_code_spans(text)
+    if not spans:
+        return [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    # Only scan outside fenced blocks so inner backticks cannot escape or skew subsequent matches.
+    out: list[tuple[int, int]] = []
+    cur = 0
+    for fs, fe in spans:
+        if cur < fs:
+            out.extend((cur + m.start(), cur + m.end()) for m in _PROTECT.finditer(text[cur:fs]))
+        out.append((fs, fe))
+        cur = fe
+    if cur < len(text):
+        out.extend((cur + m.start(), cur + m.end()) for m in _PROTECT.finditer(text[cur:]))
+    return out
+
+
+def _in_snake_id(text: str, s: int, e: int) -> bool:
+    """True if the word is part of a snake_case identifier (word_word), not Markdown _italic_."""
+    return (
+        (s >= 2 and text[s - 1] == "_" and text[s - 2].isalnum())
+        or (e + 1 < len(text) and text[e] == "_" and text[e + 1].isalnum())
+    )
+
+
+def _in_protected(spans: list[tuple[int, int]], s: int, e: int) -> bool:
+    return any(ps <= s < pe or ps < e <= pe for ps, pe in spans)
 
 
 def _numeric_ranges() -> str:
@@ -326,17 +403,14 @@ def _lat_word_to_new(word: str, issues: list[Issue], offset: int) -> str:
 def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
     keep_l = {k.lower() for k in keep} if keep else set()
     pieces, pos = [], 0
-    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
-
-    def in_protected(s: int, e: int) -> bool:
-        return any(ps <= s < pe or ps < e <= pe for ps, pe in protected)
+    protected = _protected_spans(text)
 
     for m in _WORD.finditer(text):
         s, e = m.span()
         word = m.group()
         pieces.append(text[pos:s])
         pos = e
-        if in_protected(s, e) or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word):
+        if _in_protected(protected, s, e) or _in_snake_id(text, s, e) or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word):
             pieces.append(word)
             continue
         word, tail = _split_word_tail(text, s, e, word)
@@ -454,13 +528,13 @@ def detect_script(text: str) -> str:
         return "mixed"
     if cyr > lat:
         return "cyrillic"
-    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    protected = _protected_spans(text)
     has_new = False
     has_old = False
     old_re = re.compile(rf"[oOgG][{_AP.replace(TUTUQ, '')}]|sh|ch|Sh|Ch|SH|CH")
     for m in _WORD.finditer(text):
         s, e = m.span()
-        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected):
+        if _in_protected(protected, s, e) or _in_snake_id(text, s, e):
             continue
         word = m.group()
         if _is_brand(word):
@@ -483,7 +557,8 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
     """Convert Uzbek text in any script to `to`: 'new' (2027), 'latin' (1995) or 'cyrillic'.
 
     Words in `keep` (brand names, foreign words) are left unchanged, as are URLs,
-    e-mail addresses, @handles, `code` and Latin words containing w or a c outside ch.
+    e-mail addresses, @handles, #hashtags, Markdown link targets, file paths, code blocks,
+    snake_case identifiers and Latin words containing w or a c outside ch.
     """
     if to not in ("new", "latin", "cyrillic"):
         raise ValueError("to must be 'new', 'latin' or 'cyrillic'")
@@ -493,7 +568,7 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
     if to == "new":
         return Result(new, issues)
     # second pass over the 2027-alphabet text, word by word, with the same protections
-    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(new)]
+    protected = _protected_spans(new)
     keep_l = {k.lower() for k in keep_set} if keep_set else set()
     pieces, pos = [], 0
     for m in _WORD.finditer(new):
@@ -502,7 +577,8 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         pieces.append(new[pos:s])
         pos = e
         known_uzbek = to == "cyrillic" and word.lower() in CYRILLIC_WORDS   # sath, fath: Uzbek despite "th"
-        skip = (any(ps <= s < pe for ps, pe in protected) or word.lower() in keep_l or _is_brand(word)
+        skip = (_in_protected(protected, s, e) or _in_snake_id(new, s, e)
+                or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word)
                 or (to == "cyrillic" and _is_roman(word, new, e))
                 or _word_script(word) != "latin" or (_looks_foreign(word) and not known_uzbek))
         if skip:
@@ -559,11 +635,11 @@ def sort_key(text: str) -> tuple:
 def check(text: str) -> list[Issue]:
     """Find what would need changing for the 2027 alphabet, plus mixed-script and Turkish-leak letters."""
     issues: list[Issue] = []
-    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    protected = _protected_spans(text)
     for m in _WORD.finditer(text):
         s, e = m.span()
         word = m.group()
-        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected) or _is_brand(word):
+        if _in_protected(protected, s, e) or _in_snake_id(text, s, e) or _is_brand(word):
             continue
         script = _word_script(word)
         if script == "mixed":
@@ -621,12 +697,13 @@ _CHAT_WORDS: dict[str, str] = {
 def normalize_chat(text: str, to: str | None = "new", keep: set[str] | list[str] | None = None) -> str:
     """Opt-in normalizer for common informal Uzbek chat spellings and abbreviations.
 
-    Protected spans (URLs, bare domains, script filenames, emails, @handles, backticks),
-    brands, and `keep` words are left untouched. Pass `to=None` for normalized 1995 Latin only,
-    or `"new"` / `"latin"` / `"cyrillic"` to also convert scripts.
+    Protected spans (URLs, bare domains, script filenames, emails, @handles, #hashtags,
+    Markdown link targets, paths, code blocks, snake_case identifiers), brands, and `keep`
+    words are left untouched. Pass `to=None` for normalized 1995 Latin only, or `"new"` /
+    `"latin"` / `"cyrillic"` to also convert scripts.
     """
     keep_l = {k.lower() for k in keep} if keep else set()
-    protected = [(m.start(), m.end()) for m in _PROTECT.finditer(text)]
+    protected = _protected_spans(text)
     pieces: list[str] = []
     pos = 0
     for m in _WORD.finditer(text):
@@ -635,7 +712,7 @@ def normalize_chat(text: str, to: str | None = "new", keep: set[str] | list[str]
         pieces.append(text[pos:s])
         pos = e
         lw = word.lower()
-        if any(ps <= s < pe or ps < e <= pe for ps, pe in protected) or lw.strip(APOSTROPHES) in keep_l or _is_brand(word):
+        if _in_protected(protected, s, e) or _in_snake_id(text, s, e) or lw.strip(APOSTROPHES) in keep_l or _is_brand(word):
             pieces.append(word)
             continue
         rep = _CHAT_WORDS.get(lw)
