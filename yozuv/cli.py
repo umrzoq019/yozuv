@@ -1,6 +1,6 @@
 """Command line: yozuv {new,latin,cyrillic,check} [FILE ...] [-o OUT] [--keep WORD ...] [--fail] [--json]
 
-Reads stdin when no file is given. .docx and .pptx files keep their formatting (pip install "yozuv[docx]" or "yozuv[pptx]").
+Reads stdin when no file is given. .docx, .pptx and .xlsx files keep their formatting (pip install "yozuv[docx]", "yozuv[pptx]" or "yozuv[xlsx]").
 """
 from __future__ import annotations
 
@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         help="words to leave unchanged (put files before --keep, or use --keep=a,b)",
     )
     p.add_argument("--chat", action="store_true", help="normalize informal Uzbek chat spellings before converting")
+    p.add_argument("--sheet-names", action="store_true", help=".xlsx: also convert sheet names no formula refers to")
     p.add_argument("--fail", action="store_true", help="exit 1 when check finds any issues")
     p.add_argument("--json", action="store_true", help="emit JSON output")
     p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
@@ -139,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
         if a.target == "check":
-            if path.suffix.lower() in (".docx", ".pptx"):
+            if path.suffix.lower() in (".docx", ".pptx", ".xlsx"):
                 print(
                     f"Error: 'check' supports plain text files; convert {path} first or inspect its text.",
                     file=sys.stderr,
@@ -162,26 +163,32 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         dst = _output_path(path, a.target, a.out, len(files))
-        if path.suffix.lower() == ".pptx":
+        kind = path.suffix.lower()
+        if kind in (".pptx", ".xlsx"):
             if a.chat:
-                print(f"Error: --chat supports plain text files and stdin, not .pptx ({path}).", file=sys.stderr)
+                print(f"Error: --chat supports plain text files and stdin, not {kind} ({path}).", file=sys.stderr)
                 return 2
             try:
-                from .pptx import convert_pptx
+                if kind == ".pptx":
+                    from .pptx import convert_pptx as convert_file
+                    extra, unit = {}, "paragraphs"
+                else:
+                    from .xlsx import convert_xlsx as convert_file
+                    extra, unit = {"sheet_names": a.sheet_names}, "cells"
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                n = convert_pptx(str(path), str(dst), a.target, keep)
+                n = convert_file(str(path), str(dst), a.target, keep, **extra)
             except ImportError as exc:
                 if exc.name and exc.name.split(".")[0] != "lxml":
                     raise
-                print('Error: lxml is required for .pptx files. Run:\n  pip install "yozuv[pptx]"', file=sys.stderr)
+                print(f'Error: lxml is required for {kind} files. Run:\n  pip install "yozuv[{kind[1:]}]"', file=sys.stderr)
                 return 2
             except (ValueError, OSError) as exc:
                 print(f"Error: cannot convert {path}: {exc}", file=sys.stderr)
                 return 2
             if a.json:
-                json_rows.append({"file": str(path), "out": str(dst), "paragraphs_changed": n})
+                json_rows.append({"file": str(path), "out": str(dst), f"{unit}_changed": n})
             else:
-                print(f"{path} -> {dst} ({n} paragraphs changed)")
+                print(f"{path} -> {dst} ({n} {unit} changed)")
         elif path.suffix.lower() == ".docx":
             if a.chat:
                 print(f"Error: --chat supports plain text files and stdin, not .docx ({path}).", file=sys.stderr)

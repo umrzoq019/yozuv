@@ -40,6 +40,7 @@ Issues = "https://github.com/umrzoq019/yozuv/issues"
 [project.optional-dependencies]
 docx = ["python-docx>=1.1"]
 pptx = ["lxml>=4.9"]
+xlsx = ["lxml>=4.9"]
 mcp = ["mcp>=1.10"]
 test = ["pytest"]
 

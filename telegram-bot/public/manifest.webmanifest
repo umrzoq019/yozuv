@@ -1,7 +1,7 @@
 {
   "name": "yozuv — yangi alifbo",
   "short_name": "yozuv",
-  "description": "Özbekça matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirill yozuviga ögiradi. Internetsiz ham işlaydi.",
+  "description": "Oʻzbekcha matnni yangi alifboga (Ö Ğ Ş Ç), lotin va kirill yozuviga oʻgiradi. Internetsiz ham ishlaydi.",
   "lang": "uz",
   "id": "/app/",
   "start_url": "/app/",

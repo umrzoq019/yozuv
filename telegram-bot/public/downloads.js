@@ -13,6 +13,19 @@ export const FILES = {
 /** Direct download link: the file starts downloading, no page opens. */
 export const url = (key) => BASE + FILES[key];
 
+/** Files the release does not have yet (its build is still waiting for a runner, say). */
+export const PENDING = ["mac"];
+
+/** The keys of the missing files, asked from GitHub so the page heals by itself; PENDING if it cannot be asked. */
+export async function pendingFiles() {
+  try {
+    const r = await fetch(`https://api.github.com/repos/umrzoq019/yozuv/releases/tags/v${VERSION}`);
+    if (!r.ok) return PENDING;
+    const names = new Set((await r.json()).assets.map((a) => a.name));
+    return Object.keys(FILES).filter((key) => !names.has(FILES[key]));
+  } catch { return PENDING; }
+}
+
 /** The visitor's system: windows, mac, linux, android, ios or null. */
 export function detectOS() {
   const ua = navigator.userAgent, p = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();

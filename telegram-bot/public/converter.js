@@ -24,7 +24,7 @@ const card = (to) => `
       <span class="yz-card-tools">
         <button type="button" class="yz-icon" data-act="copy" data-i-title="copy">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>
-          <span class="sr" data-i="copy"></span>
+          <span class="yz-icon-label" data-i="copy"></span>
         </button>
         <details class="yz-menu">
           <summary class="yz-icon" data-i-title="download">
@@ -60,6 +60,7 @@ const HTML = `
       </span>
     </div>
     <div class="yz-in-foot">
+      <button type="button" class="yz-btn" data-act="paste" data-i="paste"></button>
       <button type="button" class="yz-btn" data-act="file" data-i="file"></button>
       <button type="button" class="yz-btn yz-quiet" data-act="clear" data-i="clear"></button>
       <details class="yz-menu yz-settings">
@@ -78,6 +79,15 @@ const HTML = `
   </div>
   <div class="yz-outs">${SCRIPTS.map(card).join("")}</div>
 </div>
+<section class="yz-preview" hidden aria-live="polite">
+  <h3></h3>
+  <ol></ol>
+  <p class="yz-hint"></p>
+  <span class="yz-filebar-btns">
+    <button type="button" class="yz-btn yz-primary" data-preview="ok" data-i="preview_download"></button>
+    <button type="button" class="yz-btn yz-quiet" data-preview="" data-i="preview_cancel"></button>
+  </span>
+</section>
 <section class="yz-attn" hidden>
   <h3 data-i="attention"></h3>
   <ul></ul>
@@ -336,6 +346,31 @@ export function mountConverter(root, { compact = false } = {}) {
     });
   }
 
+  // A converted Office file is shown here; resolves true to download it
+  let closePreview = () => {};
+  function showPreview(r) {
+    closePreview(false);
+    const box = $(".yz-preview");
+    box.querySelector("h3").textContent = t("preview_title", r.name);
+    box.querySelector("ol").replaceChildren(...r.preview.slice(0, 30).map((line) => Object.assign(document.createElement("li"), { textContent: line.slice(0, 300) })));
+    const note = !r.preview.length ? t("preview_empty") : r.preview.length > 30 ? t("preview_more", r.preview.length - 30) : "";
+    box.querySelector(".yz-hint").textContent = note;
+    box.hidden = false;
+    box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return new Promise((resolve) => {
+      closePreview = (ok) => { box.hidden = true; closePreview = () => {}; resolve(ok); };
+      box.onclick = (e) => { const b = e.target.closest("[data-preview]"); if (b) closePreview(!!b.dataset.preview); };
+    });
+  }
+
+  async function paste() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) { src.value = text; run(); }
+    } catch { status(t("paste_fail"), 5000); }
+    src.focus();
+  }
+
   // Events
   src.addEventListener("input", run);
   apsel.addEventListener("change", () => { store.set("apostrophe", apsel.value); SCRIPTS.forEach(renderCard); });
@@ -353,6 +388,7 @@ export function mountConverter(root, { compact = false } = {}) {
     const menu = btn.closest("details");
     if (menu) menu.open = false;
     if (act === "clear") { src.value = ""; run(); src.focus(); }
+    else if (act === "paste") paste();
     else if (act === "copy") { if (output(to)) status((await copyText(output(to))) ? `${t("copied")}: ${t("name_" + to)}` : t("copy")); }
     else if (act === "dl") download(to, btn.dataset.fmt);
     else if (act === "share") shareLink();
@@ -371,7 +407,7 @@ export function mountConverter(root, { compact = false } = {}) {
       cards[to].querySelector('[data-act="copy"]').click();
     }
   });
-  setupFiles({ button: root.querySelector('[data-act="file"]'), drop: src, target: askScript,
+  setupFiles({ button: root.querySelector('[data-act="file"]'), drop: src, target: askScript, preview: showPreview,
                notify: (m) => status(m, 6000), onText: (text) => { src.value = text; run(); } });
 
   onLang(() => { applyI18n(root); run(); if (!historyEl.hidden) renderHistory(); });

@@ -49,6 +49,7 @@ echo "Toshkent shahri" | yozuv new           # Toşkent şahri
 echo "Toshkent shahri" | npx yozuv new       # Toşkent şahri (Node.js 18+)
 yozuv new hisobot.docx                       # Word file, formatting kept (pip install "yozuv[docx]")
 yozuv new taqdimot.pptx                      # PowerPoint, formatting kept (pip install "yozuv[pptx]")
+yozuv new jadval.xlsx --sheet-names            # Excel, formulas and formatting kept (pip install "yozuv[xlsx]")
 
 curl -sS https://yozuv-bot.vercel.app/mcp \
   -H "Content-Type: application/json" \
@@ -63,7 +64,7 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 
 | Where | How |
 |---|---|
-| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text or drop a Word (.docx), PowerPoint (.pptx), .txt, .srt, .md or .csv file; Word formatting is kept, and nothing leaves your browser |
+| **Website** | [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app): paste text or drop a Word (.docx), PowerPoint (.pptx), Excel (.xlsx), .txt, .srt, .md or .csv file; Word formatting is kept, and nothing leaves your browser |
 | **Phone app** (Android, iPhone) | Open [yozuv-bot.vercel.app/app](https://yozuv-bot.vercel.app/app/), then **Install app** (Android, Chrome) or Share → **Add to Home Screen** (iPhone, Safari). Works offline |
 | **Desktop app** (Windows, macOS, Linux) | Installers (.exe, .msi, .dmg, .deb, .AppImage) on the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), or install the web app from Chrome or Edge |
 | **Browser** (Chrome, Edge, Yandex, Opera, Brave) | Select text on any page, right-click → **yozuv**, or press Alt+Shift+Y: text in a field or editor is replaced in place, other text is copied converted. Turn on **Convert as I type** in the popup and words in the old spelling switch to the new alphabet as you finish them (Backspace takes a correction back). Download `yozuv-extension-*.zip` from the [releases page](https://github.com/umrzoq019/yozuv/releases/latest), unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked** |
@@ -156,6 +157,7 @@ toNew("o'zbek tili");             // "özbek tili"
 Also included:
 
 - **PowerPoint files:** `yozuv new slides.pptx` converts slides and speaker notes and keeps formatting; chart text is left as is (`pip install yozuv[pptx]`).
+- **Excel files:** `yozuv new jadval.xlsx` converts text cells only. Formulas, numbers, dates, styles, merged cells and column widths stay; text quoted in a formula or drop-down list, and table headers a formula names, are left as they are. `--sheet-names` also renames sheets nothing refers to (`pip install yozuv[xlsx]`).
 - **Word files:** `yozuv new report.docx` converts a .docx and keeps its formatting (`pip install yozuv[docx]`).
 - **Command line:** `yozuv {new,latin,cyrillic,check} [files]`, or pipe text through it.
 - **MCP server** for AI assistants: online at `https://yozuv-bot.vercel.app/mcp`, or locally with `yozuv-mcp` (see [Use it anywhere](#use-it-anywhere)).
