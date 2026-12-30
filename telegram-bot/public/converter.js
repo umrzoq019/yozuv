@@ -42,48 +42,59 @@ const card = (to) => `
     <div class="yz-out" tabindex="0" aria-live="polite"></div>
   </article>`;
 
+const scriptTabs = SCRIPTS.map((to) => `<button type="button" role="tab" data-pick="${to}" data-i="name_${to}"></button>`).join("");
+// The four letters that are not on the keyboard, each next to what it replaces
+const KEYS = [["ö", "oʻ"], ["ğ", "gʻ"], ["ş", "sh"], ["ç", "ch"]];
+
 const HTML = `
-<div class="yz-grid">
-  <div class="yz-in">
-    <div class="yz-in-head">
-      <label for="yz-src" class="yz-in-label" data-i="in_label"></label>
-      <span class="yz-detect" aria-live="polite"></span>
+<nav class="yz-views" role="tablist">
+  <button type="button" role="tab" data-view="text" data-i="tab_text"></button>
+  <button type="button" role="tab" data-view="file" data-i="tab_file"></button>
+</nav>
+<div class="yz-view" data-panel="text">
+  <div class="yz-desk">
+    <div class="yz-in">
+      <div class="yz-bar">
+        <label for="yz-src" class="yz-in-label" data-i="in_label"></label>
+        <span class="yz-detect" aria-live="polite"></span>
+      </div>
+      <textarea id="yz-src" class="yz-src" spellcheck="false" data-i-ph="placeholder"></textarea>
+      <div class="yz-foot">
+        <button type="button" class="yz-btn" data-act="paste" data-i="paste"></button>
+        <button type="button" class="yz-btn yz-quiet" data-act="clear" data-i="clear"></button>
+        <details class="yz-menu yz-settings">
+          <summary class="yz-btn yz-quiet" data-i="more"></summary>
+          <div class="yz-menu-list yz-menu-wide">
+            <button type="button" data-act="share" data-i="share"></button>
+            <button type="button" data-act="history" data-i="history"></button>
+            <label class="yz-ap"><span data-i="apostrophe"></span>
+              <select class="yz-apsel"><option value="unicode" data-i="ap_unicode"></option><option value="word" data-i="ap_word"></option><option value="plain" data-i="ap_plain"></option></select>
+            </label>
+          </div>
+        </details>
+        <span class="yz-count"></span>
+      </div>
     </div>
-    <textarea id="yz-src" class="yz-src" spellcheck="false" data-i-ph="placeholder"></textarea>
-    <div class="yz-filebar" hidden>
-      <span data-i="file_which"></span>
-      <span class="yz-filebar-btns">
-        <button type="button" class="yz-btn" data-file-to="new" data-i="name_new"></button>
-        <button type="button" class="yz-btn" data-file-to="latin" data-i="name_latin"></button>
-        <button type="button" class="yz-btn" data-file-to="cyrillic" data-i="name_cyrillic"></button>
-        <button type="button" class="yz-icon" data-file-to="" aria-label="×">×</button>
-      </span>
+    <div class="yz-outs">
+      <div class="yz-bar"><div class="yz-seg" role="tablist">${scriptTabs}</div></div>
+      ${SCRIPTS.map(card).join("")}
     </div>
-    <div class="yz-in-foot">
-      <button type="button" class="yz-btn" data-act="paste" data-i="paste"></button>
-      <button type="button" class="yz-btn" data-act="file" data-i="file"></button>
-      <button type="button" class="yz-btn yz-quiet" data-act="clear" data-i="clear"></button>
-      <details class="yz-menu yz-settings">
-        <summary class="yz-btn yz-quiet" data-i="more"></summary>
-        <div class="yz-menu-list yz-menu-wide">
-          <button type="button" data-act="share" data-i="share"></button>
-          <button type="button" data-act="history" data-i="history"></button>
-          <label class="yz-ap"><span data-i="apostrophe"></span>
-            <select class="yz-apsel"><option value="unicode" data-i="ap_unicode"></option><option value="word" data-i="ap_word"></option><option value="plain" data-i="ap_plain"></option></select>
-          </label>
-        </div>
-      </details>
-      <span class="yz-count"></span>
-    </div>
+  </div>
+  <div class="yz-keys">${KEYS.map(([k, was]) => `<button type="button" data-key="${k}" title="${k}"><b>${k}</b><span>${was}</span></button>`).join("")}</div>
+</div>
+<div class="yz-view" data-panel="file" hidden>
+  <div class="yz-seg" role="tablist">${scriptTabs}</div>
+  <div class="yz-drop">
+    <p class="yz-drop-title" data-i="drop_title"></p>
+    <button type="button" class="yz-btn yz-primary" data-act="file" data-i="file_choose"></button>
     <p class="yz-hint" data-i="file_hint"></p>
   </div>
-  <div class="yz-outs">${SCRIPTS.map(card).join("")}</div>
 </div>
 <section class="yz-preview" hidden aria-live="polite">
   <h3></h3>
   <ol></ol>
   <p class="yz-hint"></p>
-  <span class="yz-filebar-btns">
+  <span class="yz-btns">
     <button type="button" class="yz-btn yz-primary" data-preview="ok" data-i="preview_download"></button>
     <button type="button" class="yz-btn yz-quiet" data-preview="" data-i="preview_cancel"></button>
   </span>
@@ -154,12 +165,13 @@ export function mountConverter(root, { compact = false } = {}) {
   root.innerHTML = HTML;
   const $ = (s) => root.querySelector(s);
   const src = $(".yz-src"), detectEl = $(".yz-detect"), attnEl = $(".yz-attn"), historyEl = $(".yz-history");
-  const statusEl = $(".yz-status"), apsel = $(".yz-apsel"), filebar = $(".yz-filebar");
+  const statusEl = $(".yz-status"), apsel = $(".yz-apsel"), views = $(".yz-views");
   const cards = Object.fromEntries(SCRIPTS.map((to) => [to, root.querySelector(`.yz-card[data-to="${to}"]`)]));
 
   const results = {};        // to -> { text, issues }
   let marks = [];            // words worth a look
   let ms = 0;
+  let target = SCRIPTS.includes(store.get("yz-to")) ? store.get("yz-to") : "new";   // the script asked for
   apsel.value = store.get("apostrophe") || "unicode";
 
   function status(msg, time = 4000) {
@@ -243,6 +255,31 @@ export function mountConverter(root, { compact = false } = {}) {
     return s;
   }
 
+  // Show one result. Text already in the chosen script shows another one instead.
+  function renderTarget() {
+    const source = src.value ? detected() : "";
+    const shown = source === target ? (target === "new" ? "latin" : "new") : target;
+    for (const to of SCRIPTS) cards[to].classList.toggle("active", to === shown);
+    root.querySelectorAll("[data-pick]").forEach((b) => {
+      const view = b.closest("[data-panel]").dataset.panel;
+      b.setAttribute("aria-selected", String(b.dataset.pick === (view === "text" ? shown : target)));
+    });
+  }
+
+  function showView(id) {
+    root.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== id; });
+    views.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === id)));
+  }
+
+  /** Another tab next to Text and File (the desktop app adds its own). */
+  function addView(id, label, panel) {
+    const tab = Object.assign(document.createElement("button"), { type: "button" });
+    tab.setAttribute("role", "tab"); tab.dataset.view = id; tab.dataset.i = label; tab.textContent = t(label);
+    views.append(tab);
+    panel.className = "yz-view"; panel.dataset.panel = id; panel.hidden = true;
+    $(".yz-preview").before(panel);
+  }
+
   function renderDetect() {
     const s = detected();
     detectEl.textContent = { cyrillic: t("detect_cyrillic"), latin: t("detect_latin"), new: t("detect_new"), mixed: t("detect_mixed") }[s] ?? "";
@@ -266,6 +303,7 @@ export function mountConverter(root, { compact = false } = {}) {
     marks = attention(src.value, results.new.text, results.new.issues);
     renderDetect();
     SCRIPTS.forEach(renderCard);
+    renderTarget();
     renderAttention(); renderCount();
     scheduleHistory();
   }
@@ -335,21 +373,6 @@ export function mountConverter(root, { compact = false } = {}) {
     copyText(`${location.origin}/app/#t=${b64urlEncode(src.value)}`).then(() => status(t("share_copied"), 5000));
   }
 
-  // Files: after choosing them, say which script
-  function askScript() {
-    filebar.hidden = false;
-    filebar.querySelector(`[data-file-to="${store.get("file-to") || "new"}"]`)?.focus();
-    return new Promise((resolve) => {
-      filebar.onclick = (e) => {
-        const b = e.target.closest("[data-file-to]");
-        if (!b) return;
-        filebar.hidden = true; filebar.onclick = null;
-        if (b.dataset.fileTo) store.set("file-to", b.dataset.fileTo);
-        resolve(b.dataset.fileTo || null);
-      };
-    });
-  }
-
   // A converted Office file is shown here; resolves true to download it
   let closePreview = () => {};
   function showPreview(r) {
@@ -379,6 +402,22 @@ export function mountConverter(root, { compact = false } = {}) {
   src.addEventListener("input", run);
   apsel.addEventListener("change", () => { store.set("apostrophe", apsel.value); SCRIPTS.forEach(renderCard); });
   root.addEventListener("click", async (e) => {
+    const pick = e.target.closest("[data-pick]");
+    if (pick) {
+      target = pick.dataset.pick; store.set("yz-to", target); renderTarget();
+      // picking the script the text is already in still shows it
+      if (src.value) for (const to of SCRIPTS) cards[to].classList.toggle("active", to === target);
+      root.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.pick === target)));
+      return;
+    }
+    const tab = e.target.closest("[data-view]");
+    if (tab) return showView(tab.dataset.view);
+    const key = e.target.closest("[data-key]");
+    if (key) {
+      const caps = /\p{Lu}$/u.test(src.value.slice(0, src.selectionStart).slice(-1));
+      src.setRangeText(caps ? key.dataset.key.toUpperCase() : key.dataset.key, src.selectionStart, src.selectionEnd, "end");
+      src.focus(); run(); return;
+    }
     const btn = e.target.closest("[data-act]");
     const u = e.target.closest(".yz-u[data-k]");
     if (u) {
@@ -407,12 +446,12 @@ export function mountConverter(root, { compact = false } = {}) {
   root.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {        // copy the first result that is not the source
       e.preventDefault();
-      const to = SCRIPTS.find((x) => !cards[x].classList.contains("is-source")) || "new";
+      const to = SCRIPTS.find((x) => cards[x].classList.contains("active")) || "new";
       cards[to].querySelector('[data-act="copy"]').click();
     }
   });
-  setupFiles({ button: root.querySelector('[data-act="file"]'), drop: src, target: askScript, preview: showPreview,
-               notify: (m) => status(m, 6000), onText: (text) => { src.value = text; run(); } });
+  setupFiles({ button: root.querySelector('[data-act="file"]'), drop: root, target: async () => target, preview: showPreview,
+               notify: (m) => status(m, 6000), onText: (text) => { src.value = text; showView("text"); run(); } });
 
   onLang(() => { applyI18n(root); run(); if (!historyEl.hidden) renderHistory(); });
   applyI18n(root);
@@ -427,6 +466,7 @@ export function mountConverter(root, { compact = false } = {}) {
     const shared = [q.get("text"), q.get("title"), q.get("url")].filter(Boolean).join("\n");
     if (shared) src.value = shared;
   }
+  showView("text");
   run();
-  return { src, run };
+  return { src, run, addView, status };
 }

@@ -143,7 +143,7 @@ def test_backspace_takes_a_correction_back(typing_page):
     p = typing_page
     p.click("#ta")
     p.keyboard.type("shahar ")
-    assert p.input_value("#ta") == "şahar "
+    p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
     p.keyboard.press("Backspace")
     assert p.input_value("#ta") == "shahar "
     p.keyboard.type("va shahar ")                     # one undo is for that place only

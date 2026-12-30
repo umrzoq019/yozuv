@@ -62,16 +62,17 @@ def open_page(site, path="/", lang="uz-Latn"):
     return page
 
 
-def choose_files(page, *paths):
+def choose_files(page, *paths, to="new"):
+    page.click('[data-view="file"]')
+    page.click(f'[data-panel="file"] [data-pick="{to}"]')
     with page.expect_file_chooser() as fc:
         page.click('[data-act="file"]')
     fc.value.set_files([str(p) for p in paths])
 
 
 def convert_on(page, *paths, to="new"):
-    choose_files(page, *paths)
     with page.expect_download() as dl:
-        page.click(f'[data-file-to="{to}"]')               # which script, asked after choosing
+        choose_files(page, *paths, to=to)
         if Path(paths[0]).suffix.lower() in (".docx", ".pptx", ".xlsx") and len(paths) == 1:
             page.click('[data-preview="ok"]')              # Office files are looked over first
     return dl.value
@@ -143,7 +144,6 @@ def test_not_a_word_file(site, tmp_path):
     bad.write_bytes(b"not a zip")
     page = open_page(site)
     choose_files(page, bad)
-    page.click('[data-file-to="new"]')
     page.wait_for_function("document.querySelector('.yz-status').textContent.length > 0")
     assert "Word (.docx) fayl emas" in page.inner_text(".yz-status")
     page.close()
@@ -287,8 +287,7 @@ def test_excel_file_is_previewed_then_downloaded(site, tmp_path):
     formula = '<c r="C1"><f>COUNTIF(A:A,"Guliston")</f><v>1</v></c>'
     book(src, ["Тошкент шаҳри", "Guliston"], [sheet([cell("A1", 0) + cell("B1", 1) + formula])])
     page = open_page(site)
-    choose_files(page, src)
-    page.click('[data-file-to="latin"]')
+    choose_files(page, src, to="latin")
     page.wait_for_selector(".yz-preview:not([hidden])")
     assert "Toshkent shahri" in page.inner_text(".yz-preview")
     with page.expect_download() as dl:
@@ -371,5 +370,17 @@ def test_browser_and_library_convert_a_table_workbook_the_same_way(site, tmp_pat
     got = values(out)
     assert (got["A1"], got["B1"], got["A2"]) == ("Шаҳар", "Narxi", "Нархи")
     assert 'name="Шаҳар"' in part(out, "xl/tables/table1.xml").decode()
+    assert not page.errors
+    page.close()
+
+
+def test_new_letter_keys_and_one_result_at_a_time(site):
+    page = open_page(site)
+    page.fill(".yz-src", "Ta")
+    page.click('[data-key="ş"]')
+    assert page.input_value(".yz-src") == "Taş"
+    assert page.locator(".yz-card:visible").count() == 1
+    page.click('[data-panel="text"] [data-pick="cyrillic"]')
+    assert page.locator(".yz-card:visible .yz-out").inner_text() == "Таш"
     assert not page.errors
     page.close()

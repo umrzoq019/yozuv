@@ -44,7 +44,10 @@ fn write_new(dir: &Path, name: &str, data: &[u8]) -> std::io::Result<PathBuf> {
 pub fn save_file(app: tauri::AppHandle, request: Request<'_>) -> Result<String, String> {
     let InvokeBody::Raw(data) = request.body() else { return Err("no file data".to_string()); };
     let name = safe_name(request.headers().get("name").and_then(|h| h.to_str().ok()).unwrap_or(""));
-    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    // Linux without XDG user folders has no "download dir": use ~/Downloads there
+    let dir = app.path().download_dir()
+        .or_else(|_| app.path().home_dir().map(|h| h.join("Downloads")))
+        .map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     write_new(&dir, &name, data).map(|p| p.display().to_string()).map_err(|e| e.to_string())
 }

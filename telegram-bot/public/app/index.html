@@ -44,10 +44,11 @@
 <script type="module">
   import { languageSelect } from "/i18n.js";
   import { mountConverter } from "/converter.js";
-  if (window.__TAURI__) import("/app/desktop.js");   // desktop app: correct as you type in any program
 
   document.getElementById("lang").append(languageSelect());
-  mountConverter(document.getElementById("converter"), { compact: true });
+  const ui = mountConverter(document.getElementById("converter"), { compact: true });
+  // desktop app: correct as you type in any program, with its own tab
+  if (window.__TAURI__) import("/app/desktop.js").then((m) => m.mountDesktop(ui));
   const root = document.getElementById("converter");
 
   // Desktop app (Tauri): no website link or service worker. Files are saved by Rust (files.js save)
@@ -63,7 +64,7 @@
       const tg = window.Telegram?.WebApp;
       if (!tg) return;
       document.documentElement.classList.add("tg");
-      root.querySelector('[data-act="file"]').hidden = true;
+      root.querySelector('[data-view="file"]').hidden = true;   // the bot takes files itself
       tg.ready(); tg.expand();
     };
     document.head.append(s);

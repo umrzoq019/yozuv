@@ -20,11 +20,19 @@ fn show(app: &tauri::AppHandle) {
     }
 }
 
+/// The switch in the window; the tray menu's check mark follows it.
+#[tauri::command]
+fn autotype_set_enabled(app: tauri::AppHandle, tray: tauri::State<CheckMenuItem<tauri::Wry>>, on: bool) {
+    let _ = tray.set_checked(on);
+    autotype::set_enabled(&app, on);
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
         .invoke_handler(tauri::generate_handler![
             files::save_file,
+            autotype_set_enabled,
             autotype::autotype_apply,
             autotype::autotype_state,
             autotype::autotype_ignored,
@@ -42,6 +50,7 @@ fn main() {
                 app.autolaunch().is_enabled().unwrap_or(false), None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &auto, &boot, &quit])?;
+            app.manage(auto.clone());
             let auto2 = auto.clone();
             let boot2 = boot.clone();
             TrayIconBuilder::with_id("yozuv")
