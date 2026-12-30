@@ -1,5 +1,8 @@
 ## yozuv 0.1.8 (unreleased)
 
+- Correct as you type (desktop, Android, browser): taking a correction back with Backspace now applies to that place only; typing on corrects the longer word. A word is left alone for good only after it is taken back twice. Words the old desktop rule had blocked are released.
+- English words with `sh`/`ch` are recognised from the words around them ("nice to chill with you", "Shift tugmasi"), while "uyning shifti" still converts.
+- Desktop app: open and save files (they go to Downloads), and fixed a letter left behind when undoing a correction.
 - The website always offers the newest release with its installers, and lists their SHA-256 sums.
 - The bot says so when a Word, PowerPoint or Excel file had nothing to convert.
 - Excel (`.xlsx`) conversion in the library, CLI and website (`pip install "yozuv[xlsx]"`): only text cells change; formulas, numbers, dates and styles stay, and `--sheet-names` renames only sheets nothing refers to.

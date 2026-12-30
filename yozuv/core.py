@@ -246,7 +246,14 @@ stretch stretched stylesheet stylish subbranch such sunshine teach teacher teach
 teaching tech technique techniques techno technologies technology toshiba touch touched touches
 touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire
 zsh
+cash chick chicken chill chilled chilling coach couch crash crashed crush crushed flashback screenshot screenshots shit shock shocked shocking shoutout show showed showing shows
 """.split())
+# Neighbours that show a sentence is English, or Uzbek. Words Uzbek also uses (it, or, on, had) are left out.
+_ENGLISH_CONTEXT = frozenset("and are been but could did does for from have his how is its just like love my our should some than that the their them then there these they this those very was we were what when where which who why will with would you your".split())
+_UZBEK_CONTEXT = frozenset("baland bu emas juda oq past shu uy va xona".split())
+_BOTH_LANGUAGES = frozenset(("shift",))           # listed English words that are also Uzbek (shift = ceiling)
+_UZBEK_ENDING = re.compile(r"(?:ning|ni|da|ga|dan|lar)$")
+_NEAR = re.compile(r"[ \t,;:()«»“”\"-]*")             # what may stand between neighbours of one sentence
 _UZ_SUFFIX = re.compile(r"^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$")
 
 
@@ -278,6 +285,35 @@ def _looks_foreign(word: str) -> bool:
     if any(c not in _UZ_LATIN for c in letters):
         return True
     return re.search(r"w|th|ph|gh|c(?!h)", lw) is not None
+
+
+def _neighbours(text: str, s: int, e: int) -> list[str]:
+    """The words right before and after text[s:e] in the same sentence, lowercased."""
+    found = []
+    before = None
+    for m in _WORD.finditer(text, max(0, s - 40), s):
+        before = m
+    if before and _NEAR.fullmatch(text[before.end():s]):
+        found.append(before.group().lower())
+    after = _WORD.search(text, e)
+    if after and _NEAR.fullmatch(text[e:after.start()]):
+        found.append(after.group().lower())
+    return found
+
+
+def _foreign_here(word: str, text: str, s: int, e: int) -> bool:
+    """_looks_foreign, helped by the neighbouring words for words with sh or ch."""
+    lw = word.lower()
+    foreign = _looks_foreign(word)
+    if _UZBEK_MARK.search(lw) or ("sh" not in lw and "ch" not in lw):
+        return foreign
+    near = _neighbours(text, s, e)
+    english = any(w in _ENGLISH_CONTEXT for w in near)
+    uzbek = any(_UZBEK_MARK.search(w) or "ş" in w or "ç" in w or w in _UZBEK_CONTEXT or _UZBEK_ENDING.search(w)
+                for w in near if w not in _ENGLISH_CONTEXT and not _looks_foreign(w))
+    if lw in _BOTH_LANGUAGES:
+        return english or not uzbek
+    return foreign or (english and not uzbek)
 
 
 def _apply_case(src: str, out: str, all_caps: bool) -> str:
@@ -414,7 +450,7 @@ def _to_new(text: str, issues: list[Issue], keep: set[str] | None) -> str:
             pieces.append(word)
             continue
         word, tail = _split_word_tail(text, s, e, word)
-        pieces.append(_word_to_new(word, issues, s))
+        pieces.append(_word_to_new(word, issues, s, text))
         pieces.append(tail)
     pieces.append(text[pos:])
     return "".join(pieces)
@@ -442,14 +478,14 @@ def _split_word_tail(text: str, s: int, e: int, word: str) -> tuple[str, str]:
     return word, ""
 
 
-def _word_to_new(word: str, issues: list[Issue], s: int) -> str:
+def _word_to_new(word: str, issues: list[Issue], s: int, text: str) -> str:
     script = _word_script(word)
     if script == "mixed":
         issues.append(Issue(s, s + len(word), "mixed_script", "Word mixes Cyrillic and Latin letters (often a look-alike letter typed by mistake)", None))
         return word
     if script == "cyrillic":
         return _cyr_word_to_new(word, issues, s)
-    if _looks_foreign(word):
+    if _foreign_here(word, text, s, s + len(word)):
         return word
     return _lat_word_to_new(word, issues, s)
 

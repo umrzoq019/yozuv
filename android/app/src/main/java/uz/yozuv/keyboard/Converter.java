@@ -65,7 +65,7 @@ public final class Converter {
         "stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches " +
         "teaching tech technique techniques techno technologies technology toshiba touch touched touches " +
         "touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire " +
-        "zsh"
+        "zsh cash chick chicken chill chilled chilling coach couch crash crashed crush crushed flashback screenshot screenshots shit shock shocked shocking shoutout show showed showing shows"
     ).split(" ")));
     private static final Pattern UZ_SUFFIX = Pattern.compile("^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$");
     private static boolean isQuotePair(char open, char close) {
@@ -115,6 +115,36 @@ public final class Converter {
         return FOREIGN.matcher(lw).find();
     }
 
+    private static final Set<String> ENGLISH_CONTEXT = new HashSet<>(Arrays.asList((
+        "and are been but could did does for from have his how is its just like love my our should some than that the their them then there these they this those very was we were what when where which who why will with would you your").split(" ")));
+    private static final Set<String> UZBEK_CONTEXT = new HashSet<>(Arrays.asList("baland bu emas juda oq past shu uy va xona".split(" ")));
+    private static final Pattern UZBEK_ENDING = Pattern.compile("(?:ning|ni|da|ga|dan|lar)$");
+    private static final Pattern NEAR = Pattern.compile("[ \\t,;:()«»“”\"-]*");
+
+    /** looksForeign, helped by the words right before and after for words with sh or ch. */
+    static boolean foreignHere(String word, String text, int s, int e) {
+        String lw = word.toLowerCase();
+        boolean foreign = looksForeign(word);
+        if (UZBEK_MARK.matcher(lw).find() || (!lw.contains("sh") && !lw.contains("ch"))) return foreign;
+        java.util.List<String> near = new java.util.ArrayList<>();
+        int from = Math.max(0, s - 40);
+        Matcher before = WORD.matcher(text.substring(from, s));
+        String previous = null;
+        int end = 0;
+        while (before.find()) { previous = before.group(); end = before.end(); }
+        if (previous != null && NEAR.matcher(text.substring(from + end, s)).matches()) near.add(previous.toLowerCase());
+        Matcher after = WORD.matcher(text);
+        if (after.find(e) && NEAR.matcher(text.substring(e, after.start())).matches()) near.add(after.group().toLowerCase());
+        boolean english = false, uzbek = false;
+        for (String n : near) {
+            if (ENGLISH_CONTEXT.contains(n)) english = true;
+            else if (!looksForeign(n) && (UZBEK_MARK.matcher(n).find() || n.indexOf('ş') >= 0 || n.indexOf('ç') >= 0
+                    || UZBEK_CONTEXT.contains(n) || UZBEK_ENDING.matcher(n).find())) uzbek = true;
+        }
+        if (lw.equals("shift")) return english || !uzbek;
+        return foreign || (english && !uzbek);
+    }
+
     static boolean capsWord(String word) {
         int n = 0;
         for (char c : word.toCharArray()) {
@@ -140,9 +170,14 @@ public final class Converter {
 
     /** One Latin word in the 1995 alphabet (or a mix) in the 2027 alphabet; other words unchanged. */
     public static String wordToNew(String word) {
+        return wordToNew(word, word, 0);
+    }
+
+    /** As wordToNew(word), with the text around it: {@code word} starts at {@code s} in {@code text}. */
+    static String wordToNew(String word, String text, int s) {
         boolean cyr = false, lat = false;
         for (char c : word.toCharArray()) { if (isCyrillic(c)) cyr = true; else if (Character.isLetter(c) && !isApostrophe(c)) lat = true; }
-        if (cyr || !lat || isBrand(word) || looksForeign(word)) return word;
+        if (cyr || !lat || isBrand(word) || foreignHere(word, text, s, s + word.length())) return word;
         boolean caps = capsWord(word);
         int split = sHSplit(word), n = word.length();
         StringBuilder out = new StringBuilder();
@@ -200,7 +235,7 @@ public final class Converter {
             for (int[] sp : spans) if ((sp[0] <= s && s < sp[1]) || (sp[0] < e && e <= sp[1])) inProt = true;
             if (inProt) { out.append(word); continue; }
             String[] parts = splitWordTail(text, s, e, word);
-            out.append(wordToNew(parts[0])).append(parts[1]);
+            out.append(wordToNew(parts[0], text, s)).append(parts[1]);
         }
         out.append(text.substring(pos));
         return out.toString();

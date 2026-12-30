@@ -1,6 +1,16 @@
 {
   "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
   "to_new": [
+    ["nice to chill with you", "nice to chill with you"],
+    ["the Shahrisabz guide", "the Shahrisabz guide"],
+    ["uyning shifti oq", "uyning şifti oq"],
+    ["shift oq", "şift oq"],
+    ["Shift tugmasi", "Shift tugmasi"],
+    ["press shift", "press shift"],
+    ["bu shahar juda chiroyli", "bu şahar juda çiroyli"],
+    ["qizlar chat qilyapti", "qizlar chat qilyapti"],
+    ["shunchaki chill qilamiz", "şunçaki chill qilamiz"],
+    ["men va shu choyxona", "men va şu çoyxona"],
     ["C:\\Users\\shox\\Desktop\\ish.txt", "C:\\Users\\shox\\Desktop\\ish.txt"],
     ["/home/shox/choy", "/home/shox/choy"],
     ["shahar.docx", "shahar.docx"],

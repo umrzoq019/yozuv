@@ -8,7 +8,7 @@
 use enigo::{Direction, Enigo, Key as EKey, Keyboard, Settings};
 use rdev::{listen, Event, EventType, Key};
 use serde::Serialize;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -17,12 +17,15 @@ use tauri::{AppHandle, Emitter, Manager};
 
 const PAUSE: Duration = Duration::from_millis(350);   // fix after this long without a key
 const MAX_TAIL: usize = 120;                           // characters kept since the last pause
+const MAX_BEFORE: usize = 60;                          // characters kept ahead of the tail, as context
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Echo { Back, Char(char) }
 
 struct State {
     tail: String,                        // typed since the last pause, as it is on screen
+    before: String,                      // on screen just ahead of the tail: context for the page
+    held: usize,                         // characters of the tail just taken back: keep those words as typed
     seq: u64,                            // changes on every key, so stale fixes are dropped
     last_key: Instant,
     sent: u64,                           // seq of the tail last sent to the page
@@ -36,13 +39,15 @@ static STATE: OnceLock<Arc<Mutex<State>>> = OnceLock::new();
 static FIX_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 static IGNORED_PATH: OnceLock<PathBuf> = OnceLock::new();
+static UNDOS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 static ENABLED: AtomicBool = AtomicBool::new(true);
 static LISTEN_ERROR: AtomicBool = AtomicBool::new(false);
 static SEEN: AtomicU64 = AtomicU64::new(0);   // words seen, for the status line
+static BACKSPACE_DOWN: AtomicBool = AtomicBool::new(false);
 
 fn state() -> Arc<Mutex<State>> {
     STATE.get_or_init(|| Arc::new(Mutex::new(State {
-        tail: String::new(), seq: 0, last_key: Instant::now(), sent: 0, last: None,
+        tail: String::new(), before: String::new(), held: 0, seq: 0, last_key: Instant::now(), sent: 0, last: None,
         echo: VecDeque::new(), echo_since: None, typing: false,
     }))).clone()
 }
@@ -56,7 +61,7 @@ fn ignored_set() -> &'static Mutex<HashSet<String>> {
 }
 
 #[derive(Serialize, Clone)]
-struct Tail { seq: u64, tail: String }
+struct Tail { seq: u64, tail: String, before: String, held: usize }
 
 const BOUNDARY: &str = " .,!?;:)]}\"»…\u{201d}\u{2014}\u{2013}";
 
@@ -71,7 +76,7 @@ fn settings_path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn ignored_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("ignored.json"))
+    app.path().app_config_dir().ok().map(|d| d.join("never.json"))
 }
 
 pub fn load_enabled(app: &AppHandle) -> bool {
@@ -197,12 +202,49 @@ pub fn autotype_apply(seq: u64, tail: String, fixed: String) -> bool {
         let _guard = fix_lock().lock().unwrap();
         let (remove, text) = fix_diff(&tail, &fixed);
         type_fix(remove, &text, |s| {
-            s.last = Some((tail, fixed));
-            s.tail.clear();
+            applied(s, tail, fixed);
             s.seq += 1;
         });
     });
     true
+}
+
+/// The last `n` characters of `s`.
+fn keep_last(s: &str, n: usize) -> String {
+    s.chars().skip(s.chars().count().saturating_sub(n)).collect()
+}
+
+/// Where the unfinished word at the end of `s` starts (s.len() if it ends with a boundary).
+fn unfinished_from(s: &str) -> usize {
+    s.char_indices().rev().find(|(_, c)| BOUNDARY.contains(*c)).map_or(0, |(i, c)| i + c.len_utf8())
+}
+
+/// A fix is on screen: the word still being typed stays in the tail, the rest becomes context.
+fn applied(s: &mut State, typed: String, fixed: String) {
+    let cut = unfinished_from(&fixed);
+    s.tail = fixed[cut..].to_string();
+    s.before = keep_last(&format!("{}{}", s.before, &fixed[..cut]), MAX_BEFORE);
+    s.held = 0;
+    s.last = Some((typed, fixed));
+}
+
+/// A correction was taken back and `back` is on screen again: keep tracking it, so typing on
+/// still corrects the longer word.
+fn reverted(s: &mut State, fixed: &str, back: String) {
+    if let Some(before) = s.before.strip_suffix(fixed) { s.before = before.to_string(); }
+    s.held = back.chars().count();
+    s.tail = back;
+    s.last = None;
+}
+
+/// Backspace: drop one character, stepping back into the context word if the tail is used up.
+fn erase(s: &mut State) {
+    if s.tail.pop().is_none() {
+        s.before.pop();
+        let cut = unfinished_from(&s.before);
+        s.tail = s.before.split_off(cut);
+    }
+    s.held = s.held.min(s.tail.chars().count());
 }
 
 fn is_modifier(k: Key) -> bool {
@@ -227,14 +269,17 @@ fn is_echo(s: &mut State, k: Key, name: Option<&str>) -> bool {
     ok
 }
 
-fn reset(s: &mut State) { s.tail.clear(); s.last = None; }
+fn reset(s: &mut State) { s.tail.clear(); s.before.clear(); s.held = 0; s.last = None; }
 
 fn on_event(ev: Event, mods: &mut HashSet<Key>) {
     let st = state();
     let mut s = st.lock().unwrap();
     match ev.event_type {
         EventType::ButtonPress(_) => { reset(&mut s); s.seq += 1; }
-        EventType::KeyRelease(k) => { mods.remove(&k); }
+        EventType::KeyRelease(k) => {
+            if k == Key::Backspace { BACKSPACE_DOWN.store(false, Ordering::SeqCst); }
+            mods.remove(&k);
+        }
         EventType::KeyPress(k) => {
             if is_echo(&mut s, k, ev.name.as_deref()) { return; }
             s.seq += 1;
@@ -244,6 +289,7 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                 Key::ControlLeft | Key::ControlRight | Key::Alt | Key::MetaLeft | Key::MetaRight => { mods.insert(k); return; }
                 Key::ShiftLeft | Key::ShiftRight | Key::CapsLock | Key::AltGr => return,
                 Key::Backspace => {
+                    BACKSPACE_DOWN.store(true, Ordering::SeqCst);
                     if let Some((typed, fixed)) = s.last.take() {
                         if s.tail.is_empty() && ENABLED.load(Ordering::SeqCst)
                             && typed.chars().count() > 1 && fixed.chars().count() > 0
@@ -252,23 +298,28 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                             let back: String = typed.chars().take(typed.chars().count() - 1).collect();
                             let cur: String = fixed.chars().take(fixed.chars().count() - 1).collect();
                             let (remove, text) = fix_diff(&cur, &back);
-                            let to_ignore = changed_words(&typed, &fixed);
+                            let words = changed_words(&typed, &fixed);
                             s.typing = true;
                             drop(s);
-                            ignore_words_list(&to_ignore);
+                            took_back(&words);
                             std::thread::spawn(move || {
                                 let _guard = fix_lock().lock().unwrap();
+                                // while the user still holds Backspace, one we press is swallowed
+                                let pressed = Instant::now();
+                                while BACKSPACE_DOWN.load(Ordering::SeqCst) && pressed.elapsed() < Duration::from_secs(1) {
+                                    std::thread::sleep(Duration::from_millis(5));
+                                }
                                 std::thread::sleep(Duration::from_millis(40));
                                 type_fix(remove, &text, |s| {
-                                    s.last = None;
-                                    s.tail.clear();
+                                    reverted(s, &fixed, back);
                                     s.seq += 1;
+                                    s.sent = s.seq;       // nothing new to correct until a key is typed
                                 });
                             });
                             return;
                         }
                     }
-                    s.tail.pop();
+                    erase(&mut s);
                     return;
                 }
                 _ => {}
@@ -281,7 +332,7 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                     if BOUNDARY.contains(c) { SEEN.fetch_add(1, Ordering::SeqCst); }
                     s.tail.push(c);
                     let n = s.tail.chars().count();
-                    if n > MAX_TAIL { s.tail = s.tail.chars().skip(n - MAX_TAIL).collect(); }
+                    if n > MAX_TAIL { s.tail = keep_last(&s.tail, MAX_TAIL); s.held = s.held.saturating_sub(n - MAX_TAIL); }
                 }
                 _ => reset(&mut s),            // Enter, Tab, arrows, Escape…: the cursor may have moved
             }
@@ -316,6 +367,18 @@ fn changed_words(typed: &str, fixed: &str) -> Vec<String> {
             .collect()
     };
     pairs
+}
+
+/// One undo keeps a word only where it was typed; the second one means "never correct this word".
+fn took_back(words: &[String]) {
+    let again: Vec<String> = {
+        let mut undos = UNDOS.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap();
+        words.iter()
+            .filter(|w| { let n = undos.entry((*w).clone()).or_insert(0); *n += 1; *n > 1 })
+            .cloned()
+            .collect()
+    };
+    ignore_words_list(&again);
 }
 
 fn ignore_words_list(words: &[String]) {
@@ -377,7 +440,7 @@ pub fn start(app: AppHandle, enabled: bool) {
         if s.typing || s.tail.is_empty() || s.sent == s.seq || s.last_key.elapsed() < PAUSE { continue; }
         if !s.tail.chars().any(|c| BOUNDARY.contains(c)) { continue; }   // no finished word yet
         s.sent = s.seq;
-        let _ = app.emit("autotype-tail", Tail { seq: s.seq, tail: s.tail.clone() });
+        let _ = app.emit("autotype-tail", Tail { seq: s.seq, tail: s.tail.clone(), before: s.before.clone(), held: s.held });
     });
 }
 
@@ -388,6 +451,8 @@ mod tests {
     fn fresh_state() -> State {
         State {
             tail: String::new(),
+            before: String::new(),
+            held: 0,
             seq: 0,
             last_key: Instant::now(),
             sent: 0,
@@ -432,6 +497,30 @@ mod tests {
         assert_eq!(changed_words("salom, Oʻzbekiston!", "salom, Özbekiston!"), vec!["o'zbekiston"]);
         assert_eq!(changed_words("bir shahar choy ", "bir şahar çoy "), vec!["shahar", "choy"]);
         assert!(changed_words("salom ", "salom ").is_empty());
+    }
+
+    #[test]
+    fn a_fix_keeps_the_unfinished_word() {
+        let mut s = fresh_state();
+        applied(&mut s, "salom shahar choy".into(), "salom şahar choy".into());
+        assert_eq!((s.before.as_str(), s.tail.as_str()), ("salom şahar ", "choy"));
+    }
+
+    #[test]
+    fn taking_back_keeps_the_word_in_the_tail() {
+        let mut s = fresh_state();
+        applied(&mut s, "shahar ".into(), "şahar ".into());
+        reverted(&mut s, "şahar ", "shahar".into());
+        assert_eq!((s.before.as_str(), s.tail.as_str()), ("", "shahar"));
+        assert_eq!(s.held, 6);
+    }
+
+    #[test]
+    fn backspace_steps_into_the_previous_word() {
+        let mut s = fresh_state();
+        s.before = "bir choy ".into();
+        erase(&mut s);
+        assert_eq!((s.before.as_str(), s.tail.as_str()), ("bir ", "choy"));
     }
 
     #[test]

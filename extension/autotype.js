@@ -1,12 +1,13 @@
 // As-you-type mode: when a word is finished in a text field, a word in the old Latin spelling
 // (shahar, o'qituvchi, choy) becomes the new alphabet (şahar, öqituvçi, çoy). Backspace right after a
-// correction brings the typed word back, and that word is then left alone. Cyrillic is never touched.
+// correction brings the typed word back, this once; after the second time the word is left alone for
+// good. Cyrillic is never touched.
 (async () => {
   if (window.__yozuvAutotype) return;
   window.__yozuvAutotype = true;
 
   // The library lives in the extension's background; a finished word goes there and comes back converted
-  const convertWord = (word) => chrome.runtime.sendMessage({ type: "word", word }).catch(() => word);
+  const convertWord = (word, before) => chrome.runtime.sendMessage({ type: "word", word, before }).catch(() => word);
   let cfg = await chrome.storage.local.get({ autotype: false, off: [] });
   chrome.storage.onChanged.addListener((changes) => {
     for (const [k, v] of Object.entries(changes)) cfg[k] = v.newValue;
@@ -33,7 +34,9 @@
     }
     return false;
   };
-  const ignored = new Set();     // words the user took back with Backspace
+  const never = new Set();       // words taken back twice
+  const undos = new Map();
+  let held = null;               // the word just taken back: keep it this once
   let last = null;               // the last correction, for Backspace
   let busy = false;              // true while yozuv itself edits, so its own input events are ignored
   const type = (text) => { busy = true; try { document.execCommand("insertText", false, text); } finally { busy = false; } };
@@ -44,12 +47,15 @@
     return !(el.tagName === "INPUT" && ["text", "search", ""].includes((el.getAttribute("type") || "").toLowerCase()));
   };
 
-  async function correction(word) {
+  async function correction(word, before) {
     const bare = word.replace(BARE_TRIM, "");
+    const key = ignoreKey(bare);
+    if (key && key === held) return null;
+    held = null;                  // any other word ends the grace for the one taken back
     if (!bare || !OLD.test(bare) || /[\u0400-\u04FF@/\\_]/.test(word)) return null;
     if (/\d/.test(bare) && !ORDINAL.test(bare)) return null;
-    if (ignored.has(ignoreKey(bare))) return null;
-    const out = await convertWord(word);
+    if (never.has(key)) return null;
+    const out = await convertWord(word, before.slice(-60));
     return typeof out === "string" && out !== word ? out : null;
   }
 
@@ -66,7 +72,7 @@
     const end = caret - blen, start = wordBefore(el.value, end);
     const word = el.value.slice(start, end);
     if (isProtected(el.value, start, end)) return;
-    const out = await correction(word);
+    const out = await correction(word, el.value.slice(0, start));
     if (!out || el.value.slice(start, end) !== word) return;      // the text changed meanwhile
     const now = el.selectionStart, delta = out.length - word.length;
     el.setSelectionRange(start, end);
@@ -83,7 +89,7 @@
     const end = caret - blen, start = wordBefore(node.data, end);
     const word = node.data.slice(start, end);
     if (isProtected(node.data, start, end)) return;
-    const out = await correction(word);
+    const out = await correction(word, node.data.slice(0, start));
     if (!out || !node.isConnected || node.data.slice(start, end) !== word) return;
     sel = getSelection();
     if (!sel.isCollapsed || sel.focusNode !== node || sel.focusOffset < end) return;   // the caret moved elsewhere
@@ -106,7 +112,7 @@
     if (el.isContentEditable) fixEditable(blen); else fixField(el, blen);
   }, true);
 
-  // Backspace right after a correction: the typed word comes back and is left alone from now on
+  // Backspace right after a correction: the typed word comes back
   document.addEventListener("keydown", (e) => {
     const l = last;
     if (e.key !== "Backspace" || !l || !enabled()) return;
@@ -126,7 +132,9 @@
       type(l.word);
       for (let i = 0; i < l.blen; i++) sel.modify("move", "forward", "character");
     } else { last = null; return; }
-    ignored.add(ignoreKey(l.word));
+    held = ignoreKey(l.word);
+    undos.set(held, (undos.get(held) || 0) + 1);
+    if (undos.get(held) > 1) never.add(held);
     last = null;
   }, true);
 })();

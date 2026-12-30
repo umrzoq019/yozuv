@@ -99,8 +99,9 @@ public class YozuvKeyboard extends InputMethodService implements KeyboardView.Li
     private void finishWord(InputConnection ic, String boundary) {
         lastWord = null;
         if (correctHere) {
-            String word = AutoCorrect.lastWord(ic.getTextBeforeCursor(64, 0));
-            String out = word.isEmpty() ? null : auto.correction(word);
+            CharSequence typed = ic.getTextBeforeCursor(64, 0);
+            String word = AutoCorrect.lastWord(typed);
+            String out = word.isEmpty() ? null : auto.correction(word, typed.subSequence(0, typed.length() - word.length()));
             if (out != null) {
                 ic.beginBatchEdit();
                 ic.deleteSurroundingText(word.length(), 0);
@@ -122,7 +123,7 @@ public class YozuvKeyboard extends InputMethodService implements KeyboardView.Li
         ic.deleteSurroundingText(expected.length(), 0);
         ic.commitText(lastWord + lastBoundary, 1);
         ic.endBatchEdit();
-        auto.ignore(lastWord);
+        auto.takenBack(lastWord);
         lastWord = null;
         return true;
     }

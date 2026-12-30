@@ -309,12 +309,16 @@ export function mountConverter(root, { compact = false } = {}) {
     }
   }
 
-  function download(to, fmt) {
+  async function download(to, fmt) {
     const text = output(to);
     if (!text) return;
     const base = `yozuv-${SUFFIX[to]}`;
-    if (fmt === "txt") save(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
-    else if (fmt === "docx") save(new Blob([docxFromText(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), `${base}.docx`);
+    const put = async (blob, name) => {
+      try { const path = await save(blob, name); if (path) status(t("saved_to", path), 6000); }
+      catch (e) { console.error(e); status(t("file_failed", name), 6000); }
+    };
+    if (fmt === "txt") await put(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }), `${base}.txt`);
+    else if (fmt === "docx") await put(new Blob([docxFromText(text)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), `${base}.docx`);
     else {
       // The browser's print dialog saves a PDF ("Save as PDF") with real, selectable text
       const w = window.open("", "_blank");

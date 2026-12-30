@@ -146,8 +146,25 @@ def test_backspace_takes_a_correction_back(typing_page):
     assert p.input_value("#ta") == "şahar "
     p.keyboard.press("Backspace")
     assert p.input_value("#ta") == "shahar "
-    p.keyboard.type("va shahar ")                     # the word taken back is left alone from now on
-    assert p.input_value("#ta") == "shahar va shahar "
+    p.keyboard.type("va shahar ")                     # one undo is for that place only
+    p.wait_for_function("document.querySelector('#ta').value === 'shahar va şahar '")
+    p.keyboard.press("Backspace")                     # taken back twice: left alone from now on
+    p.keyboard.type("shaharlar shahar ")
+    p.wait_for_function("document.querySelector('#ta').value === 'shahar va shahar şaharlar shahar '")
+
+
+def test_undo_then_typing_on_corrects_the_longer_word(typing_page):
+    p = typing_page
+    p.click("#ta")
+    p.keyboard.type("shahar ")
+    p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
+    p.keyboard.press("Backspace")                     # "shahar " is back
+    p.keyboard.press("Backspace")                     # delete the space and type on
+    p.keyboard.type("lar ")
+    p.wait_for_function("document.querySelector('#ta').value === 'şaharlar '")
+    p.keyboard.type("lets chill with you ")
+    p.wait_for_timeout(500)
+    assert p.input_value("#ta") == "şaharlar lets chill with you "
 
 
 def test_typing_in_rich_text_and_not_in_passwords(typing_page):

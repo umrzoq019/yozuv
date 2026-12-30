@@ -19,7 +19,7 @@ export const isImage = (file) => file.type.startsWith("image/") || IMAGE.test(fi
 
 /** Text in a photo or screenshot (Uzbek Latin and Cyrillic), read by /api/ocr; not stored. */
 export async function imageText(file) {
-  const url = location.protocol.startsWith("http") ? "/api/ocr" : "https://yozuv-bot.vercel.app/api/ocr";   // the desktop app
+  const url = !window.__TAURI__ && location.protocol.startsWith("http") ? "/api/ocr" : "https://yozuv-bot.vercel.app/api/ocr";   // the desktop app
   const r = await fetch(url, { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
   if (!r.ok) throw new Error("ocr");
   return (await r.json()).text || "";
@@ -312,7 +312,13 @@ function lineChanges(a, b) {
   return x.filter((line, i) => line !== y[i]).length;
 }
 
-export function save(blob, name) {
+/** Download a file. In the desktop app (its web view saves no downloads) Rust writes it to the
+ *  Downloads folder and the saved path is returned. */
+export async function save(blob, name) {
+  const tauri = window.__TAURI__;
+  if (tauri) {
+    return tauri.core.invoke("save_file", new Uint8Array(await blob.arrayBuffer()), { headers: { name: encodeURIComponent(name) } });
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();
@@ -357,7 +363,7 @@ export function setupFiles({ button, drop, target, notify, onText, preview }) {
       try {
         const r = await convertFile(list[0], to);
         if (r.preview && preview && !(await preview(r))) return;      // Office files are looked over first
-        save(new Blob([r.bytes], { type: r.type }), r.name);
+        await save(new Blob([r.bytes], { type: r.type }), r.name);
         notify(r.changed ? t("file_done", r.name, r.changed) : t("file_same", r.name));
       } catch (e) { console.error(e); notify(errorText(e, list[0].name)); }
       return;
@@ -375,8 +381,10 @@ export function setupFiles({ button, drop, target, notify, onText, preview }) {
     const names = Object.keys(zipped);
     if (names.length) {
       const zipName = `yozuv-${SUFFIX[to]}.zip`;
-      save(new Blob([zipSync(zipped, { level: 6 })], { type: "application/zip" }), zipName);
+      try {
+      await save(new Blob([zipSync(zipped, { level: 6 })], { type: "application/zip" }), zipName);
       notify(t("file_done", `${zipName} (${names.length})`, changed) + (failed.length ? ` · ${t("file_failed", failed.join(", "))}` : ""));
+      } catch (e) { console.error(e); notify(t("file_failed", zipName)); }
     } else notify(t("file_failed", failed.join(", ")));
   }
   button.addEventListener("click", () => input.click());
