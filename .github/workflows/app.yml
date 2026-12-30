@@ -44,6 +44,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: app
+          retryAttempts: 2      # downloading the bundler tools sometimes fails with a 502
           releaseId: ${{ github.event.release.id }}
           args: ${{ matrix.args }}
       - if: github.event_name != 'release'

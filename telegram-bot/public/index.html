@@ -57,6 +57,10 @@
   .faq details { padding: 14px 18px; border: 1px solid var(--yz-line); border-radius: 14px; margin-bottom: 8px; background: var(--yz-wash); }
   .faq summary { cursor: pointer; font-weight: 700; }
   .faq p { margin: 8px 0 0; color: var(--yz-muted); }
+  .sums summary { cursor: pointer; font-weight: 700; }
+  .sums ul { list-style: none; padding: 0; }
+  .sums li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--yz-line); }
+  .sums code { font-size: 12px; overflow-wrap: anywhere; min-width: 0; }
   .lead { font-size: 18.5px; color: var(--yz-muted); max-width: 68ch; margin: 0 0 22px; }
   .wrap > section { margin: 0 0 64px; }
   h2 { font-size: clamp(24px, 3vw, 30px); margin: 0 0 6px; letter-spacing: -0.015em; }
@@ -168,6 +172,12 @@
     </div>
   </section>
 
+  <details id="sums" class="sums" hidden>
+    <summary data-i="sums_title"></summary>
+    <p data-i="sums_hint"></p>
+    <ul></ul>
+  </details>
+
   <section class="faq" aria-labelledby="faq-h">
     <h2 id="faq-h" data-i="faq_title"></h2>
     <details><summary data-i="q1"></summary><p data-i="a1"></p></details>
@@ -242,7 +252,7 @@
 <script type="module">
   import { addStrings, applyI18n, onLang, languageSelect, t } from "/i18n.js";
   import { mountConverter } from "/converter.js";
-  import { url, detectOS, pendingFiles, PENDING, VERSION } from "/downloads.js";
+  import { url, detectOS, pendingFiles, checksums, FILES, PENDING, VERSION } from "/downloads.js";
 
   addStrings({
     nav_convert: "Oʻgirish", nav_download: "Yuklab olish", nav_ai: "AI yordamchilar",
@@ -250,10 +260,11 @@
     hero_lead: "Matn yozing yoki Word, PowerPoint, Excel faylini tashlang: natija darhol chiqadi. Kirill va eski lotin ham.",
     hero_trust: "Bepul va ochiq kodli · Matningiz qurilmangizdan chiqmaydi · Yangi alifbo 2027-yil 22-apreldan",
     soon: "Tez orada", mac_soon: "macOS fayli yigʻilmoqda. Hozircha veb-ilovadan foydalaning.",
+    sums_title: "Fayllarni tekshirish (SHA-256)", sums_hint: "Yuklab olgan faylingiz SHA-256 summasini shu yerdagi bilan solishtiring.",
     faq_title: "Koʻp soʻraladigan savollar",
     q1: "Matnim biror joyga yuboriladimi?", a1: "Sayt va ilovalarda matn va fayllar qurilmangizning oʻzida oʻgiriladi. Istisno: rasmdagi matnni oʻqish uchun rasm serverga yuboriladi. Telegram botiga yuborilgan matn va fayllar serverda oʻgiriladi. Hech biri saqlanmaydi.",
     q2: "Excel faylida formulalar buzilmaydimi?", a2: "Yoʻq. Faqat matnli kataklar oʻgiriladi: formulalar, sonlar, sanalar, ranglar va ustun kengligi oʻzgarmaydi.",
-    q3: "Windows ogohlantirish koʻrsatsa-chi?", a3: "SmartScreen oynasida «More info», soʻng «Run anyway» tugmasini bosing. Fayllarning SHA-256 summasi GitHubdagi reliz sahifasida koʻrsatilgan.",
+    q3: "Windows ogohlantirish koʻrsatsa-chi?", a3: "SmartScreen oynasida «More info», soʻng «Run anyway» tugmasini bosing. Fayllarning SHA-256 summasi yuklab olish boʻlimi ostida.",
     q4: "Yangi alifbo qachondan kuchga kiradi?", a4: "2027-yil 22-apreldan. Unda oʻ, gʻ, sh, ch oʻrniga Ö, Ğ, Ş, Ç yoziladi.",
     free_title: "Hammasi bepul. Hech qanday cheklov yoʻq.",
     free_sub: "Pullik tarif yoʻq va boʻlmaydi: yozuv ochiq kodli loyiha.",
@@ -300,10 +311,11 @@
     hero_lead: "Напишите текст или перетащите файл Word, PowerPoint, Excel: результат сразу. Кириллица и старая латиница тоже.",
     hero_trust: "Бесплатно, открытый код · Текст не покидает устройство · Новый алфавит с 22 апреля 2027 года",
     soon: "Скоро", mac_soon: "Файл для macOS ещё собирается. Пока пользуйтесь веб-приложением.",
+    sums_title: "Проверка файлов (SHA-256)", sums_hint: "Сравните SHA-256 скачанного файла с указанной здесь.",
     faq_title: "Частые вопросы",
     q1: "Мой текст куда-то отправляется?", a1: "На сайте и в приложениях текст и файлы переводятся на вашем устройстве. Исключение: чтобы прочитать текст на картинке, она отправляется на сервер. Отправленное Telegram-боту переводится на сервере. Ничего не сохраняется.",
     q2: "Не сломаются ли формулы в Excel?", a2: "Нет. Переводятся только текстовые ячейки: формулы, числа, даты, цвета и ширина столбцов не меняются.",
-    q3: "Что делать, если Windows предупреждает?", a3: "В окне SmartScreen нажмите «More info», затем «Run anyway». Суммы SHA-256 указаны на странице релиза в GitHub.",
+    q3: "Что делать, если Windows предупреждает?", a3: "В окне SmartScreen нажмите «More info», затем «Run anyway». Суммы SHA-256 есть под разделом загрузок.",
     q4: "Когда вступает в силу новый алфавит?", a4: "22 апреля 2027 года. Вместо oʻ, gʻ, sh, ch пишутся Ö, Ğ, Ş, Ç.",
     free_title: "Всё бесплатно. Никаких ограничений.",
     free_sub: "Платного тарифа нет и не будет: yozuv — проект с открытым кодом.",
@@ -344,10 +356,11 @@
     hero_lead: "Type, or drop a Word, PowerPoint or Excel file: the result is instant. Cyrillic and old Latin too.",
     hero_trust: "Free and open source · Your text stays on your device · New alphabet from 22 April 2027",
     soon: "Coming soon", mac_soon: "The macOS file is still being built. Use the web app for now.",
+    sums_title: "Check the files (SHA-256)", sums_hint: "Compare the SHA-256 of the file you downloaded with the one here.",
     faq_title: "Questions",
     q1: "Is my text sent anywhere?", a1: "On the website and in the apps, text and files are converted on your device. The exception: to read text in a picture, the picture is sent to the server. What you send the Telegram bot is converted on the server. Nothing is stored.",
     q2: "Will Excel formulas survive?", a2: "Yes. Only text cells are converted: formulas, numbers, dates, colours and column widths stay.",
-    q3: "What if Windows shows a warning?", a3: "In the SmartScreen window choose “More info”, then “Run anyway”. SHA-256 sums are listed on the GitHub release page.",
+    q3: "What if Windows shows a warning?", a3: "In the SmartScreen window choose “More info”, then “Run anyway”. SHA-256 sums are listed under the downloads.",
     q4: "When does the new alphabet take effect?", a4: "On 22 April 2027. Ö, Ğ, Ş, Ç replace oʻ, gʻ, sh, ch.",
     free_title: "All free. No limits.",
     free_sub: "There is no paid plan and there won't be: yozuv is open source.",
@@ -409,7 +422,20 @@
     main.href = url(MAIN[os]);
     main.textContent = `${t("dl_for", OS_NAME[os])} · v${VERSION}`;
   }
-  pendingFiles().then((keys) => { pending = new Set(keys); renderDownloads(); });
+  function renderSums() {
+    const box = document.getElementById("sums");
+    box.hidden = !Object.keys(checksums).length;
+    box.querySelector("ul").replaceChildren(...Object.entries(checksums).map(([key, sum]) => {
+      const li = document.createElement("li"), name = document.createElement("b"), code = document.createElement("code");
+      const copy = Object.assign(document.createElement("button"), { type: "button", className: "chip", textContent: t("copy") });
+      name.textContent = FILES[key];
+      code.textContent = sum;
+      copy.onclick = () => navigator.clipboard.writeText(sum).then(() => { copy.textContent = "✓"; });
+      li.append(name, code, copy);
+      return li;
+    }));
+  }
+  pendingFiles().then((keys) => { pending = new Set(keys); renderDownloads(); renderSums(); });
   document.querySelector(`.card[data-os="${os}"]`)?.classList.add("me");
 
   // Install as an app (Chrome, Edge, Android)
@@ -447,7 +473,7 @@
     });
   });
 
-  function page() { applyI18n(document.body); renderDownloads(); }
+  function page() { applyI18n(document.body); renderDownloads(); renderSums(); }
   onLang(page); page();
 </script>
 </body>

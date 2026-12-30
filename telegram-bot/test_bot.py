@@ -446,3 +446,29 @@ def test_xlsx_document():
     assert sent["filename"] == "c_yangi.xlsx"
     with zipfile.ZipFile(io.BytesIO(sent["data"])) as z:
         assert "şahar" in z.read("xl/sharedStrings.xml").decode()
+
+
+def test_file_with_nothing_to_convert_says_so():
+    deck = _deck("2026", ["100"], [["1", "2"], ["3", "4"]])
+    f = Fake()
+    msg = {"message_id": 3, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "b.pptx", "file_size": len(deck)}}
+    bot.handle_document(msg, f.api, f.upload, lambda *a: deck)
+    assert "oʻzgarmadi" in f.calls[-1][1]["caption"]
+
+
+def test_websocket_is_refused_cleanly():
+    import asyncio
+
+    sys.path.insert(0, str(Path(__file__).parent / "api"))
+    import index
+
+    sent = []
+
+    async def receive():
+        return {"type": "websocket.connect"}
+
+    async def send(message):
+        sent.append(message["type"])
+
+    asyncio.run(index.app({"type": "websocket", "path": "/api"}, receive, send))
+    assert sent == ["websocket.close"]
