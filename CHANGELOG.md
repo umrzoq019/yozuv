@@ -2,6 +2,9 @@
 
 - Correct as you type (desktop, Android, browser): taking a correction back with Backspace now applies to that place only; typing on corrects the longer word. A word is left alone for good only after it is taken back twice. Words the old desktop rule had blocked are released.
 - English words with `sh`/`ch` are recognised from the words around them ("nice to chill with you", "Shift tugmasi"), while "uyning shifti" still converts.
+- Over 800 more English words with sh/ch are recognised and left as written.
+- Cyrillic: suffixed words keep the soft sign (rolni → рольни).
+- Uzbek is now the default for the Android keyboard and the desktop tray menu.
 - New converter screen (website and desktop app): one result at a time with a script switch, tap keys for ö ğ ş ç, a Files tab.
 - Desktop app: open and save files (they go to Downloads), an "As you type" tab with the on/off switch and the words left as typed, and fixed a letter left behind when undoing a correction.
 - The website always offers the newest release with its installers, and lists their SHA-256 sums.

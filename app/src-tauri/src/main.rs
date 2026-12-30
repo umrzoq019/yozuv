@@ -44,11 +44,11 @@ fn main() {
             let enabled = autotype::load_enabled(&handle);
             autotype::start(handle.clone(), enabled);
 
-            let open = MenuItem::with_id(app, "open", "Open yozuv", true, None::<&str>)?;
-            let auto = CheckMenuItem::with_id(app, "auto", "Correct as I type", true, enabled, None::<&str>)?;
-            let boot = CheckMenuItem::with_id(app, "boot", "Start with the computer", true,
+            let open = MenuItem::with_id(app, "open", "yozuv oynasini ochish", true, None::<&str>)?;
+            let auto = CheckMenuItem::with_id(app, "auto", "Yozayotganda tuzatish", true, enabled, None::<&str>)?;
+            let boot = CheckMenuItem::with_id(app, "boot", "Kompyuter yoqilganda ishga tushsin", true,
                 app.autolaunch().is_enabled().unwrap_or(false), None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Chiqish", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &auto, &boot, &quit])?;
             app.manage(auto.clone());
             let auto2 = auto.clone();
