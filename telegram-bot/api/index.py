@@ -49,6 +49,9 @@ async def app(scope, receive, send):
             elif message["type"] == "lifespan.shutdown":
                 await send({"type": "lifespan.shutdown.complete"})
                 return
+    if scope["type"] == "websocket":                  # nothing here speaks WebSocket: refuse it cleanly
+        await receive()
+        return await send({"type": "websocket.close"})
     if scope["type"] != "http":
         return
     path = scope["path"].rstrip("/")

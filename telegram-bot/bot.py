@@ -63,6 +63,7 @@ TEXTS = {
         "already": "Matn allaqachon yangi alifboda. Eski lotin yoki kirill kerak boʻlsa, tugmani bosing.",
         "review": "⚠️ Tekshirib koʻring: {words}",
         "usage": "Buyruqdan keyin matn yozing ({cmd} Salom) yoki oʻgiriladigan xabarga javoban yuboring.",
+        "unchanged": "Faylda oʻgiriladigan matn topilmadi, shuning uchun u oʻzgarmadi.",
         "only_files": "Bu turdagi faylni oʻgira olmayman. Word (.docx), PowerPoint (.pptx), PDF yoki matn (.txt) fayl yuboring.",
         "old_word": "Bu eski Word fayli (.doc). Uni Word’da ochib, «Saqlash» → «Word hujjati (.docx)» qilib qayta yuboring.",
         "pdf_scanned": "Bu PDF faylda matn yoʻq: u skaner qilingan rasmga oʻxshaydi. Rasmdagi matnni oʻqiy olmayman.",
@@ -103,6 +104,7 @@ TEXTS = {
         "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
         "review": "⚠️ Проверьте: {words}",
         "usage": "Напишите текст после команды ({cmd} Salom) или отправьте её ответом на сообщение.",
+        "unchanged": "В файле нет текста для перевода, поэтому он не изменился.",
         "only_files": "Такой файл я перевести не могу. Пришлите Word (.docx), PowerPoint (.pptx), PDF или текстовый файл (.txt).",
         "old_word": "Это старый файл Word (.doc). Откройте его в Word, сохраните как «Документ Word (.docx)» и пришлите снова.",
         "pdf_scanned": "В этом PDF нет текста: похоже, это скан. Текст на картинках я читать не умею.",
@@ -143,6 +145,7 @@ TEXTS = {
         "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
         "review": "⚠️ Please check: {words}",
         "usage": "Write text after the command ({cmd} Salom) or send it as a reply to a message.",
+        "unchanged": "There was no text to convert, so the file is unchanged.",
         "only_files": "I can't convert this kind of file. Send a Word (.docx), PowerPoint (.pptx), PDF or text (.txt) file.",
         "old_word": "This is an old Word file (.doc). Open it in Word, save it as «Word Document (.docx)» and send it again.",
         "pdf_scanned": "This PDF has no text: it looks like a scan. I can't read text in pictures.",
@@ -696,20 +699,20 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
             with tempfile.TemporaryDirectory() as d:
                 src, dst = Path(d) / "in.pptx", Path(d) / "out.pptx"
                 src.write_bytes(data)
-                convert_pptx(str(src), str(dst), target)
-                out, note = dst.read_bytes(), ""
+                changed = convert_pptx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), "" if changed else "\n\n" + t(lang, "unchanged")
         elif suffix == ".xlsx":
             with tempfile.TemporaryDirectory() as d:
                 src, dst = Path(d) / "in.xlsx", Path(d) / "out.xlsx"
                 src.write_bytes(data)
-                convert_xlsx(str(src), str(dst), target)
-                out, note = dst.read_bytes(), ""
+                changed = convert_xlsx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), "" if changed else "\n\n" + t(lang, "unchanged")
         else:
             with tempfile.TemporaryDirectory() as d:
                 src, dst = Path(d) / "in.docx", Path(d) / "out.docx"
                 src.write_bytes(data)
-                convert_docx(str(src), str(dst), target)
-                out, note = dst.read_bytes(), ""
+                changed = convert_docx(str(src), str(dst), target)
+                out, note = dst.read_bytes(), "" if changed else "\n\n" + t(lang, "unchanged")
     except Exception as e:  # damaged or not really a .docx; log the type only, never content
         print("file error:", type(e).__name__)
         api_fn("sendMessage", chat_id=chat, text=t(lang, "bad_file"), reply_to_message_id=msg["message_id"])

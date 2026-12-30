@@ -1,5 +1,7 @@
 ## yozuv 0.1.8 (unreleased)
 
+- The website always offers the newest release with its installers, and lists their SHA-256 sums.
+- The bot says so when a Word, PowerPoint or Excel file had nothing to convert.
 - Excel (`.xlsx`) conversion in the library, CLI and website (`pip install "yozuv[xlsx]"`): only text cells change; formulas, numbers, dates and styles stay, and `--sheet-names` renames only sheets nothing refers to.
 - Uzbek (1995 Latin) is the default language of the website and the bot; Russian and English are picked with the language menu or `/lang`.
 - The website shows a preview before downloading a converted file, and says "Tez orada" for a download that is still being built.

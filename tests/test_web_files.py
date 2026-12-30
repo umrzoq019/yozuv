@@ -228,14 +228,30 @@ def test_interface_languages(site, lang, clear):
     page.close()
 
 
-def release_assets(page, *keys):
-    """Answer GitHub's release API with these downloads attached (the test never goes online)."""
+def release_assets(page, *keys, version=None, newer=None):
+    """Answer GitHub's releases API with these downloads attached (the test never goes online)."""
     import re
     source = (PUBLIC / "downloads.js").read_text(encoding="utf-8")
-    version = re.search(r'VERSION = "([^"]+)"', source).group(1)
-    names = {k: v.replace("${VERSION}", version) for k, v in re.findall(r"(\w+): `([^`]+)`", source)}
+    version = version or re.search(r'VERSION = "([^"]+)"', source).group(1)
+    templates = dict(re.findall(r"(\w+): `([^`]+)`", source))
+
+    def release(v, wanted):
+        return {"tag_name": "v" + v, "assets": [{"name": templates[k].replace("${VERSION}", v),
+                                                 "digest": "sha256:" + "ab" * 32} for k in wanted]}
+    body = ([release(newer, ["extension"])] if newer else []) + [release(version, keys or templates)]
     page.route("https://api.github.com/**", lambda route: route.fulfill(
-        json={"assets": [{"name": names[k]} for k in (keys or names)]}, headers={"Access-Control-Allow-Origin": "*"}))
+        json=body, headers={"Access-Control-Allow-Origin": "*"}))
+
+
+def test_site_follows_the_newest_finished_release(site):
+    browser, url = site
+    page = browser.new_page()
+    release_assets(page, version="9.0.0", newer="9.0.1")          # 9.0.1 is still being built
+    page.goto(url + "/")
+    page.wait_for_selector('[data-dl="windows"][href$="/v9.0.0/yozuv_9.0.0_x64-setup.exe"]')
+    page.click("#sums summary")
+    assert "ab" * 32 in page.inner_text("#sums")
+    page.close()
 
 
 def test_missing_download_says_coming_soon(site):
