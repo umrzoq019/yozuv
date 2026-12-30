@@ -1,6 +1,8 @@
 {
   "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
   "to_new": [
+    ["cheating is harsh", "cheating is harsh"],
+    ["bu chiroyli shahar", "bu çiroyli şahar"],
     ["nice to chill with you", "nice to chill with you"],
     ["the Shahrisabz guide", "the Shahrisabz guide"],
     ["uyning shifti oq", "uyning şifti oq"],
@@ -571,6 +573,9 @@
     ]
   ],
   "to_cyrillic": [
+    ["rolni", "рольни"],
+    ["albomlarda", "альбомларда"],
+    ["apreldagi", "апрелдаги"],
     ["XIX asr", "XIX аср"],
     ["XX-XXI asrlar", "XX-XXI асрлар"],
     ["X asr", "X аср"],

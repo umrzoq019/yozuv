@@ -24,48 +24,128 @@ public final class Converter {
     // Common English / developer words with sh or ch that are not Uzbek words.
     // Filtered from MIT-licensed yangicha-alifbo english_reject.txt against Uzbek dictionaries.
     static final Set<String> ENGLISH_WORDS = new HashSet<>(Arrays.asList((
-        "achieve achieved achievement achievements achieving anchor apache approach approached approaches " +
-        "arch archive archived archives ash ashley attach attached attachment attachments bachelor bash " +
-        "batch beach beaches bench benchmark biotechnology bishop branch branches breach british brochure " +
-        "brochures brush bunch bush chain chains chair chairman chairs chalk challenge challenged " +
-        "challenges challenging chamber chambers champagne champion champions championship championships " +
-        "change changed changelog changes changing channel channels chaos chapel chapter chapters char " +
-        "charge charged charger chargers charges charging charitable charity charles charleston charlie " +
-        "charlotte charming charms chars chart charts chase chased chassis chat chatbot chats chatting " +
-        "cheap cheaper cheapest cheat cheats cheek cheer cheers cheese chef chelsea chem chemistry cheque " +
-        "cherry chess chest chester chevy chief chiefs child childhood children chinese chips chmod choir " +
-        "cholesterol choose chooses choosing chorus chose chosen chris christ christian christianity " +
-        "christians christina christine christmas chroot chrysler chubby chunk chunks church churches " +
-        "danish dash dashboard detach detached deutsch deutschland discharge dish dishes dispatch " +
-        "dispatched distinguished dutch each echo echoes english enrich epoch establish established " +
-        "establishing establishment exchange exchanges fashion fetch fetched fetches fetching finished " +
-        "finishes finishing finnish fish fisher fisheries fishes fishing flash flashers flashing flesh " +
-        "flush franchise french fresh friendship furnished furnishings hampshire hash hatch hierarchy " +
-        "hitachi hotpatch inch inches internship josh joshua kitchen latch launch launched launches " +
-        "leadership liechtenstein logitech lunch machine machinery machines manchester march marshall " +
-        "massachusetts matched matches matching mechanism mechanisms membership merchandise merchant " +
-        "merchants michael michel michelle michigan mismatch mitchell mitsubishi monarch much munich " +
-        "nashville nicholas notch nvarchar offshore orchestra outreach parish partnership partnerships " +
-        "patch patched patches peach pitch polish polished preach prefetch psychiatry psychology publish " +
-        "published publisher publishers publishing punch punish punishment purchase purchased purchases " +
-        "purchasing push pushed pushes pushing rachel ranch rash reach reached reaches reaching refetch " +
-        "refresh refurbished relationship relationships relaunch research researcher researchers rich " +
-        "richard richards richardson richer richest richmond rochester rush rushed rushes rushing " +
-        "schedule scheduled schedules scheduling schema scheme schemes scholar scholars scholarship " +
-        "scholarships school schools search searched searches searching shade shades shaft shake shaken " +
-        "shakes shakespeare shaking shakira shall shame shannon shape shaped shapes shaping share shared " +
-        "shareholders shares sharing shark sharon sharper sharpest sharply shatter shave shaved shaving " +
-        "she shed sheep sheer sheet sheets sheffield shelf shells shelter shelters shelves sheriff " +
-        "sherman shield shields shift shifted shifting shifts shine shined shining shiny ship shipment " +
-        "shipments shipped shipping ships shirt shirts shoe shoes shook shoot shooting shoots shop " +
-        "shopped shopper shoppers shopping shops shore shores short shorter shortest shortly shorts shot " +
-        "shots should shoulder shoulders shout shouted shouting shouts shred shrink shrinks shrug " +
-        "shrugged shrugs shrunk shut shuts shutting shuttle shy sketch slash slashed slashes smash " +
-        "snapshot snatch spanish speech speeches splash sponsorship squash ssh stash stitch stomach " +
-        "stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches " +
-        "teaching tech technique techniques techno technologies technology toshiba touch touched touches " +
-        "touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire " +
-        "zsh cash chick chicken chill chilled chilling coach couch crash crashed crush crushed flashback screenshot screenshots shit shock shocked shocking shoutout show showed showing shows"
+        "abolish abolished abolishing ache aches achievable achieve achieved achievement achievements " +
+        "achieves achieving achilles aching alchemist alchemy aldrich ambush ambushed amish anarchism " +
+        "anarchist anarchists anarchy anchor anchorage anchored anchors anguish antichrist antioch apache " +
+        "appalachian approach approached approaches approaching arch archaeologist archaeologists " +
+        "archaeology archbishop arched archer archers archery arches archibald archie archipelago " +
+        "archival archive archived archives armchair ash ashamed ashe asher ashes asheville ashland " +
+        "ashley ashore ashton asshole assholes astonished astonishing attach attached attaches attaching " +
+        "attachment attachments avalanche ayrshire bach bachelor bachelorette bachelors balochistan " +
+        "banish banished bash bashed bashing batch batches battleship beach beaches beech bench benches " +
+        "benchmark benchmarks berkshire biochemistry biotech biotechnology birch bishop bishops bitch " +
+        "bitches bitching bitchy blanchard blanche bleach bleached bleaching bloodshed blush blushing " +
+        "bombshell bookshop bosch botched branch branched branches branching breach breached breaches " +
+        "british brochure brochures brooch brunch brush brushed brushes brushing buchanan bucharest " +
+        "bullish bullshit bunch busch bush bushes butch butcher butchered butchers cash chain chained " +
+        "chains chair chaired chairman chairmen chairperson chairs chakra chalet chalk challenge " +
+        "challenged challenger challengers challenges challenging chalmers chamber chamberlain chambers " +
+        "chameleon champ champagne champaign champion championed champions championship championships " +
+        "champs chandelier chandler chandra chanel change changed changelog changer changes changing " +
+        "channel channeling channels channing chant chanting chants chaos chapel chaplain chaplin chaps " +
+        "chapter chapters char charge charged charger chargers charges charging chariot charisma " +
+        "charitable charities charity charles charleston charley charlie charlotte charlottesville " +
+        "charlton charmed charming charms charred chars chart charter chartered charters charting charts " +
+        "chas chase chased chaser chases chasing chassis chastity chat chatbot chateau chats chattanooga " +
+        "chatted chatter chatting chauffeur chavez cheap cheaper cheapest cheaply cheat cheated cheater " +
+        "cheaters cheating cheats cheddar cheek cheeks cheeky cheer cheered cheerful cheering cheerleader " +
+        "cheerleaders cheerleading cheers cheery cheese cheeseburger cheeses cheesy cheetah chef chefs " +
+        "chelsea cheltenham chem chemist chemistry chemists chemo chen cheney cheng chennai cheque " +
+        "cheques cher cherish cherished chernobyl cherokee cherries cherry cheryl chesapeake cheshire " +
+        "chess chest chester chesterfield chestnut chests cheung chevrolet chevron chevy cheyenne " +
+        "chichester chick chicken chief chiefly chiefs chihuahua child childhood childish childless " +
+        "children childrens childs chile chilean chill chilled chilli chilling chills chilly chime chimes " +
+        "chimney chimneys china chinese chip chipotle chipped chipping chips chivalry chloe chloride " +
+        "chlorine chmod choir choke choked choking cholera cholesterol chomsky choose chooses choosing " +
+        "chopped chopper chopping chopra chops choral chord chords chore chores chorus chose chosen chris " +
+        "chrissy christ christchurch christensen christi christian christianity christians christie " +
+        "christina christine christmas christy chrome chromium chromosome chromosomes chronology chroot " +
+        "chrysler chubby chunk chunks chunky church churches churchill churn churning chute coach couch " +
+        "crash crashed crush crushed danish dash dashboard dashed dashing dealership dealerships demolish " +
+        "demolished derbyshire detach detached detachment deutsch deutsche deutschland dichotomy dietrich " +
+        "diminish diminished diminishes diminishing discharge discharged discharges dish dishes dishonest " +
+        "dishonesty dispatch dispatched dispatcher dispatches distinguish distinguished distinguishes " +
+        "distinguishing ditch ditched ditches ditching dorchester douche drenched duchess duchy dutch " +
+        "dutchman each echo echoed echoes echoing embellished enchanted enchanting english englishman " +
+        "enoch enrich enriched enriching enrichment enshrined entrenched entrepreneurship epoch establish " +
+        "established establishes establishing establishment establishments etched etching eucharist " +
+        "exchange exchanged exchanges exchanging exchequer extinguish extinguished eyelashes fashion " +
+        "fashionable fashioned fashions fetch fetched fetches fetching fetish finch finish finished " +
+        "finisher finishes finishing finnish fischer fish fished fisher fisheries fisherman fishermen " +
+        "fishery fishes fishing fishy fitch flagship flash flashback flashed flashers flashes flashing " +
+        "flashy flemish flesh fletcher flourish flourished flourishing flush flushed flushing foolish " +
+        "foolishness franchise franchises french frenchman fresh fresher freshly freshman freshmen " +
+        "freshness friedrich friendship friendships fukushima furnish furnished furnishing furnishings " +
+        "garnish glitch glitches goldfish gorbachev gosh gotcha grandchild grandchildren grasshopper " +
+        "greenish gretchen gunshot gunshots hamish hampshire handkerchief handshake hardship hardships " +
+        "harsh harsher harshly hash hashtag hashtags hatch hatched hatches hatchet hatching headache " +
+        "headaches heartache heinrich hershey hertfordshire hierarchy hiroshima hirsch hitachi hitch " +
+        "horseshoe hotpatch hunch hutch hutchinson impeach impeached impeachment impoverished inch inches " +
+        "indistinguishable interchange interchangeable internship internships irish irishman itch itching " +
+        "itchy jellyfish jericho joachim josh joshua kardashian ketchup kinship kitchen kitchens koch " +
+        "kosher lash lashed lashes lashing latch launch launched launcher launchers launches launching " +
+        "lavish leach leadership leash leech liechtenstein loch logitech lordship lunch luncheon lunches " +
+        "lunchtime lush lynch lynching machado machete machine machinery machines machining macho " +
+        "maharashtra makeshift manchester march marched marches marching marsh marsha marshal marshall " +
+        "marshals marshes mash mashed massachusetts masterchef match matched matches matching matchmaking " +
+        "matchup mech mechanism mechanisms melancholy membership memberships merch merchandise " +
+        "merchandising merchant merchants mesh mich michael michaels michel michelangelo michele michelin " +
+        "michelle michigan milkshake mischief mischievous mishap mismatch mitch mitchell mitochondria " +
+        "mitochondrial mitsubishi monarch monarchs monarchy monochrome moustache much munch munich " +
+        "murdoch mushroom mushrooms mustache nacho nanotechnology nash nashville natasha niche niches " +
+        "nicholas nicholls nichols nicholson nietzsche notch notched nourishment nutshell nvarchar " +
+        "offshore orchard orchards orchestra orchestral orchestrated orchid orchids ostrich ouch " +
+        "outlandish outreach overarching oxfordshire parachute parchment parish parishes parishioners " +
+        "parochial parrish partnership partnerships patch patched patches patriarch patriarchal " +
+        "patriarchy peach peaches penchant perch perched perish perished pikachu pinch pinched pinching " +
+        "pitch pitched pitcher pitchers pitches pitchfork pitching plush poaching polish polished " +
+        "polishing porch porsche posh pouch pradesh preach preached preacher preachers preaching prefetch " +
+        "premiership preschool pritchard psych psyche psychiatrist psychiatrists psychiatry psycho " +
+        "psychoanalysis psychologist psychologists psychology psychosis publish published publisher " +
+        "publishers publishes publishing punch punched punches punching punish punishable punished " +
+        "punishing punishment punishments purchase purchased purchaser purchasers purchases purchasing " +
+        "push pushed pushes pushing pushy rachael rachel ranch rancher ranchers rancho rash ratchet reach " +
+        "reached reaches reaching readership recharge reddish refetch refresh refreshed refreshing " +
+        "refreshments refurbished refurbishment reich relationship relationships relaunch relinquish " +
+        "relish rematch replenish rescheduled research researched researcher researchers researches " +
+        "researching rich richard richards richardson richer riches richest richie richly richmond " +
+        "richness richter ritchie roach rochdale roche rochelle rochester rubbish rush rushed rushes " +
+        "rushing sachs sanchez sash sch schedule scheduled schedules scheduling schema scheme schemes " +
+        "scheming schiff schiller schism schmidt schneider scholar scholarly scholars scholarship " +
+        "scholarships scholes school schoolboy schooled schoolers schoolgirl schooling schools schooner " +
+        "schroeder schultz schulz schumacher schumer schuster screenshot screenshots search searched " +
+        "searches searching selfish selfishness shabby shade shaded shades shading shady shaft shafts " +
+        "shag shaggy shake shaken shakes shakespeare shaking shakira shaky shall shalom shalt shambles " +
+        "shame shamed shameful shameless shampoo shannon shape shaped shapes shaping shapiro shaq shard " +
+        "shards share shared shareholder shareholders shares sharing shark sharks sharon sharp sharpe " +
+        "sharpen sharpened sharpening sharper sharpest sharply sharpness shatter shattered shattering " +
+        "shaun shave shaved shaving she shear shed shedding sheds sheehan sheen sheep sheer sheeran sheet " +
+        "sheets sheffield sheila shelby sheldon shelf shell shelled shelley shellfish shelling shells " +
+        "shelly shelter sheltered shelters shelton shelved shelves shenanigans shenzhen shepard sheppard " +
+        "sheridan sheriff sheriffs sherman sherry sheryl shetland shield shielded shielding shields shift " +
+        "shifted shifter shifting shifts shilling shillings shine shined shines shingles shining shinji " +
+        "shiny ship shipbuilding shipment shipments shipped shipper shippers shipping ships shipyard " +
+        "shire shirley shirt shirtless shirts shit shite shits shitting shitty shiver shivering shock " +
+        "shocked shocking shoddy shoe shoemaker shoes shone shook shoot shooter shooters shooting " +
+        "shootings shootout shoots shop shopped shopper shoppers shopping shops shore shoreline shores " +
+        "short shortage shortages shorten shortened shortening shorter shortest shortfall shortlist " +
+        "shortlisted shortly shorts shortstop shorty shot shotgun shotguns shots should shoulda shoulder " +
+        "shoulders shouldnt shout shouted shouting shoutout shouts shove shoved shovel shoving show " +
+        "showed showing shows shrapnel shred shredded shreds shrek shrimp shrine shrines shrink shrinking " +
+        "shrinks shropshire shroud shrub shrubs shrug shrugged shrugs shrunk shudder shuffle shuffling " +
+        "shunned shut shutout shuts shutter shutters shutting shuttle shy sichuan sketch sketches " +
+        "sketching sketchy skirmish slash slashed slashes slashing sluggish smash smashed smashes " +
+        "smashing snapchat snapshot snapshots snatch snatched snitch spanish speech speeches speechless " +
+        "spinach splash splashed splashing sponsorship sportsmanship spreadsheet squash squishy ssh " +
+        "staffordshire starch starfish starship stash staunch steamship stench stitch stitched stitches " +
+        "stitching stomach stomachs stretch stretched stretcher stretches stretching stylesheet stylish " +
+        "subbranch such sunshine surcharge synchronization synchronized synchronous teach teacher " +
+        "teachers teaches teaching teachings tech technique techniques techno technologies technology " +
+        "torch torches toshiba touch touched touches touching touchy trash trashed trashy treacherous " +
+        "treachery trench trenches trish troubleshooting turkish ulrich unchanged uncharted unfinished " +
+        "unleash unleashed unmatched unpublished unshift unstash untouchable untouched usher ushered " +
+        "vanish vanished vanishes vanishing varchar varnish vouch voucher vouchers yacht yachts yiddish " +
+        "yorkshire zach zachary zsh zurich"
     ).split(" ")));
     private static final Pattern UZ_SUFFIX = Pattern.compile("^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$");
     private static boolean isQuotePair(char open, char close) {
