@@ -103,7 +103,7 @@ const ENGLISH_WORDS = new Set((
   "stretch stretched stylesheet stylish subbranch such sunshine teach teacher teachers teaches " +
   "teaching tech technique techniques techno technologies technology toshiba touch touched touches " +
   "touching trash troubleshooting turkish unmatched unshift unstash vanish varchar yacht yorkshire " +
-  "zsh"
+  "zsh cash chick chicken chill chilled chilling coach couch crash crashed crush crushed flashback screenshot screenshots shit shock shocked shocking shoutout show showed showing shows"
 ).split(" "));
 const UZ_SUFFIX = /^(?:da|ga|qa|ka|ta|ni|dan|ning|dagi|gacha|dek|day|siz|lik|lar[a-z]*)$/;
 const isQuotePair = (open, close) => {
@@ -155,6 +155,38 @@ function looksForeign(w) {
   if (first !== first.toUpperCase() && rest.some(isUpper) && (letters.length >= 4 || "ie".includes(l[0]))) return true;
   if (letters.some((c) => !UZ_LATIN.has(c))) return true;
   return /w|th|ph|gh|c(?!h)/u.test(l);
+}
+// Neighbours that show a sentence is English, or Uzbek. Words Uzbek also uses (it, or, on, had) are left out.
+const ENGLISH_CONTEXT = new Set("and are been but could did does for from have his how is its just like love my our should some than that the their them then there these they this those very was we were what when where which who why will with would you your".split(" "));
+const UZBEK_CONTEXT = new Set("baland bu emas juda oq past shu uy va xona".split(" "));
+const BOTH_LANGUAGES = new Set(["shift"]); // listed English words that are also Uzbek (shift = ceiling)
+const UZBEK_ENDING = /(?:ning|ni|da|ga|dan|lar)$/u;
+const NEAR = /^[ \t,;:()«»“”"-]*$/u; // what may stand between neighbours of one sentence
+
+// The words right before and after text[s:e] in the same sentence, lowercased.
+function neighbours(text, s, e) {
+  const found = [];
+  const head = text.slice(Math.max(0, s - 40), s);
+  const before = [...head.matchAll(new RegExp(WORD.source, "gu"))].pop();
+  if (before && NEAR.test(head.slice(before.index + before[0].length))) found.push(before[0].toLowerCase());
+  const after = new RegExp(WORD.source, "gu");
+  after.lastIndex = e;
+  const m = after.exec(text);
+  if (m && NEAR.test(text.slice(e, m.index))) found.push(m[0].toLowerCase());
+  return found;
+}
+
+// looksForeign, helped by the neighbouring words for words with sh or ch.
+function foreignHere(w, text, s, e) {
+  const l = w.toLowerCase();
+  const foreign = looksForeign(w);
+  if (UZBEK_MARK.test(l) || !/sh|ch/u.test(l)) return foreign;
+  const near = neighbours(text, s, e);
+  const english = near.some((n) => ENGLISH_CONTEXT.has(n));
+  const uzbek = near.some((n) => !ENGLISH_CONTEXT.has(n) && !looksForeign(n)
+    && (UZBEK_MARK.test(n) || /[şç]/u.test(n) || UZBEK_CONTEXT.has(n) || UZBEK_ENDING.test(n)));
+  if (BOTH_LANGUAGES.has(l)) return english || !uzbek;
+  return foreign || (english && !uzbek);
 }
 function capsWord(w) {
   const letters = [...w].filter((c) => isAlpha(c) && !isAp(c)); // ʻ ʼ count as letters in Unicode
@@ -392,7 +424,7 @@ export function convert(text, to = "new", keep = null) {
     const script = wordScript(w);
     if (script === "mixed") { issues.push({ start: s, end: e, kind: "mixed_script", message: "Word mixes Cyrillic and Latin letters (often a look-alike letter typed by mistake)", suggestion: null }); return w; }
     if (script === "cyrillic") return cyrWordToNew(w, issues, s);
-    if (looksForeign(w)) return w;
+    if (foreignHere(w, src, s, e)) return w;
     return latWordToNew(w, issues, s);
   }
   if (to === "new") return { text: nw, issues };
@@ -400,7 +432,7 @@ export function convert(text, to = "new", keep = null) {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
     const lw = w.toLowerCase();
     const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(CYRILLIC_WORDS, lw) ? CYRILLIC_WORDS[lw] : null;
-    if (prot || keepL.has(stripAp(lw)) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (looksForeign(w) && !known)) return w;
+    if (prot || keepL.has(stripAp(lw)) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (foreignHere(w, nw, s, e) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
     return known ? sameCase(w, known) : monthStemToCyr(lw, newWordToCyr(w));
   });

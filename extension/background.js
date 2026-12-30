@@ -43,7 +43,12 @@ async function setAutotype(on, matches = ["<all_urls>"]) {
   await chrome.storage.local.set({ autotype: on });
 }
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  if (msg?.type === "word" && typeof msg.word === "string" && msg.word.length < 80) { reply(convert(msg.word, "new").text); return; }
+  if (msg?.type === "word" && typeof msg.word === "string" && msg.word.length < 80) {
+    // the text before the word is context: "with" or "the" in front of "chill" marks it as English
+    const before = typeof msg.before === "string" ? msg.before.slice(-60) : "";
+    reply(convert(before + msg.word, "new").text.match(/[\p{L}\p{M}\p{N}ʻʼ'’‘`\u00b4\u02b9\u2032\u201b-]*$/u)[0]);
+    return;
+  }
   if (msg?.type === "autotype") { setAutotype(msg.on).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: e.message })); return true; }
 });
 // Access taken back in the browser's settings: stop the mode too

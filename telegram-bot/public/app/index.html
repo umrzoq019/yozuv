@@ -30,8 +30,8 @@
   .brand img { width: 30px; height: 30px; }
   .tg .brand, .desktop .brand { visibility: hidden; }
   main { padding: 6px 16px 18px; max-width: 1200px; margin: 0 auto; }
-  /* Telegram's in-app browser and the desktop app's web view do not save downloads */
-  .tg .yz-card .yz-menu, .desktop .yz-card .yz-menu { display: none; }
+  /* Telegram's in-app browser does not save downloads */
+  .tg .yz-card .yz-menu { display: none; }
 </style>
 </head>
 <body>
@@ -44,16 +44,17 @@
 <script type="module">
   import { languageSelect } from "/i18n.js";
   import { mountConverter } from "/converter.js";
-  if (window.__TAURI__) import("/app/desktop.js");   // desktop app: correct as you type in any program
 
   document.getElementById("lang").append(languageSelect());
-  mountConverter(document.getElementById("converter"), { compact: true });
+  const ui = mountConverter(document.getElementById("converter"), { compact: true });
+  // desktop app: correct as you type in any program, with its own tab
+  if (window.__TAURI__) import("/app/desktop.js").then((m) => m.mountDesktop(ui));
   const root = document.getElementById("converter");
 
-  // Desktop app (Tauri): no website link or service worker; its web view does not save downloads
+  // Desktop app (Tauri): no website link or service worker. Files are saved by Rust (files.js save)
   if (window.__TAURI_INTERNALS__) {
     document.documentElement.classList.add("desktop");
-    root.querySelector('[data-act="file"]').hidden = true;
+    root.querySelectorAll('[data-fmt="pdf"]').forEach((b) => { b.hidden = true; });   // no print dialog here
   }
   // Telegram Mini App: load Telegram's script only when opened from the bot; files go to the bot itself
   else if (location.hash.includes("tgWebAppData") || window.TelegramWebviewProxy) {
@@ -63,7 +64,7 @@
       const tg = window.Telegram?.WebApp;
       if (!tg) return;
       document.documentElement.classList.add("tg");
-      root.querySelector('[data-act="file"]').hidden = true;
+      root.querySelector('[data-view="file"]').hidden = true;   // the bot takes files itself
       tg.ready(); tg.expand();
     };
     document.head.append(s);
