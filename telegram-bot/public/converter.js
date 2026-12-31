@@ -376,13 +376,23 @@ export function mountConverter(root, { compact = false } = {}) {
     copyText(`${location.origin}/app/#t=${b64urlEncode(src.value)}`).then(() => status(t("share_copied"), 5000));
   }
 
+  // The new letters are shown in gold
+  function gold(into, s) {
+    for (const part of s.split(/([ÖöĞğŞşÇç])/u)) {
+      if (!part) continue;
+      if (!IS_NEW_LETTER.test(part)) { into.append(part); continue; }
+      into.append(Object.assign(document.createElement("span"), { className: "yz-gold", textContent: part }));
+    }
+    return into;
+  }
+
   // A converted Office file is shown here; resolves true to download it
   let closePreview = () => {};
   function showPreview(r) {
     closePreview(false);
     const box = $(".yz-preview");
     box.querySelector("h3").textContent = t("preview_title", r.name);
-    box.querySelector("ol").replaceChildren(...r.preview.slice(0, 30).map((line) => Object.assign(document.createElement("li"), { textContent: line.slice(0, 300) })));
+    box.querySelector("ol").replaceChildren(...r.preview.slice(0, 30).map((line) => gold(document.createElement("li"), line.slice(0, 300))));
     const note = !r.preview.length ? t("preview_empty") : r.preview.length > 30 ? t("preview_more", r.preview.length - 30) : "";
     box.querySelector(".yz-hint").textContent = note;
     box.hidden = false;

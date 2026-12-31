@@ -1,4 +1,11 @@
-## yozuv 0.1.8 (unreleased)
+## yozuv 0.1.9 (unreleased)
+
+- Desktop app, correct as you type: the yozuv library now runs inside the app, so words are corrected right after you finish them instead of after a pause, also with the window hidden. A following word can change the decision about an earlier one.
+- About 1,800 more English words with sh/ch are recognised and left as written.
+- Website and desktop app: OpenDocument (`.odt`, `.odp`) conversion; text from a PDF is joined back into paragraphs; UTF-16 text files; a file can be dropped anywhere on the page; the preview highlights the new letters.
+- Fixed: the words never to change were not applied inside Word, PowerPoint and Excel files.
+
+## yozuv 0.1.8 (31 December 2026)
 
 - Correct as you type (desktop, Android, browser): taking a correction back with Backspace now applies to that place only; typing on corrects the longer word. A word is left alone for good only after it is taken back twice. Words the old desktop rule had blocked are released.
 - English words with `sh`/`ch` are recognised from the words around them ("nice to chill with you", "Shift tugmasi"), while "uyning shifti" still converts.
