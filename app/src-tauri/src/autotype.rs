@@ -29,12 +29,15 @@ struct State {
     seq: u64,                            // changes on every key, so stale fixes are dropped
     last_key: Instant,
     sent: u64,                           // seq last checked
+    last: Vec<(usize, String)>,          // what the last fix replaced, for Backspace
     echo: VecDeque<Echo>,                // keys we are typing ourselves, expected back
     echo_since: Option<Instant>,
     typing: bool,                        // a fix is being typed
     mixed: bool,                         // the user typed during a fix: the screen is unknown
 }
 
+// kept between fixes: on X11 a new one remaps the letters it types, and one could get lost
+static ENIGO: Mutex<Option<Enigo>> = Mutex::new(None);
 static STATE: OnceLock<Arc<Mutex<State>>> = OnceLock::new();
 static FIX_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
@@ -43,10 +46,11 @@ static ENABLED: AtomicBool = AtomicBool::new(true);
 static LISTEN_ERROR: AtomicBool = AtomicBool::new(false);
 static SEEN: AtomicU64 = AtomicU64::new(0);   // words seen, for the status line
 static FIXED: AtomicU64 = AtomicU64::new(0);  // words corrected
+static BACKSPACE_DOWN: AtomicBool = AtomicBool::new(false);
 
 fn state() -> Arc<Mutex<State>> {
     STATE.get_or_init(|| Arc::new(Mutex::new(State {
-        words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0,
+        words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0, last: Vec::new(),
         echo: VecDeque::new(), echo_since: None, typing: false, mixed: false,
     }))).clone()
 }
@@ -70,7 +74,7 @@ fn settings_path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn ignored_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("never-words.json"))   // the old never.json filled itself from Backspace
+    app.path().app_config_dir().ok().map(|d| d.join("never-words.json"))
 }
 
 pub fn load_enabled(app: &AppHandle) -> bool {
@@ -138,14 +142,16 @@ pub fn autotype_state() -> serde_json::Value {
 /// while clearing `typing` so no keystroke can slip into a lock gap.
 fn type_fix(remove: usize, text: &str, after: impl FnOnce(&mut State)) -> bool {
     let st = state();
-    let mut e = match Enigo::new(&Settings::default()) {
-        Ok(e) => e,
-        Err(err) => {
-            eprintln!("enigo unavailable: {err:?}");
-            let mut s = st.lock().unwrap();
-            s.typing = false;
-            return false;
+    let mut kept = ENIGO.lock().unwrap();
+    if kept.is_none() {
+        match Enigo::new(&Settings::default()) {
+            Ok(e) => *kept = Some(e),
+            Err(err) => eprintln!("enigo unavailable: {err:?}"),
         }
+    }
+    let Some(e) = kept.as_mut() else {
+        st.lock().unwrap().typing = false;
+        return false;
     };
     {
         let mut s = st.lock().unwrap();
@@ -197,7 +203,7 @@ fn is_echo(s: &mut State, k: Key, name: Option<&str>) -> bool {
     ok
 }
 
-fn reset(s: &mut State) { s.words.clear(); }
+fn reset(s: &mut State) { s.words.clear(); s.last.clear(); }
 
 fn on_event(ev: Event, mods: &mut HashSet<Key>) {
     let st = state();
@@ -205,6 +211,7 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
     match ev.event_type {
         EventType::ButtonPress(_) => { reset(&mut s); s.seq += 1; }
         EventType::KeyRelease(k) => {
+            if k == Key::Backspace { BACKSPACE_DOWN.store(false, Ordering::SeqCst); }
             mods.remove(&k);
         }
         EventType::KeyPress(k) => {
@@ -218,13 +225,43 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
             match k {
                 Key::ControlLeft | Key::ControlRight | Key::Alt | Key::MetaLeft | Key::MetaRight => { mods.insert(k); return; }
                 Key::ShiftLeft | Key::ShiftRight | Key::CapsLock | Key::AltGr => return,
-                Key::Backspace => { s.words.erase(); return; }   // only deletes, never restores
+                Key::Backspace => {
+                    BACKSPACE_DOWN.store(true, Ordering::SeqCst);
+                    let last = std::mem::take(&mut s.last);
+                    if last.is_empty() || !ENABLED.load(Ordering::SeqCst) {
+                        s.words.erase();
+                        return;
+                    }
+                    // right after a fix: the Backspace removed one character, put the rest back
+                    let (remove, text) = s.words.undo(&last);
+                    s.typing = true;
+                    s.mixed = false;
+                    drop(s);
+                    std::thread::spawn(move || {
+                        let _guard = fix_lock().lock().unwrap();
+                        // while the user still holds Backspace, one we press is swallowed
+                        let pressed = Instant::now();
+                        while BACKSPACE_DOWN.load(Ordering::SeqCst) && pressed.elapsed() < Duration::from_secs(1) {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        std::thread::sleep(Duration::from_millis(120));
+                        {   // more keys already (Backspace again): the user is deleting, so leave the text alone
+                            let st = state();
+                            let mut s = st.lock().unwrap();
+                            if s.mixed { reset(&mut s); s.typing = false; return; }
+                        }
+                        type_fix(remove, &text, |_| {});
+                    });
+                    return;
+                }
                 _ => {}
             }
             if !mods.is_empty() { reset(&mut s); return; }   // shortcuts
             let ch = ev.name.as_deref().and_then(|n| { let mut c = n.chars(); let f = c.next()?; c.next().is_none().then_some(f) });
             match ch {
                 Some(c) if is_text_char(c) => {
+                    // the space after a word corrected without waiting: Backspace still brings it back
+                    if !(BOUNDARY.contains(c) && !s.words.ends_word()) { s.last.clear(); }
                     if BOUNDARY.contains(c) { SEEN.fetch_add(1, Ordering::SeqCst); }
                     s.words.push(c);
                 }
@@ -319,7 +356,7 @@ fn correct_loop(app: AppHandle) {
         let st = state();
         let (seq, typed) = {
             let mut s = st.lock().unwrap();
-            if s.typing || s.sent == s.seq || !s.words.has_finished_word() { continue; }
+            if s.typing || s.sent == s.seq || s.words.is_empty() { continue; }
             let wait = if s.words.ends_word() { AFTER_WORD } else { PAUSE };
             if s.last_key.elapsed() < wait { continue; }
             s.sent = s.seq;
@@ -341,7 +378,7 @@ fn correct_loop(app: AppHandle) {
         let (remove, text) = (plan.remove, plan.text.clone());
         type_fix(remove, &text, |s| {
             FIXED.fetch_add(plan.changes.len() as u64, Ordering::SeqCst);
-            s.words.apply(plan);
+            s.last = s.words.apply(plan);
         });
     }
 }
@@ -352,7 +389,7 @@ mod tests {
 
     fn fresh_state() -> State {
         State {
-            words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0,
+            words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0, last: Vec::new(),
             echo: VecDeque::new(), echo_since: None, typing: false, mixed: false,
         }
     }

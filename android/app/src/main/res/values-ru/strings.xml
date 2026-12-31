@@ -4,7 +4,7 @@
     <string name="keyboard_name">Клавиатура yozuv</string>
     <string name="subtype_uz">Узбекский (новый алфавит)</string>
     <string name="title">Клавиатура yozuv</string>
-    <string name="intro">Клавиатура с буквами нового алфавита (Ö Ğ Ş Ç). Если пишете в старой латинице, слово после набора переводится на новый алфавит: shahar → şahar.</string>
+    <string name="intro">Клавиатура с буквами нового алфавита (Ö Ğ Ş Ç). Если пишете в старой латинице, слово после набора переводится на новый алфавит: shahar → şahar. Backspace отменяет исправление.</string>
     <string name="step1">1. Включите клавиатуру</string>
     <string name="step1_btn">Открыть настройки</string>
     <string name="step2">2. Выберите клавиатуру yozuv</string>

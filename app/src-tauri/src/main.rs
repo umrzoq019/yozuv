@@ -1,7 +1,7 @@
 // yozuv desktop app: the converter page (telegram-bot/public/app/) in a window, plus
 // "correct as I type": in any program, a word typed in the old spelling is replaced by the 2027
-// alphabet when you finish it with a space or punctuation (shahar -> şahar). Backspace only deletes.
-// Closing the window keeps yozuv running in the tray; Quit from the tray menu stops it.
+// alphabet when you finish it with a space or punctuation (shahar -> şahar). Backspace right after
+// brings the typed word back. Closing the window keeps yozuv running in the tray; Quit from the tray menu stops it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod autotype;

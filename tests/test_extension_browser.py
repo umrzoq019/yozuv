@@ -139,16 +139,30 @@ def test_typing_corrects_old_spelling_word_by_word(typing_page):
     assert p.input_value("#ta") == "Toşkent şahri, öqituvçi çoy içdi. she ChatGPT Тошкент шаҳар "
 
 
-def test_backspace_only_deletes(typing_page):
+def test_backspace_brings_the_typed_word_back_and_it_stays(typing_page):
     p = typing_page
     p.click("#ta")
     p.keyboard.type("shahar ")
     p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
-    p.keyboard.press("Backspace")                     # the space goes, the correction stays
-    p.wait_for_timeout(300)
-    assert p.input_value("#ta") == "şahar"
-    p.keyboard.type("lik shahar ")                    # and the word is corrected again elsewhere
-    p.wait_for_function("document.querySelector('#ta').value === 'şaharlik şahar '")
+    p.keyboard.press("Backspace")
+    assert p.input_value("#ta") == "shahar "
+    p.keyboard.press("Backspace")                     # typing on keeps it
+    p.keyboard.type("lik shahar ")                    # written elsewhere it is corrected
+    p.wait_for_function("document.querySelector('#ta').value === 'shaharlik şahar '")
+
+
+def test_certain_words_do_not_wait_and_retyped_letters_stay(typing_page):
+    p = typing_page
+    p.click("#ta")
+    p.keyboard.type("shahar")
+    p.wait_for_function("document.querySelector('#ta').value === 'şahar'")
+    p.keyboard.type(" a")
+    for _ in range(7):
+        p.keyboard.press("Backspace")
+    assert p.input_value("#ta") == ""
+    p.keyboard.type("shahar ")                        # the old spelling typed again: meant
+    p.wait_for_timeout(500)
+    assert p.input_value("#ta") == "shahar "
 
 
 def test_typing_in_rich_text_and_not_in_passwords(typing_page):
@@ -161,14 +175,13 @@ def test_typing_in_rich_text_and_not_in_passwords(typing_page):
     assert p.input_value("#pw") == "shahar "
 
 
-def test_backspace_only_deletes_in_rich_text(typing_page):
+def test_backspace_takes_a_correction_back_in_rich_text(typing_page):
     p = typing_page
     p.click("#ed")
     p.keyboard.type("choy ")
     p.wait_for_function("document.querySelector('#ed').innerText.startsWith('çoy')")
     p.keyboard.press("Backspace")
-    p.wait_for_timeout(300)
-    assert p.inner_text("#ed").replace("\xa0", " ").strip() == "çoy"
+    assert p.inner_text("#ed").replace("\xa0", " ").startswith("choy")
 
 
 def test_whole_page_converts_but_leaves_fields_alone(browser):

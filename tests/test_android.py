@@ -36,6 +36,22 @@ def java(tmp_path_factory):
     return run
 
 
+def test_keyboard_backspace_and_retyping_rules(tmp_path):
+    if not shutil.which("javac"):
+        pytest.skip("needs a JDK")
+    files = [SRC / "main/java/uz/yozuv/keyboard" / f for f in ("Converter.java", "AutoCorrect.java")]
+    files.append(SRC / "test/java/uz/yozuv/keyboard/AutoCorrectCheck.java")
+    subprocess.run(["javac", "-encoding", "UTF-8", "-d", str(tmp_path), *map(str, files)], check=True)
+    subprocess.run(["java", "-cp", str(tmp_path), "uz.yozuv.keyboard.AutoCorrectCheck"], check=True)
+
+
+def test_every_keyboard_has_the_same_certain_words():
+    def stems(path):
+        return re.search(r'SURE[^=]*= "([^"]+)"', (ROOT / path).read_text(encoding="utf-8")).group(1)
+    ext = stems("extension/autotype.js")
+    assert ext == stems("app/src-tauri/js/autofix.js") == stems("android/app/src/main/java/uz/yozuv/keyboard/AutoCorrect.java")
+
+
 def latin_cases():
     v = json.loads((ROOT / "tests" / "vectors.json").read_text(encoding="utf-8"))
     cases = [src for src, _ in v["to_new"] if not CYR.search(src) and "\n" not in src]
