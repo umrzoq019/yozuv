@@ -7,7 +7,7 @@ on:
   release:
     types: [published]
   push:
-    paths: ["app/**", ".github/workflows/app.yml"]
+    paths: ["app/**", "telegram-bot/public/**", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:

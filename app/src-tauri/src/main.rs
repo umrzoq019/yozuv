@@ -6,6 +6,8 @@
 
 mod autotype;
 mod files;
+mod fixer;
+mod words;
 
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -33,7 +35,6 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             files::save_file,
             autotype_set_enabled,
-            autotype::autotype_apply,
             autotype::autotype_state,
             autotype::autotype_ignored,
             autotype::autotype_unignore,
