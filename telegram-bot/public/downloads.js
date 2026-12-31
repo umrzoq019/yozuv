@@ -1,6 +1,6 @@
 // Release files offered on the website: the newest GitHub release, or VERSION when GitHub cannot be asked.
 // A test checks that VERSION is the newest dated version in CHANGELOG.md.
-export let VERSION = "0.1.8";
+export let VERSION = "0.1.9";
 const names = (VERSION) => ({
   windows: `yozuv_${VERSION}_x64-setup.exe`,
   msi: `yozuv_${VERSION}_x64_en-US.msi`,

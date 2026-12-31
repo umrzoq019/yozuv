@@ -1,4 +1,9 @@
-## yozuv 0.1.9 (unreleased)
+## yozuv 0.1.10 (unreleased)
+
+- Latin → Cyrillic spells more loanwords with ь and ц: compounds (авиамодель, кинофильм), двигатель, тенденция, функция, and 91 words from the MIT-licensed UzTransliterator list.
+- Desktop app: words can be added to the never-correct list by hand.
+
+## yozuv 0.1.9 (31 December 2026)
 
 - Desktop app, correct as you type: the yozuv library now runs inside the app, so words are corrected right after you finish them instead of after a pause, also with the window hidden. A following word can change the decision about an earlier one.
 - About 1,800 more English words with sh/ch are recognised and left as written.

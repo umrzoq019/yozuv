@@ -458,10 +458,53 @@ function foreignHere(w, text, s, e) {
 const MONTH_ENDINGS = /(?:январь|февраль|апрель|июнь|июль|сентябрь|октябрь|ноябрь|декабрь)$/u; // апрелда drops it
 const SOFT_SUFFIX = /^(?:(?:lar)?(?:ni|ning|ga|da|dan|dagi)|lar)$/u; // before these, ь stays: rolni = рольни
 // A listed word spelled with a final ь, followed by a case or plural ending.
+// Loanword spellings the corpus list lacks, from the MIT-licensed UzTransliterator word list.
+const LOANS = Object.fromEntries((
+  "abzas:абзац agglutinatsiya:агглютинация antisiklon:антициклон apellatsiya:апелляция artel:артель " +
+  "artikulatsiya:артикуляция assimilatsiya:ассимиляция atele:ателье aviamodel:авиамодель " +
+  "avianoses:авианосец avtomobil:автомобиль banderol:бандероль batalyon:батальон bill:билль " +
+  "biomitsin:биомицин bosman:боцман bronenoses:броненосец brutselloz:бруцеллоз chest:честь " +
+  "detal:деталь diagonal:диагональ dirijabl:дирижабль dissimilatsiya:диссимиляция " +
+  "evolutsion:эволюцион evolutsiya:эволюция evropa:европа falsifikator:фальсификатор " +
+  "feldmarshal:фельдмаршал fonar:фонарь gantel:гантель garmon:гармонь gospital:госпиталь " +
+  "gotovalniy:готовальний grifel:грифель inventar:инвентарь izolatsiya:изоляция kalendar:календарь " +
+  "kalkulator:калькулятор kastrulka:кастрюлька katapulta:катапульта knaz:князь " +
+  "koeffitsient:коэффициент kompanyon:компаньон konferansye:конферансье los:лось marganes:марганец " +
+  "medalyon:медальон minonoses:миноносец model:модель monastir:монастирь neft:нефть nenes:ненец " +
+  "nippel:ниппель panel:панель parallel:параллель parol:пароль pasifist:пацифист pavilyon:павильон " +
+  "pedal:педаль plasdarm:плацдарм plaskarta:плацкарта plastir:пластирь platskarta:плацкарта " +
+  "pochtalyon:почтальон politsmeyster:полицмейстер porshen:поршень " +
+  "radioinssenirovka:радиоинсценировка ranes:ранец rezba:резьба ritsar:рицарь rul:руль " +
+  "ryeaksion:реакцион ryeaksioner:реакционер ryeaksiya:реакция selluloza:целлюлоза senz:ценз " +
+  "seytnot:цейтнот shnitsel:шницель shpris:шприц siferblat:циферблат sirkul:циркуль spiral:спираль " +
+  "tekstil:текстиль telyeinssenirovka:телеинсценировка tulen:тюлень tunnel:туннель " +
+  "valeryanka:валерьянка vals:вальс valuta:валюта ventil:вентиль vidyeofilm:видеофильм "
+).trim().split(" ").map((pair) => pair.split(":")));
+const SPELLINGS = { ...LOANS, ...CYRILLIC_WORDS };
+// first parts of compounds: avia + model (авиамодель) is spelled like its second part
+const COMPOUND = ("avia avto agro aero bio geo gidro elektro radio tele termo foto kino mikro makro moto neyro psixo " +
+  "zoo video mini super ultra anti").split(" ");
+// -ция after a consonant and -тель in Russian loans; pensiya, vakansiya and ekspansiya keep с
+const LOAN_RULES = [
+  [/филм/g, "фильм"],
+  [/(?<![пвкП])енси(я|ал)/g, "енци$1"],
+  [/(нк|^ак|^реак|фрак)сия/g, "$1ция"],
+  [/(ат|ит)ел((?:лар)?(?:ни|нинг|га|да|дан)?)$/g, "$1ель$2"],
+];
+// Spell an unlisted word the way its Russian source is spelled, where that is predictable.
+function loanToCyr(lw, out) {
+  for (const first of COMPOUND) {
+    const rest = lw.slice(first.length);
+    if (lw.startsWith(first) && rest.length >= 5 && Object.hasOwn(SPELLINGS, rest)) return newWordToCyr(first) + SPELLINGS[rest];
+  }
+  const low = LOAN_RULES.reduce((s, [pattern, spelled]) => s.replace(pattern, spelled), out.toLowerCase());
+  return low === out.toLowerCase() ? out : sameCase(out, low);
+}
+
 function suffixedCyr(lw) {
   for (let i = lw.length - 2; i > 2; i--) {
     const stem = lw.slice(0, i);
-    const known = Object.hasOwn(CYRILLIC_WORDS, stem) ? CYRILLIC_WORDS[stem] : null;
+    const known = Object.hasOwn(SPELLINGS, stem) ? SPELLINGS[stem] : null;
     if (known?.endsWith("ь") && !MONTH_ENDINGS.test(known) && SOFT_SUFFIX.test(lw.slice(i))) return known + newWordToCyr(lw.slice(i));
   }
   return null;
@@ -709,11 +752,11 @@ export function convert(text, to = "new", keep = null) {
   const out = mapWords(nw, (w, s, e, prot) => {
     // апрель, цемент: spellings Latin cannot show; also marks sath, fath as Uzbek despite "th"
     const lw = w.toLowerCase();
-    const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(CYRILLIC_WORDS, lw) ? CYRILLIC_WORDS[lw] : null;
+    const known = to !== "cyrillic" ? null : Object.hasOwn(MONTHS_CYR, lw) ? MONTHS_CYR[lw] : Object.hasOwn(SPELLINGS, lw) ? SPELLINGS[lw] : null;
     if (prot || keepL.has(stripAp(lw)) || isBrand(w) || (to === "cyrillic" && isRoman(w, nw, e)) || wordScript(w) !== "latin" || (foreignHere(w, nw, s, e) && !known)) return w;
     if (to === "latin") return newWordToOld(w);
     const word = known ?? (to === "cyrillic" ? suffixedCyr(lw) : null);
-    return word ? sameCase(w, word) : monthStemToCyr(lw, newWordToCyr(w));
+    return word ? sameCase(w, word) : loanToCyr(lw, monthStemToCyr(lw, newWordToCyr(w)));
   });
   return { text: out, issues };
 }

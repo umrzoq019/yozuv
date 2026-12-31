@@ -14,6 +14,7 @@ export function mountDesktop(ui) {
     <p class="yz-example"><span>shahar choy</span> <b>şahar çoy</b></p>
     <p class="yz-hint" data-i="typing_note"></p>
     <h3 data-i="never_title"></h3>
+    <form class="yz-add"><input type="text" spellcheck="false" data-i-ph="never_ph"><button class="yz-btn yz-small" data-i="never_add"></button></form>
     <p class="yz-hint yz-never-empty" data-i="never_empty"></p>
     <ul class="yz-never"></ul>
     <p><a class="yz-report" href="${ISSUE_URL}" target="_blank" rel="noopener" data-i="report"></a></p>`;
@@ -21,6 +22,15 @@ export function mountDesktop(ui) {
   const box = panel.querySelector("input"), status = panel.querySelector(".yz-typing-status");
   const list = panel.querySelector(".yz-never"), empty = panel.querySelector(".yz-never-empty");
   box.addEventListener("change", async () => { await tauri.core.invoke("autotype_set_enabled", { on: box.checked }); show(); });
+
+  const add = panel.querySelector(".yz-add");
+  add.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const field = add.querySelector("input");
+    await tauri.core.invoke("autotype_ignore", { word: field.value });
+    field.value = "";
+    show();
+  });
 
   let shown = "";
   async function show() {
