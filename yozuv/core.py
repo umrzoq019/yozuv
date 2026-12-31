@@ -859,10 +859,57 @@ _MONTH_ENDINGS = ("январь", "февраль", "апрель", "июнь", 
 _SOFT_SUFFIX = re.compile(r"(?:lar)?(?:ni|ning|ga|da|dan|dagi)|lar")   # before these, ь stays: rolni = рольни
 
 
+# Loanword spellings the corpus list lacks, from the MIT-licensed UzTransliterator word list.
+_LOANS = dict(pair.split(":") for pair in """
+abzas:абзац agglutinatsiya:агглютинация antisiklon:антициклон apellatsiya:апелляция artel:артель
+artikulatsiya:артикуляция assimilatsiya:ассимиляция atele:ателье aviamodel:авиамодель
+avianoses:авианосец avtomobil:автомобиль banderol:бандероль batalyon:батальон bill:билль
+biomitsin:биомицин bosman:боцман bronenoses:броненосец brutselloz:бруцеллоз chest:честь
+detal:деталь diagonal:диагональ dirijabl:дирижабль dissimilatsiya:диссимиляция
+evolutsion:эволюцион evolutsiya:эволюция evropa:европа falsifikator:фальсификатор
+feldmarshal:фельдмаршал fonar:фонарь gantel:гантель garmon:гармонь gospital:госпиталь
+gotovalniy:готовальний grifel:грифель inventar:инвентарь izolatsiya:изоляция kalendar:календарь
+kalkulator:калькулятор kastrulka:кастрюлька katapulta:катапульта knaz:князь
+koeffitsient:коэффициент kompanyon:компаньон konferansye:конферансье los:лось marganes:марганец
+medalyon:медальон minonoses:миноносец model:модель monastir:монастирь neft:нефть nenes:ненец
+nippel:ниппель panel:панель parallel:параллель parol:пароль pasifist:пацифист pavilyon:павильон
+pedal:педаль plasdarm:плацдарм plaskarta:плацкарта plastir:пластирь platskarta:плацкарта
+pochtalyon:почтальон politsmeyster:полицмейстер porshen:поршень
+radioinssenirovka:радиоинсценировка ranes:ранец rezba:резьба ritsar:рицарь rul:руль
+ryeaksion:реакцион ryeaksioner:реакционер ryeaksiya:реакция selluloza:целлюлоза senz:ценз
+seytnot:цейтнот shnitsel:шницель shpris:шприц siferblat:циферблат sirkul:циркуль spiral:спираль
+tekstil:текстиль telyeinssenirovka:телеинсценировка tulen:тюлень tunnel:туннель
+valeryanka:валерьянка vals:вальс valuta:валюта ventil:вентиль vidyeofilm:видеофильм
+""".split())
+_SPELLINGS = {**_LOANS, **CYRILLIC_WORDS}
+# first parts of compounds: avia + model (авиамодель) is spelled like its second part
+_COMPOUND = ("avia avto agro aero bio geo gidro elektro radio tele termo foto kino mikro makro moto neyro psixo "
+             "zoo video mini super ultra anti").split()
+# -ция after a consonant and -тель in Russian loans; pensiya, vakansiya and ekspansiya keep с
+_LOAN_RULES = tuple((re.compile(a), b) for a, b in (
+    ("филм", "фильм"),
+    ("(?<![пвкП])енси(я|ал)", r"енци\1"),
+    ("(нк|^ак|^реак|фрак)сия", r"\1ция"),
+    (r"(ат|ит)ел((?:лар)?(?:ни|нинг|га|да|дан)?)$", r"\1ель\2"),
+))
+
+
+def _loan_to_cyr(lw: str, out: str) -> str:
+    """Spell an unlisted word the way its Russian source is spelled, where that is predictable."""
+    for first in _COMPOUND:
+        rest = lw[len(first):]
+        if lw.startswith(first) and len(rest) >= 5 and rest in _SPELLINGS:
+            return _new_word_to_cyr(first, [], 0) + _SPELLINGS[rest]
+    low = out.lower()
+    for pattern, spelled in _LOAN_RULES:
+        low = pattern.sub(spelled, low)
+    return out if low == out.lower() else _same_case(out, low)
+
+
 def _suffixed_cyr(lw: str) -> str | None:
     """A listed word spelled with a final ь, followed by a case or plural ending."""
     for i in range(len(lw) - 2, 2, -1):
-        known = CYRILLIC_WORDS.get(lw[:i])
+        known = _SPELLINGS.get(lw[:i])
         if known and known.endswith("ь") and not known.endswith(_MONTH_ENDINGS) and _SOFT_SUFFIX.fullmatch(lw[i:]):
             return known + _new_word_to_cyr(lw[i:], [], 0)
     return None
@@ -891,7 +938,7 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
         word = m.group()
         pieces.append(new[pos:s])
         pos = e
-        known_uzbek = to == "cyrillic" and word.lower() in CYRILLIC_WORDS   # sath, fath: Uzbek despite "th"
+        known_uzbek = to == "cyrillic" and word.lower() in _SPELLINGS   # sath, fath: Uzbek despite "th"
         skip = (_in_protected(protected, s, e) or _in_snake_id(new, s, e)
                 or word.lower().strip(APOSTROPHES) in keep_l or _is_brand(word)
                 or (to == "cyrillic" and _is_roman(word, new, e))
@@ -902,9 +949,9 @@ def convert(text: str, to: str = "new", keep: set[str] | list[str] | None = None
             pieces.append(_new_word_to_old(word))
         else:
             lw = word.lower()
-            known = _MONTHS_CYR.get(lw) or CYRILLIC_WORDS.get(lw)   # апрель, цемент, объект: spellings Latin cannot show
+            known = _MONTHS_CYR.get(lw) or _SPELLINGS.get(lw)   # апрель, цемент, объект: spellings Latin cannot show
             known = known or _suffixed_cyr(lw)
-            pieces.append(_same_case(word, known) if known else _month_stem_to_cyr(lw, _new_word_to_cyr(word, issues, s)))
+            pieces.append(_same_case(word, known) if known else _loan_to_cyr(lw, _month_stem_to_cyr(lw, _new_word_to_cyr(word, issues, s))))
     pieces.append(new[pos:])
     return Result("".join(pieces), issues)
 

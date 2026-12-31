@@ -37,6 +37,7 @@ fn main() {
             autotype_set_enabled,
             autotype::autotype_state,
             autotype::autotype_ignored,
+            autotype::autotype_ignore,
             autotype::autotype_unignore,
             autotype::autotype_clear_ignored,
         ])

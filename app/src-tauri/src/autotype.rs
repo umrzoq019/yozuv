@@ -307,6 +307,11 @@ pub fn autotype_ignored() -> Vec<String> {
 }
 
 #[tauri::command]
+pub fn autotype_ignore(word: String) {
+    ignore_words_list(&word.split_whitespace().map(String::from).collect::<Vec<_>>());
+}
+
+#[tauri::command]
 pub fn autotype_unignore(word: String) {
     let k = norm_ignore_key(&word);
     let snapshot = {
