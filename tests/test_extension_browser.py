@@ -139,32 +139,16 @@ def test_typing_corrects_old_spelling_word_by_word(typing_page):
     assert p.input_value("#ta") == "Toşkent şahri, öqituvçi çoy içdi. she ChatGPT Тошкент шаҳар "
 
 
-def test_backspace_takes_a_correction_back(typing_page):
+def test_backspace_only_deletes(typing_page):
     p = typing_page
     p.click("#ta")
     p.keyboard.type("shahar ")
     p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
-    p.keyboard.press("Backspace")
-    assert p.input_value("#ta") == "shahar "
-    p.keyboard.type("va shahar ")                     # one undo is for that place only
-    p.wait_for_function("document.querySelector('#ta').value === 'shahar va şahar '")
-    p.keyboard.press("Backspace")                     # taken back twice: left alone from now on
-    p.keyboard.type("shaharlar shahar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'shahar va shahar şaharlar shahar '")
-
-
-def test_undo_then_typing_on_corrects_the_longer_word(typing_page):
-    p = typing_page
-    p.click("#ta")
-    p.keyboard.type("shahar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
-    p.keyboard.press("Backspace")                     # "shahar " is back
-    p.keyboard.press("Backspace")                     # delete the space and type on
-    p.keyboard.type("lar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'şaharlar '")
-    p.keyboard.type("lets chill with you ")
-    p.wait_for_timeout(500)
-    assert p.input_value("#ta") == "şaharlar lets chill with you "
+    p.keyboard.press("Backspace")                     # the space goes, the correction stays
+    p.wait_for_timeout(300)
+    assert p.input_value("#ta") == "şahar"
+    p.keyboard.type("lik shahar ")                    # and the word is corrected again elsewhere
+    p.wait_for_function("document.querySelector('#ta').value === 'şaharlik şahar '")
 
 
 def test_typing_in_rich_text_and_not_in_passwords(typing_page):
@@ -177,13 +161,14 @@ def test_typing_in_rich_text_and_not_in_passwords(typing_page):
     assert p.input_value("#pw") == "shahar "
 
 
-def test_backspace_takes_a_correction_back_in_rich_text(typing_page):
+def test_backspace_only_deletes_in_rich_text(typing_page):
     p = typing_page
     p.click("#ed")
     p.keyboard.type("choy ")
     p.wait_for_function("document.querySelector('#ed').innerText.startsWith('çoy')")
     p.keyboard.press("Backspace")
-    assert p.inner_text("#ed").replace("\xa0", " ").startswith("choy")
+    p.wait_for_timeout(300)
+    assert p.inner_text("#ed").replace("\xa0", " ").strip() == "çoy"
 
 
 def test_whole_page_converts_but_leaves_fields_alone(browser):

@@ -48,7 +48,7 @@
     "message": "Yozayotganda ögiriş"
   },
   "autoTypeHint": {
-    "message": "Istalgan saytdagi matn maydonida söz tugaşi bilan eski lotin yozuvi yangi alifboga almaşadi: shahar → şahar. Tuzatişni bekor qiliş uçun darhol Backspace ni bosing."
+    "message": "Istalgan saytdagi matn maydonida söz tugaşi bilan eski lotin yozuvi yangi alifboga almaşadi: shahar → şahar."
   },
   "autoTypeSite": {
     "message": "Bu saytda öçiriş"

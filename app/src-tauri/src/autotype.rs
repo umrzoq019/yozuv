@@ -7,7 +7,7 @@
 
 use enigo::{Direction, Enigo, Key as EKey, Keyboard, Settings};
 use rdev::{listen, Event, EventType, Key};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -29,7 +29,6 @@ struct State {
     seq: u64,                            // changes on every key, so stale fixes are dropped
     last_key: Instant,
     sent: u64,                           // seq last checked
-    last: Vec<(usize, String)>,          // what the last fix replaced, for Backspace
     echo: VecDeque<Echo>,                // keys we are typing ourselves, expected back
     echo_since: Option<Instant>,
     typing: bool,                        // a fix is being typed
@@ -40,16 +39,14 @@ static STATE: OnceLock<Arc<Mutex<State>>> = OnceLock::new();
 static FIX_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 static IGNORED_PATH: OnceLock<PathBuf> = OnceLock::new();
-static UNDOS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 static ENABLED: AtomicBool = AtomicBool::new(true);
 static LISTEN_ERROR: AtomicBool = AtomicBool::new(false);
 static SEEN: AtomicU64 = AtomicU64::new(0);   // words seen, for the status line
 static FIXED: AtomicU64 = AtomicU64::new(0);  // words corrected
-static BACKSPACE_DOWN: AtomicBool = AtomicBool::new(false);
 
 fn state() -> Arc<Mutex<State>> {
     STATE.get_or_init(|| Arc::new(Mutex::new(State {
-        words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0, last: Vec::new(),
+        words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0,
         echo: VecDeque::new(), echo_since: None, typing: false, mixed: false,
     }))).clone()
 }
@@ -73,7 +70,7 @@ fn settings_path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn ignored_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("never.json"))
+    app.path().app_config_dir().ok().map(|d| d.join("never-words.json"))   // the old never.json filled itself from Backspace
 }
 
 pub fn load_enabled(app: &AppHandle) -> bool {
@@ -200,7 +197,7 @@ fn is_echo(s: &mut State, k: Key, name: Option<&str>) -> bool {
     ok
 }
 
-fn reset(s: &mut State) { s.words.clear(); s.last.clear(); }
+fn reset(s: &mut State) { s.words.clear(); }
 
 fn on_event(ev: Event, mods: &mut HashSet<Key>) {
     let st = state();
@@ -208,7 +205,6 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
     match ev.event_type {
         EventType::ButtonPress(_) => { reset(&mut s); s.seq += 1; }
         EventType::KeyRelease(k) => {
-            if k == Key::Backspace { BACKSPACE_DOWN.store(false, Ordering::SeqCst); }
             mods.remove(&k);
         }
         EventType::KeyPress(k) => {
@@ -222,37 +218,13 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
             match k {
                 Key::ControlLeft | Key::ControlRight | Key::Alt | Key::MetaLeft | Key::MetaRight => { mods.insert(k); return; }
                 Key::ShiftLeft | Key::ShiftRight | Key::CapsLock | Key::AltGr => return,
-                Key::Backspace => {
-                    BACKSPACE_DOWN.store(true, Ordering::SeqCst);
-                    let last = std::mem::take(&mut s.last);
-                    if last.is_empty() || !ENABLED.load(Ordering::SeqCst) {
-                        s.words.erase();
-                        return;
-                    }
-                    // right after a fix: the Backspace removed one character, put the rest back
-                    let (remove, text, words) = s.words.undo(&last);
-                    s.typing = true;
-                    drop(s);
-                    took_back(&words);
-                    std::thread::spawn(move || {
-                        let _guard = fix_lock().lock().unwrap();
-                        // while the user still holds Backspace, one we press is swallowed
-                        let pressed = Instant::now();
-                        while BACKSPACE_DOWN.load(Ordering::SeqCst) && pressed.elapsed() < Duration::from_secs(1) {
-                            std::thread::sleep(Duration::from_millis(5));
-                        }
-                        std::thread::sleep(Duration::from_millis(30));
-                        type_fix(remove, &text, |_| {});
-                    });
-                    return;
-                }
+                Key::Backspace => { s.words.erase(); return; }   // only deletes, never restores
                 _ => {}
             }
             if !mods.is_empty() { reset(&mut s); return; }   // shortcuts
             let ch = ev.name.as_deref().and_then(|n| { let mut c = n.chars(); let f = c.next()?; c.next().is_none().then_some(f) });
             match ch {
                 Some(c) if is_text_char(c) => {
-                    s.last.clear();
                     if BOUNDARY.contains(c) { SEEN.fetch_add(1, Ordering::SeqCst); }
                     s.words.push(c);
                 }
@@ -270,19 +242,6 @@ fn norm_ignore_key(w: &str) -> String {
     ))
     .to_lowercase()
     .replace(['\u{2018}', '\u{2019}', '\u{02bb}', '\u{02bc}', '`', '\u{00b4}', '\u{02b9}', '\u{2032}', '\u{201b}'], "'")
-}
-
-/// One undo keeps a word only where it was typed; the second one means "never correct this word".
-fn took_back(words: &[String]) {
-    let words: Vec<String> = words.iter().map(|w| norm_ignore_key(w)).collect();
-    let again: Vec<String> = {
-        let mut undos = UNDOS.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap();
-        words.iter()
-            .filter(|w| { let n = undos.entry((*w).clone()).or_insert(0); *n += 1; *n > 1 })
-            .cloned()
-            .collect()
-    };
-    ignore_words_list(&again);
 }
 
 fn ignore_words_list(words: &[String]) {
@@ -382,7 +341,7 @@ fn correct_loop(app: AppHandle) {
         let (remove, text) = (plan.remove, plan.text.clone());
         type_fix(remove, &text, |s| {
             FIXED.fetch_add(plan.changes.len() as u64, Ordering::SeqCst);
-            s.last = s.words.apply(plan);
+            s.words.apply(plan);
         });
     }
 }
@@ -393,7 +352,7 @@ mod tests {
 
     fn fresh_state() -> State {
         State {
-            words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0, last: Vec::new(),
+            words: Words::default(), seq: 0, last_key: Instant::now(), sent: 0,
             echo: VecDeque::new(), echo_since: None, typing: false, mixed: false,
         }
     }

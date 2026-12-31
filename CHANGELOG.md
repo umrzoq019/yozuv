@@ -1,5 +1,6 @@
-## Since 0.1.10
+## yozuv 0.1.11 (31 December 2026)
 
+- Correct as you type (desktop, Android, browser): Backspace only deletes. It no longer brings the old spelling back or stops a word from being corrected. The desktop app forgets the never-correct list it had filled from Backspace; words added by hand need adding again.
 - The bot, `/api/convert` and the online MCP server run the library from this repository, so they no longer lag a release behind.
 
 ## yozuv 0.1.10 (31 December 2026)

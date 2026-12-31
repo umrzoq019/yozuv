@@ -4,7 +4,7 @@
     <string name="keyboard_name">yozuv klaviaturasi</string>
     <string name="subtype_uz">Özbekça (yangi alifbo)</string>
     <string name="title">yozuv klaviaturasi</string>
-    <string name="intro">Yangi alifbo harflari (Ö Ğ Ş Ç) bilan klaviatura. Eski lotin yozuvida yozsangiz ham, söz tugaşi bilan yangi alifboga ögiriladi: shahar → şahar. Backspace tuzatişni qaytaradi.</string>
+    <string name="intro">Yangi alifbo harflari (Ö Ğ Ş Ç) bilan klaviatura. Eski lotin yozuvida yozsangiz ham, söz tugaşi bilan yangi alifboga ögiriladi: shahar → şahar.</string>
     <string name="step1">1. Klaviaturani yoqing</string>
     <string name="step1_btn">Sozlamalarni oçiş</string>
     <string name="step2">2. yozuv klaviaturasini tanlang</string>

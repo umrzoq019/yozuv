@@ -8,7 +8,6 @@ const REVISABLE: usize = 6;     // only this many of the last words may still ch
 struct Token {
     typed: String,              // a word, or one boundary character
     shown: String,              // what is on screen for it
-    kept: bool,                 // the user took a correction back
 }
 
 #[derive(Default)]
@@ -47,6 +46,7 @@ impl Words {
 
     pub fn typed(&self) -> String { self.0.iter().map(|t| t.typed.as_str()).collect() }
 
+    #[cfg(test)]
     fn shown(&self) -> String { self.0.iter().map(|t| t.shown.as_str()).collect() }
 
     pub fn ends_word(&self) -> bool { self.0.last().map_or(false, |t| is_boundary(&t.typed)) }
@@ -60,9 +60,8 @@ impl Words {
             Some(t) if !BOUNDARY.contains(c) && !is_boundary(&t.typed) => {
                 t.typed.push(c);
                 t.shown.push(c);
-                t.kept = false;           // a longer word is a new word
             }
-            _ => self.0.push(Token { typed: c.to_string(), shown: c.to_string(), kept: false }),
+            _ => self.0.push(Token { typed: c.to_string(), shown: c.to_string() }),
         }
         let mut total: usize = self.0.iter().map(|t| t.shown.chars().count()).sum();
         while total > MAX_CHARS && !self.0.is_empty() {
@@ -90,7 +89,7 @@ impl Words {
             if !finished { continue; }
             seen += 1;
             if seen > REVISABLE { break; }
-            if !self.0[i].kept && new[i] != self.0[i].shown { changes.push((i, new[i].clone())); }
+            if new[i] != self.0[i].shown { changes.push((i, new[i].clone())); }
         }
         let first = changes.iter().map(|c| c.0).min()?;
         let old: String = self.0[first..].iter().map(|t| t.shown.as_str()).collect();
@@ -101,29 +100,9 @@ impl Words {
         Some(Plan { remove, text, changes })
     }
 
-    /// The plan is on screen. Returns what it replaced, for `undo`.
-    pub fn apply(&mut self, plan: Plan) -> Vec<(usize, String)> {
-        plan.changes.into_iter()
-            .map(|(i, new)| (i, std::mem::replace(&mut self.0[i].shown, new)))
-            .collect()
-    }
-
-    /// Backspace right after a fix, which has already removed one character: put the earlier forms
-    /// back and keep them. Returns what to retype and the words (as typed) that were refused.
-    pub fn undo(&mut self, last: &[(usize, String)]) -> (usize, String, Vec<String>) {
-        let mut screen = self.shown();
-        screen.pop();
-        let mut words = Vec::new();
-        for (i, before) in last {
-            if let Some(t) = self.0.get_mut(*i) {
-                t.shown = before.clone();
-                t.kept = true;
-                words.push(t.typed.clone());
-            }
-        }
-        self.erase();
-        let (remove, text) = diff(&screen, &self.shown());
-        (remove, text, words)
+    /// The plan is on screen.
+    pub fn apply(&mut self, plan: Plan) {
+        for (i, new) in plan.changes { self.0[i].shown = new; }
     }
 }
 
@@ -137,16 +116,17 @@ mod tests {
         w
     }
 
-    fn apply(w: &mut Words, fixed: &str) -> (usize, String, Vec<(usize, String)>) {
+    fn apply(w: &mut Words, fixed: &str) -> (usize, String) {
         let plan = w.plan(fixed).expect("a change");
         let (remove, text) = (plan.remove, plan.text.clone());
-        (remove, text, w.apply(plan))
+        w.apply(plan);
+        (remove, text)
     }
 
     #[test]
     fn retypes_from_the_first_changed_letter() {
         let mut w = typed("salom shahar ");
-        let (remove, text, _) = apply(&mut w, "salom şahar ");
+        let (remove, text) = apply(&mut w, "salom şahar ");
         assert_eq!((remove, text.as_str()), (7, "şahar "));
         assert_eq!((w.shown().as_str(), w.typed().as_str()), ("salom şahar ", "salom shahar "));
         assert!(w.plan("salom şahar ").is_none());
@@ -157,29 +137,25 @@ mod tests {
         let mut w = typed("show ");
         apply(&mut w, "şow ");
         "time ".chars().for_each(|c| w.push(c));
-        let (remove, text, _) = apply(&mut w, "show time ");
+        let (remove, text) = apply(&mut w, "show time ");
         assert_eq!((remove, text.as_str()), (9, "show time "));
     }
 
     #[test]
     fn an_unfinished_word_is_left_alone() {
         let mut w = typed("choy shah");
-        let (remove, text, _) = apply(&mut w, "çoy şah");
+        let (remove, text) = apply(&mut w, "çoy şah");
         assert_eq!((remove, text.as_str()), (9, "çoy shah"));
     }
 
     #[test]
-    fn backspace_takes_a_fix_back_and_keeps_the_word() {
+    fn backspace_only_deletes_and_typing_on_still_corrects() {
         let mut w = typed("shahar ");
-        let (_, _, last) = apply(&mut w, "şahar ");
-        let (remove, text, words) = w.undo(&last);          // screen was "şahar"
-        assert_eq!((remove, text.as_str()), (5, "shahar"));
-        assert_eq!(words, vec!["shahar"]);
-        w.push(' ');
-        assert!(w.plan("şahar ").is_none());
-        w.erase();
-        "lik ".chars().for_each(|c| w.push(c));             // a longer word is checked again
-        assert!(w.plan("şaharlik ").is_some());
+        apply(&mut w, "şahar ");
+        w.erase();                                          // the space goes, the correction stays
+        assert_eq!((w.shown().as_str(), w.typed().as_str()), ("şahar", "shahar"));
+        "lik ".chars().for_each(|c| w.push(c));
+        assert!(w.plan("şaharlik ").is_none());
     }
 
     #[test]

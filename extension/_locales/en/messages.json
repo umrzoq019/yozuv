@@ -48,7 +48,7 @@
     "message": "Convert as I type"
   },
   "autoTypeHint": {
-    "message": "In text fields on any site, a word in the old Latin spelling switches to the new alphabet as soon as you finish it: shahar → şahar. Press Backspace right away to undo a correction."
+    "message": "In text fields on any site, a word in the old Latin spelling switches to the new alphabet as soon as you finish it: shahar → şahar."
   },
   "autoTypeSite": {
     "message": "Turn off on this site"
