@@ -11,6 +11,7 @@
   label.t { display: block; font-weight: 600; margin: 8px 0 4px; }
   textarea { width: 100%; box-sizing: border-box; height: 96px; padding: 9px; border: 1.5px solid var(--line); border-radius: 12px;
              font: inherit; font-size: 15px; resize: vertical; background: var(--bg); color: var(--ink); }
+  textarea.keep { height: 44px; font-size: 13px; }
   textarea:focus { outline: none; border-color: #12a0b0; }
   .opts { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
   .opts label { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
@@ -42,6 +43,8 @@
   <div class="out" id="out" aria-live="polite"></div>
   <button id="copy" data-i18n="copy"></button>
   <p class="hint" data-i18n="hint"></p>
+  <label class="t" for="keep" data-i18n="keepLabel"></label>
+  <textarea id="keep" class="keep" spellcheck="false"></textarea>
   <div class="auto">
     <label class="switch"><span data-i18n="autoType"></span><input type="checkbox" id="auto" role="switch"></label>
     <p class="hint" data-i18n="autoTypeHint"></p>

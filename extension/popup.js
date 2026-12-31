@@ -7,7 +7,10 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeh
 const input = document.getElementById("in");
 const out = document.getElementById("out");
 const target = () => document.querySelector("input[name=to]:checked").value;
-const update = () => { out.textContent = convert(input.value, target()).text; };
+const keep = document.getElementById("keep");
+const update = () => { out.textContent = convert(input.value, target(), keep.value.split(/[\s,;]+/).filter(Boolean)).text; };
+keep.addEventListener("input", () => { chrome.storage.local.set({ keep: keep.value }); update(); });
+chrome.storage.local.get({ keep: "" }).then((cfg) => { keep.value = cfg.keep; update(); });
 input.addEventListener("input", update);
 document.querySelectorAll("input[name=to]").forEach((r) => r.addEventListener("change", update));
 document.getElementById("copy").addEventListener("click", async () => {

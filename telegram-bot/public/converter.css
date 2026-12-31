@@ -94,6 +94,8 @@
   border-radius: 14px; border: 1px solid var(--yz-line); background: var(--yz-bg); box-shadow: 0 12px 30px rgb(10 25 60 / .16);
 }
 .yz-settings .yz-menu-list { left: 0; right: auto; }
+.yz-keep { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; font-size: 13px; }
+.yz-keep textarea { font: inherit; border: 1px solid var(--yz-line); border-radius: 8px; padding: 6px; background: var(--yz-bg); color: var(--yz-ink); }
 .yz-card .yz-menu-list { top: auto; bottom: calc(100% + 6px); }
 .yz-menu-wide { min-width: 260px; }
 .yz-menu-list > button { text-align: left; font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 9px; border: 0; background: transparent; color: var(--yz-ink); cursor: pointer; }

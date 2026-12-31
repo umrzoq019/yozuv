@@ -53,3 +53,21 @@ export function writeSelection(out, copiedMsg, notEditableMsg) {
   setTimeout(() => host.remove(), 7000);
   return "copied";
 }
+
+/** The page's visible text, piece by piece. Fields, editors and code are left out. */
+export function collectPageText() {
+  const skip = "script,style,noscript,textarea,input,select,code,pre,kbd,samp,[translate=no],[contenteditable]:not([contenteditable=false])";
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.data.trim() && !n.parentElement?.closest(skip) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  window.__yozuvNodes = nodes;
+  return nodes.map((n) => n.data);
+}
+
+/** Put the converted pieces back, in the order collectPageText gave them. */
+export function writePageText(texts) {
+  (window.__yozuvNodes || []).forEach((n, i) => { if (n.data !== texts[i]) n.data = texts[i]; });
+  delete window.__yozuvNodes;
+}

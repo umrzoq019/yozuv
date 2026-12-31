@@ -184,3 +184,17 @@ def test_backspace_takes_a_correction_back_in_rich_text(typing_page):
     p.wait_for_function("document.querySelector('#ed').innerText.startsWith('çoy')")
     p.keyboard.press("Backspace")
     assert p.inner_text("#ed").replace("\xa0", " ").startswith("choy")
+
+
+def test_whole_page_converts_but_leaves_fields_alone(browser):
+    _, worker, page = browser
+    page.reload()
+    page.evaluate("document.body.insertAdjacentHTML('beforeend', '<p id=whole>shahar choy</p><code id=code>shahar</code>')")
+    before = page.input_value("#ta")
+    worker.evaluate("""async () => {
+        const [tab] = await chrome.tabs.query({ url: "http://127.0.0.1/*" });
+        await self.convertPage(tab);
+    }""")
+    page.wait_for_function("document.querySelector('#whole').textContent === 'şahar çoy'")
+    assert page.inner_text("#code") == "shahar"
+    assert page.input_value("#ta") == before

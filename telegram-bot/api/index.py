@@ -3,6 +3,7 @@
 POST /api           Telegram sends updates here (checked against WEBHOOK_SECRET).
 GET  /api?setup=S   One-time setup: registers this URL as the bot's webhook when S equals WEBHOOK_SECRET.
      /mcp           The online MCP server (mcp_http.py).
+     /api/convert   Free conversion API: ?text=…&to=new|latin|cyrillic&keep=a,b, or the same as a JSON POST.
 """
 import asyncio
 import hmac
@@ -14,6 +15,7 @@ from urllib.parse import parse_qs
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import bot  # noqa: E402
+import yozuv  # noqa: E402
 import mcp_http  # noqa: E402
 
 SECRET = os.environ.get("WEBHOOK_SECRET", "")
@@ -40,6 +42,37 @@ async def _body(receive) -> bytes:
             return data
 
 
+MAX_TEXT = 100_000            # characters per API request
+_CORS = [(b"access-control-allow-origin", b"*"), (b"access-control-allow-methods", b"GET, POST, OPTIONS"),
+         (b"access-control-allow-headers", b"content-type")]
+
+
+async def _convert_api(scope, receive, send):
+    """Public and stateless: nothing sent here is stored or logged."""
+    async def answer(code: int, data: dict):
+        await send({"type": "http.response.start", "status": code,
+                    "headers": [(b"content-type", b"application/json; charset=utf-8"), *_CORS]})
+        await send({"type": "http.response.body", "body": json.dumps(data, ensure_ascii=False).encode()})
+
+    if scope["method"] == "OPTIONS":
+        await send({"type": "http.response.start", "status": 204, "headers": _CORS})
+        return await send({"type": "http.response.body", "body": b""})
+    try:
+        if scope["method"] == "POST":
+            args = json.loads(await _body(receive))
+        else:
+            args = {k: v[0] for k, v in parse_qs(scope.get("query_string", b"").decode()).items()}
+        text, to, keep = args["text"], args.get("to", "new"), args.get("keep") or []
+        if isinstance(keep, str):
+            keep = keep.split(",")
+        if not isinstance(text, str) or len(text) > MAX_TEXT or not all(isinstance(k, str) for k in keep):
+            raise ValueError
+        result = yozuv.convert(text, to, keep=keep)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return await answer(400, {"error": f"send text (up to {MAX_TEXT} characters) and to=new|latin|cyrillic"})
+    await answer(200, {"text": result.text, "to": to})
+
+
 async def app(scope, receive, send):
     if scope["type"] == "lifespan":
         while True:
@@ -57,6 +90,8 @@ async def app(scope, receive, send):
     path = scope["path"].rstrip("/")
     if path == "/mcp":
         return await mcp_http.app(scope, receive, send)
+    if path == "/api/convert":
+        return await _convert_api(scope, receive, send)
 
     headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
     if scope["method"] == "POST":
