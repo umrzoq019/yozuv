@@ -55,5 +55,11 @@
   },
   "autoTypeDenied": {
     "message": "Ruxsat berilmadi: rejim yoqilmadi."
+  },
+  "menuPage": {
+    "message": "Butun sahifani yangi alifboga ögiriş"
+  },
+  "keepLabel": {
+    "message": "Özgartirilmaydigan sözlar"
   }
 }

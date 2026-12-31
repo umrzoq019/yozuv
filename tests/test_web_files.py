@@ -384,3 +384,14 @@ def test_new_letter_keys_and_one_result_at_a_time(site):
     assert page.locator(".yz-card:visible .yz-out").inner_text() == "Таш"
     assert not page.errors
     page.close()
+
+
+def test_words_never_to_change(site):
+    page = open_page(site)
+    page.fill(".yz-src", "shahar choy")
+    page.click(".yz-settings summary")
+    page.fill(".yz-keepbox", "shahar")
+    assert page.locator(".yz-card:visible .yz-out").inner_text() == "shahar çoy"
+    page.fill(".yz-keepbox", "")
+    assert page.locator(".yz-card:visible .yz-out").inner_text() == "şahar çoy"
+    page.close()

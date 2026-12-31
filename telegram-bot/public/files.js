@@ -185,7 +185,7 @@ export function convertWorkbook(files, to) {
       const taken = new Set(columns.map((c) => c.getAttribute("name").toLowerCase()));
       columns.forEach((c, i) => {
         const old = c.getAttribute("name"), plain = old.toLowerCase().replaceAll("'", "");
-        let next = convert(old, to).text;
+        let next = convert(old, to, keepWords()).text;
         if (next === old || refs.includes(`[${plain}]`) || refs.includes(`@${plain}`) ||
             (next.toLowerCase() !== old.toLowerCase() && taken.has(next.toLowerCase()))) next = null;
         else taken.add(next.toLowerCase());
@@ -291,17 +291,17 @@ export async function convertFile(file, to) {
   }
   if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
     const { text } = await pdfText(bytes);
-    const out = convert(text, to).text;
+    const out = convert(text, to, keepWords()).text;
     return { bytes: strToU8("\ufeff" + out), name: outName(file.name, to, ".txt"), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
   if (isImage(file)) {
     const text = await imageText(file);
-    const out = convert(text, to).text;
+    const out = convert(text, to, keepWords()).text;
     return { bytes: strToU8("\ufeff" + out), name: outName(file.name, to, ".txt"), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
   if (TEXT.test(file.name) || file.type.startsWith("text/")) {
     const { text, bom } = decodeText(bytes);
-    const out = convert(text, to).text;
+    const out = convert(text, to, keepWords()).text;
     return { bytes: strToU8((bom ? "\ufeff" : "") + out), name: outName(file.name, to), changed: lineChanges(text, out), type: "text/plain;charset=utf-8" };
   }
   throw new Error("unsupported");
@@ -310,6 +310,11 @@ export async function convertFile(file, to) {
 function lineChanges(a, b) {
   const x = a.split("\n"), y = b.split("\n");
   return x.filter((line, i) => line !== y[i]).length;
+}
+
+/** The words the person asked never to change (converter settings). */
+export function keepWords() {
+  try { return (localStorage.getItem("yz-keep") || "").split(/[\s,;]+/).filter(Boolean); } catch { return []; }
 }
 
 /** Download a file. In the desktop app (its web view saves no downloads) Rust writes it to the

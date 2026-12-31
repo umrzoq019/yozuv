@@ -5,6 +5,9 @@
 - Over 800 more English words with sh/ch are recognised and left as written.
 - Cyrillic: suffixed words keep the soft sign (rolni → рольни).
 - Uzbek is now the default for the Android keyboard and the desktop tray menu.
+- Free conversion API: `GET` or `POST https://yozuv-bot.vercel.app/api/convert` (`text`, `to`, `keep`).
+- Website and desktop app: a list of words never to change.
+- Browser extension: convert the whole page from the right-click menu; a list of words never to change.
 - New converter screen (website and desktop app): one result at a time with a script switch, tap keys for ö ğ ş ç, a Files tab.
 - Desktop app: open and save files (they go to Downloads), an "As you type" tab with the on/off switch and the words left as typed, and fixed a letter left behind when undoing a correction.
 - The website always offers the newest release with its installers, and lists their SHA-256 sums.

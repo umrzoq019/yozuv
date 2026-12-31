@@ -83,3 +83,26 @@ def test_normalize_uzbek_chat():
                              "arguments": {"text": "kere xozir malumot bomidi"}})["result"]
     assert not res.get("isError")
     assert json.loads(res["content"][0]["text"])["text"] == "kerak hozir maʼlumot bölmaydi"
+
+
+def test_convert_api():
+    import asyncio, json
+    from api import index
+
+    def call(method, query=b"", body=b""):
+        sent = []
+        async def receive():
+            return {"body": body}
+        async def send(message):
+            sent.append(message)
+        asyncio.run(index.app({"type": "http", "method": method, "path": "/api/convert",
+                               "query_string": query, "headers": []}, receive, send))
+        return sent[0]["status"], sent[1]["body"]
+
+    status, out = call("GET", b"text=shahar&to=new")
+    assert (status, json.loads(out)["text"]) == (200, "\u015fahar")
+    status, out = call("POST", body=json.dumps({"text": "shahar choy", "keep": ["shahar"]}).encode())
+    assert json.loads(out)["text"] == "shahar \u00e7oy"
+    assert call("POST", body=b"nonsense")[0] == 400
+    assert call("GET", b"text=a&to=klingon")[0] == 400
+    assert call("OPTIONS")[0] == 204

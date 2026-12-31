@@ -88,6 +88,19 @@ The revised alphabet (Law ÖRQ-1184 of 21 October 2026) takes effect on **22 Apr
 
 `skills/yozuv/SKILL.md` works as a skill for Claude Code, Codex, Cursor and other agents: copy the folder into your agent's skills directory. In Claude Code: `/plugin marketplace add umrzoq019/yozuv`, then `/plugin install yozuv@yozuv` (skill + MCP server). The MCP server is also in the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.umrzoq019/yozuv` ([mcptry listing](https://mcptry.com/servers/io.github.umrzoq019/yozuv)).
 
+## API
+
+Free, no key, nothing stored. Up to 100,000 characters per request.
+
+```bash
+curl -sS https://yozuv-bot.vercel.app/api/convert \
+  -H 'content-type: application/json' \
+  -d '{"text": "Toshkent shahri", "to": "new", "keep": []}'
+# {"text": "Toşkent şahri", "to": "new"}
+```
+
+`to` is `new`, `latin` or `cyrillic`. The same fields work as a `GET` query.
+
 ## Benchmarks
 
 Measured offline with `python benchmarks/run.py` on Python 3.12.16 using only the repo-local fixtures (`tests/vectors.json` and `tests/corpus/words.json`):

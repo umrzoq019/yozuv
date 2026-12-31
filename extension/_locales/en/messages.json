@@ -55,5 +55,11 @@
   },
   "autoTypeDenied": {
     "message": "Access not given: the mode is off."
+  },
+  "menuPage": {
+    "message": "Convert the whole page to the new alphabet"
+  },
+  "keepLabel": {
+    "message": "Words never to change"
   }
 }

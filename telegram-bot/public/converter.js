@@ -2,7 +2,7 @@
 // Type once in any script and read it in all three at the same time.
 import { convert, detectScript } from "/yozuv/index.js";
 import { t, onLang, applyI18n } from "/i18n.js";
-import { setupFiles, save } from "/files.js";
+import { setupFiles, save, keepWords } from "/files.js";
 import { zipSync, strToU8 } from "/vendor/fflate.js";
 
 const store = {
@@ -67,6 +67,9 @@ const HTML = `
           <div class="yz-menu-list yz-menu-wide">
             <button type="button" data-act="share" data-i="share"></button>
             <button type="button" data-act="history" data-i="history"></button>
+            <label class="yz-keep"><span data-i="keep_label"></span>
+              <textarea class="yz-keepbox" rows="3" spellcheck="false" data-i-ph="keep_ph"></textarea>
+            </label>
             <label class="yz-ap"><span data-i="apostrophe"></span>
               <select class="yz-apsel"><option value="unicode" data-i="ap_unicode"></option><option value="word" data-i="ap_word"></option><option value="plain" data-i="ap_plain"></option></select>
             </label>
@@ -298,7 +301,7 @@ export function mountConverter(root, { compact = false } = {}) {
 
   function run() {
     const t0 = performance.now();
-    for (const to of SCRIPTS) results[to] = convert(src.value, to);
+    for (const to of SCRIPTS) results[to] = convert(src.value, to, keepWords());
     ms = performance.now() - t0;
     marks = attention(src.value, results.new.text, results.new.issues);
     renderDetect();
@@ -466,6 +469,9 @@ export function mountConverter(root, { compact = false } = {}) {
     const shared = [q.get("text"), q.get("title"), q.get("url")].filter(Boolean).join("\n");
     if (shared) src.value = shared;
   }
+  const keepBox = $(".yz-keepbox");
+  keepBox.value = store.get("yz-keep") || "";
+  keepBox.addEventListener("input", () => { store.set("yz-keep", keepBox.value); run(); });
   showView("text");
   run();
   return { src, run, addView, status };
