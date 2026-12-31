@@ -15,3 +15,11 @@ def test_offline_cache_lists_every_library_file():
     sw = (ROOT / "telegram-bot" / "public" / "sw.js").read_text(encoding="utf-8")
     for f in (ROOT / "telegram-bot" / "public" / "yozuv").glob("*.js"):
         assert f"/yozuv/{f.name}" in sw, f"add /yozuv/{f.name} to FILES in sw.js and raise CACHE"
+
+
+def test_server_runs_the_current_library():
+    """The bot, API and MCP server use a copy, so a deploy never waits for a release on PyPI."""
+    root = Path(__file__).resolve().parents[1]
+    source = {p.name: p.read_bytes() for p in (root / "yozuv").glob("*.py")}
+    copy = {p.name: p.read_bytes() for p in (root / "telegram-bot" / "yozuv").glob("*.py")}
+    assert copy == source, "run: cp yozuv/*.py telegram-bot/yozuv/"

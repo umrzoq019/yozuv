@@ -1,4 +1,8 @@
-## yozuv 0.1.10 (unreleased)
+## Since 0.1.10
+
+- The bot, `/api/convert` and the online MCP server run the library from this repository, so they no longer lag a release behind.
+
+## yozuv 0.1.10 (31 December 2026)
 
 - Latin → Cyrillic spells more loanwords with ь and ц: compounds (авиамодель, кинофильм), двигатель, тенденция, функция, and 91 words from the MIT-licensed UzTransliterator list.
 - Desktop app: words can be added to the never-correct list by hand.
