@@ -1,4 +1,5 @@
-// Convert files in the browser: Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) keeping formatting, PDF (its text), and text
+// Convert files in the browser: Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and OpenDocument (.odt, .odp) keeping
+// formatting, PDF (its text, lines joined back into paragraphs), and text
 // files (.txt, .srt, .vtt, .md, .csv, .tsv). No size or count limit, nothing is uploaded.
 import { convertRuns, convert } from "/yozuv/index.js";
 import { unzipSync, zipSync, strFromU8, strToU8 } from "/vendor/fflate.js";
@@ -13,7 +14,7 @@ const WORD_PARTS = /^word\/(document|header\d*|footer\d*|footnotes|endnotes|comm
 const SLIDE_PARTS = /^ppt\/((slides|notesSlides|slideLayouts|slideMasters|notesMasters|handoutMasters)\/[^/]+|diagrams\/(data|drawing)\d*)\.xml$/;
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const SUFFIX = { new: "yangi", latin: "lotin", cyrillic: "kirill" };
-export const ACCEPT = ".docx,.pptx,.xlsx,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv,image/*";
+export const ACCEPT = ".docx,.pptx,.xlsx,.odt,.odp,.pdf,.txt,.srt,.vtt,.md,.csv,.tsv,image/*";
 const IMAGE = /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i;
 export const isImage = (file) => file.type.startsWith("image/") || IMAGE.test(file.name);
 
@@ -43,7 +44,7 @@ export function convertWordXml(xml, to) {
     const ts = els.filter((el) => el.localName === "t");
     if (!ts.length) continue;
     // a tab or line break separates words, so it goes in as a space and is left as it was
-    const all = convertRuns(els.map((el) => (el.localName === "t" ? el.textContent : " ")), to);
+    const all = convertRuns(els.map((el) => (el.localName === "t" ? el.textContent : " ")), to, keepWords());
     const before = ts.map((el) => el.textContent);
     const after = all.filter((_, i) => els[i].localName === "t");
     let any = false;
@@ -62,12 +63,35 @@ export function convertWordXml(xml, to) {
 }
 
 function decodeText(bytes) {
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {   // UTF-16, e.g. Notepad "Unicode"
+    return { text: new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(bytes), bom: true };
+  }
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return { text: new TextDecoder().decode(bytes.subarray(3)), bom: true };
   try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), bom: false }; }
   catch { return { text: new TextDecoder("windows-1251").decode(bytes), bom: true }; }   // old Cyrillic files; saved as UTF-8
 }
 
 let pdfjs;
+const LIST_ITEM = /^\s*(?:[•●▪‣*–—-]|\d{1,3}[.)])\s/u;
+const PARTICLE = /^(?:da|ku|chi|chu|yu|u|a|ya)(?![\p{L}ʻʼ'’])/u;   // written with a hyphen: keldi-ku
+
+/** A PDF stores printed lines: join the ones that belong to one paragraph. */
+export function joinLines(lines) {
+  const right = Math.max(0, ...lines.map((l) => l.right));
+  let text = "";
+  lines.forEach((line, i) => {
+    if (!i) { text = line.text; return; }
+    const prev = lines[i - 1], gap = prev.y - line.y;
+    // the line above ran to the margin, this one follows closely in the same size and starts nothing new
+    const same = gap > 0 && gap <= 1.7 * line.size && Math.abs(line.size - prev.size) <= 1 &&
+      prev.right >= 0.82 * right && !LIST_ITEM.test(line.text);
+    if (!same) text += "\n" + line.text;
+    else if (/\p{L}-$/u.test(text) && /^\p{Ll}/u.test(line.text)) text = (PARTICLE.test(line.text) ? text : text.slice(0, -1)) + line.text;
+    else text += " " + line.text;
+  });
+  return text;
+}
+
 /** The text of a PDF, page by page (scanned pages have none). */
 export async function pdfText(bytes) {
   if (!pdfjs) {
@@ -78,9 +102,19 @@ export async function pdfText(bytes) {
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const content = await (await doc.getPage(i)).getTextContent();
-    let page = "";
-    for (const item of content.items) page += item.str + (item.hasEOL ? "\n" : "");
-    pages.push(page.trim());
+    const lines = [];
+    let line = null;
+    for (const item of content.items) {
+      if (item.str.trim()) {
+        line ??= { text: "", y: item.transform[5], right: 0, size: 0 };
+        line.right = Math.max(line.right, item.transform[4] + item.width);
+        line.size = Math.max(line.size, item.height);
+      }
+      if (line) line.text += item.str;
+      if (item.hasEOL && line) { lines.push({ ...line, text: line.text.trim() }); line = null; }
+    }
+    if (line) lines.push({ ...line, text: line.text.trim() });
+    pages.push(joinLines(lines));
   }
   return { text: pages.join("\n\n").trim(), pages: doc.numPages };
 }
@@ -99,7 +133,7 @@ export function convertSlideXml(xml, to) {
   for (const p of doc.getElementsByTagNameNS(A, "p")) {
     const els = [...p.getElementsByTagNameNS(A, "*")].filter((el) => el.localName === "t" || el.localName === "br");
     const before = els.map((el) => (el.localName === "t" ? el.textContent : "\n"));
-    const after = convertRuns(before, to);
+    const after = convertRuns(before, to, keepWords());
     let any = false;
     after.forEach((s, i) => {
       if (els[i].localName !== "t" || s === before[i]) return;
@@ -112,6 +146,37 @@ export function convertSlideXml(xml, to) {
   let out = new XMLSerializer().serializeToString(doc);
   if (decl && !out.startsWith("<?xml")) out = decl + "\r\n" + out;
   return { xml: out, changed };
+}
+
+const ODF_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+const isOdfBlock = (el) => el.namespaceURI === ODF_TEXT && (el.localName === "p" || el.localName === "h");
+
+/** A paragraph's own text nodes in order; a space, tab or line break element stands as null. */
+function odfPieces(el, out = []) {
+  for (const node of el.childNodes) {
+    if (node.nodeType === 3) out.push(node);
+    else if (node.nodeType !== 1 || isOdfBlock(node)) continue;      // a nested paragraph converts on its own
+    else if (node.namespaceURI === ODF_TEXT && ["s", "tab", "line-break"].includes(node.localName)) out.push(null);
+    else odfPieces(node, out);
+  }
+  return out;
+}
+
+const odfBlocks = (doc) => [...doc.getElementsByTagNameNS(ODF_TEXT, "*")].filter(isOdfBlock);
+
+/** Convert the text of an OpenDocument XML part (content.xml, styles.xml), paragraph by paragraph. */
+export function convertOdfXml(xml, to) {
+  const doc = parseXml(xml, "bad_odf");
+  let changed = 0;
+  for (const block of odfBlocks(doc)) {
+    const pieces = odfPieces(block);
+    const before = pieces.map((n) => n?.nodeValue ?? " ");
+    const after = convertRuns(before, to, keepWords());
+    let any = false;
+    after.forEach((s, i) => { if (pieces[i] && s !== before[i]) { pieces[i].nodeValue = s; any = true; } });
+    if (any) changed++;
+  }
+  return { xml: writeXml(xml, doc), changed };
 }
 
 const S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -133,7 +198,7 @@ const column = (letters) => [...letters].reduce((n, ch) => n * 26 + ch.charCodeA
 
 function convertString(si, to) {
   const nodes = stringNodes(si), before = nodes.map((n) => n.textContent);
-  const after = convertRuns(before, to);
+  const after = convertRuns(before, to, keepWords());
   let any = false;
   after.forEach((s, i) => {
     if (s === before[i]) return;
@@ -289,6 +354,22 @@ export async function convertFile(file, to) {
              preview: [...strings, ...previewLines(files, /^xl\/worksheets\/[^/]+\.xml$/, S, "is")],
              type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
   }
+  if (/\.od[tp]$/i.test(file.name)) {
+    let files;
+    try { files = unzipSync(bytes); } catch { throw new Error("bad_odf"); }
+    if (!files["content.xml"]) throw new Error("bad_odf");
+    let changed = 0;
+    for (const path of ["content.xml", "styles.xml"]) {          // styles.xml holds headers and footers
+      if (!files[path]) continue;
+      const r = convertOdfXml(strFromU8(files[path]), to);
+      if (r.changed) { files[path] = strToU8(r.xml); changed += r.changed; }
+    }
+    const preview = odfBlocks(parseXml(strFromU8(files["content.xml"]), "bad_odf"))
+      .map((b) => odfPieces(b).map((n) => n?.nodeValue ?? " ").join("").trim()).filter(Boolean);
+    if (files.mimetype) files.mimetype = [files.mimetype, { level: 0 }];        // first and unpacked, as the format asks
+    return { bytes: zipSync(files, { level: 6 }), name: outName(file.name, to), changed, preview,
+             type: `application/vnd.oasis.opendocument.${/t$/i.test(file.name) ? "text" : "presentation"}` };
+  }
   if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
     const { text } = await pdfText(bytes);
     const out = convert(text, to, keepWords()).text;
@@ -330,7 +411,7 @@ export async function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : e.message === "bad_pptx" ? t("file_bad_pptx") : e.message === "bad_xlsx" ? t("file_bad_xlsx") : e.message === "unsupported" ? t("file_unsupported") : t("file_failed", name));
+const errorText = (e, name) => (e.message === "bad_docx" ? t("file_bad_docx") : e.message === "bad_pptx" ? t("file_bad_pptx") : e.message === "bad_xlsx" ? t("file_bad_xlsx") : e.message === "bad_odf" ? t("file_bad_odf") : e.message === "unsupported" ? t("file_unsupported") : t("file_failed", name));
 
 /**
  * Wire a button (opens the file picker) and a drop area to file conversion.
@@ -375,7 +456,9 @@ export function setupFiles({ button, drop, target, notify, onText, preview }) {
     }
     const zipped = {}, failed = [];
     let changed = 0;
-    for (const file of list) {
+    for (const [i, file] of list.entries()) {
+      notify(`${i + 1}/${list.length} · ${file.name}`);
+      await new Promise((r) => setTimeout(r));                // let the message show
       try {
         const r = await convertFile(file, to);
         let name = r.name, k = 2;
@@ -399,9 +482,11 @@ export function setupFiles({ button, drop, target, notify, onText, preview }) {
     const img = [...(e.clipboardData?.files || [])].filter(isImage);
     if (img.length) { e.preventDefault(); handle(img); }
   });
-  drop.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); drop.classList.add("drag"); } });
-  drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
-  drop.addEventListener("drop", (e) => {
+  // A file dropped anywhere on the page is converted (and never opened by the browser instead).
+  const hasFiles = (e) => e.dataTransfer?.types.includes("Files");
+  document.addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); drop.classList.add("drag"); } });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("drag"); });
+  document.addEventListener("drop", (e) => {
     drop.classList.remove("drag");
     if (!e.dataTransfer?.files.length) return;
     e.preventDefault();

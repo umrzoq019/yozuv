@@ -395,3 +395,47 @@ def test_words_never_to_change(site):
     page.fill(".yz-keepbox", "")
     assert page.locator(".yz-card:visible .yz-out").inner_text() == "şahar çoy"
     page.close()
+
+
+def test_opendocument_keeps_formatting_and_listed_words(site, tmp_path):
+    odt = tmp_path / "hujjat.odt"
+    content = ('<?xml version="1.0" encoding="UTF-8"?><office:document-content '
+               'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+               'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text>'
+               '<text:p>s<text:span text:style-name="T1">hahar</text:span><text:s/>choy Shirin</text:p>'
+               '</office:text></office:body></office:document-content>')
+    with zipfile.ZipFile(odt, "w") as z:
+        z.writestr("mimetype", "application/vnd.oasis.opendocument.text")
+        z.writestr("content.xml", content)
+    browser, url = site
+    page = browser.new_page()
+    page.goto(url + "/app/")
+    page.evaluate("localStorage.setItem('yz-keep', 'Shirin')")
+    page.reload()
+    out = page.evaluate("""async (bytes) => {
+        const { convertFile } = await import('/files.js');
+        const r = await convertFile(new File([new Uint8Array(bytes)], 'hujjat.odt'), 'new');
+        return { bytes: [...r.bytes], preview: r.preview };
+    }""", list(odt.read_bytes()))
+    with zipfile.ZipFile(io.BytesIO(bytes(out["bytes"]))) as z:
+        first = z.infolist()[0]
+        assert (first.filename, first.compress_type) == ("mimetype", zipfile.ZIP_STORED)
+        xml = z.read("content.xml").decode()
+    assert '<text:p>ş<text:span text:style-name="T1">ahar</text:span><text:s/>çoy Shirin</text:p>' in xml
+    assert out["preview"] == ["şahar çoy Shirin"]
+    page.close()
+
+
+def test_pdf_lines_join_into_paragraphs(site):
+    browser, url = site
+    page = browser.new_page()
+    page.goto(url + "/app/")
+    text = page.evaluate("""async () => {
+        const { joinLines } = await import('/files.js');
+        const line = (text, y, right = 500) => ({ text, y, right, size: 12 });
+        return joinLines([line("Sarlavha", 800, 150), line("Bu uzun qator oʻngacha yetib bor-", 760),
+            line("gan va davom etadi, keldi-", 746), line("ku axir", 732, 200), line("Yangi xatboshi", 718),
+            line("1) birinchi", 704, 120)]);
+    }""")
+    assert text == "Sarlavha\nBu uzun qator oʻngacha yetib borgan va davom etadi, keldi-ku axir\nYangi xatboshi\n1) birinchi"
+    page.close()
