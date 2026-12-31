@@ -18,7 +18,7 @@ The bot replies in Uzbek, Russian or English (from the user's Telegram language)
    It registers the webhook and sets the bot's name, descriptions and commands in Uzbek, Russian and English (texts in `PROFILE` in `bot.py`), and shows Telegram's answers.
 5. Profile picture: in @BotFather send `/setuserpic`, choose the bot and send [`assets/avatar.png`](assets/avatar.png). Inline placeholder: `/setinline`, then `Matn yozing — yangi alifboga ögiraman`.
 
-`requirements.txt` installs `yozuv` and `mcp` from PyPI. The website and MCP server need no settings.
+`requirements.txt` installs what the library needs; the library itself is `yozuv/`, a copy of `../yozuv` (a test keeps them identical: `cp yozuv/*.py telegram-bot/yozuv/`). The website and MCP server need no settings.
 
 ## Run on your computer instead
 
