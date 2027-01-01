@@ -18,7 +18,7 @@ pytest -q tests telegram-bot        # Python, the website, the extension and the
 cd js && npm test                   # JavaScript
 ```
 
-The website, the browser extension and the apps carry copies of `js/index.js`; the tests fail and tell you which file to copy when they differ.
+The rules also live in the Android keyboard (`android/.../Converter.java`), and the server runs a copy of `yozuv/` in `telegram-bot/yozuv/`. The website, the browser extension and the apps carry copies of `js/index.js`; the tests fail and tell you which file to copy when they differ.
 
 Interface text: the website's Uzbek is written in the 1995 Latin alphabet and turned into the new alphabet and Cyrillic by yozuv itself (`telegram-bot/public/i18n.js`); `README.uz.md` is made from `docs/README.uz.latin.md` by `python tools/make_readme_uz.py`.
 

@@ -17,13 +17,13 @@ Publishing a GitHub release builds the package, attaches the files to the releas
 
 ## Each release
 
-1. Raise the version in `pyproject.toml`, `js/package.json`, `server.json`, `yozuv/__init__.py`, `extension/manifest.json` and `telegram-bot/public/downloads.js` (the tests check they match). The website's download buttons point at that release's files, so they work once the release is published.
+1. Raise the version in `pyproject.toml`, `js/package.json`, `server.json`, `yozuv/__init__.py`, `extension/manifest.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `android/app/build.gradle` (also raise `versionCode`) and `telegram-bot/public/downloads.js` (the tests check they match). The website's download buttons point at that release's files, so they work once the release is published.
 2. Add a section at the top of `CHANGELOG.md`.
 3. Commit and push to `main`, and wait for the tests to pass.
 4. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z` (the same version), title `yozuv X.Y.Z`, paste the changelog section, **Publish release**.
 5. Check the **Actions** tab: the `publish` run should be green, and the new version should show on [PyPI](https://pypi.org/project/yozuv/), [npm](https://www.npmjs.com/package/yozuv), [GitHub Packages](https://github.com/umrzoq019/yozuv/packages) and the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.umrzoq019/yozuv).
 
-6. The Telegram bot, website and online MCP server (`telegram-bot/`) install `yozuv` from PyPI. Raise the minimum in `telegram-bot/requirements.txt` to the new version and push, so Vercel redeploys with it.
+6. The Telegram bot, website and online MCP server run a copy of the library in `telegram-bot/yozuv/`, so a push deploys them without waiting for PyPI. After changing `yozuv/`, run `cp yozuv/*.py telegram-bot/yozuv/` (a test checks the two match).
 
 If a job fails after the other registry has published, fix the cause and re-run only the failed job from the Actions tab: each job skips a version that is already published.
 
