@@ -7,6 +7,7 @@
 
 use enigo::{Direction, Enigo, Key as EKey, Keyboard, Settings};
 use rdev::{listen, Event, EventType, Key};
+use std::cell::RefCell;
 use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -37,7 +38,7 @@ struct State {
 }
 
 // kept between fixes: on X11 a new one remaps the letters it types, and one could get lost
-static ENIGO: Mutex<Option<Enigo>> = Mutex::new(None);
+thread_local!(static ENIGO: RefCell<Option<Enigo>> = RefCell::new(None));   // macOS: not Send
 static STATE: OnceLock<Arc<Mutex<State>>> = OnceLock::new();
 static FIX_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
@@ -142,35 +143,39 @@ pub fn autotype_state() -> serde_json::Value {
 /// while clearing `typing` so no keystroke can slip into a lock gap.
 fn type_fix(remove: usize, text: &str, after: impl FnOnce(&mut State)) -> bool {
     let st = state();
-    let mut kept = ENIGO.lock().unwrap();
-    if kept.is_none() {
-        match Enigo::new(&Settings::default()) {
-            Ok(e) => *kept = Some(e),
-            Err(err) => eprintln!("enigo unavailable: {err:?}"),
+    let typed = ENIGO.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if kept.is_none() {
+            match Enigo::new(&Settings::default()) {
+                Ok(e) => *kept = Some(e),
+                Err(err) => eprintln!("enigo unavailable: {err:?}"),
+            }
         }
-    }
-    let Some(e) = kept.as_mut() else {
+        let Some(e) = kept.as_mut() else { return false };
+        {
+            let mut s = st.lock().unwrap();
+            s.echo = std::iter::repeat(Echo::Back).take(remove).chain(text.chars().map(Echo::Char)).collect();
+            s.echo_since = Some(Instant::now());
+            s.typing = true;
+            s.mixed = false;
+        }
+        for _ in 0..remove {
+            let _ = e.key(EKey::Backspace, Direction::Click);
+            if cfg!(target_os = "linux") { std::thread::sleep(Duration::from_millis(3)); }   // X11 can merge repeats
+        }
+        // Windows and macOS type the whole text at once. X11 can stop text() halfway through at a
+        // letter missing from the keymap, so there each character is typed on its own.
+        if cfg!(target_os = "linux") || e.text(text).is_err() {
+            for c in text.chars() {
+                if let Err(err) = e.key(EKey::Unicode(c), Direction::Click) { eprintln!("typing failed: {err:?}"); }
+                if !c.is_ascii() { std::thread::sleep(Duration::from_millis(8)); }   // X11 remaps a key for it
+            }
+        }
+        true
+    });
+    if !typed {
         st.lock().unwrap().typing = false;
         return false;
-    };
-    {
-        let mut s = st.lock().unwrap();
-        s.echo = std::iter::repeat(Echo::Back).take(remove).chain(text.chars().map(Echo::Char)).collect();
-        s.echo_since = Some(Instant::now());
-        s.typing = true;
-        s.mixed = false;
-    }
-    for _ in 0..remove {
-        let _ = e.key(EKey::Backspace, Direction::Click);
-        if cfg!(target_os = "linux") { std::thread::sleep(Duration::from_millis(3)); }   // X11 can merge repeats
-    }
-    // Windows and macOS type the whole text at once. X11 can stop text() halfway through at a
-    // letter missing from the keymap, so there each character is typed on its own.
-    if cfg!(target_os = "linux") || e.text(text).is_err() {
-        for c in text.chars() {
-            if let Err(err) = e.key(EKey::Unicode(c), Direction::Click) { eprintln!("typing failed: {err:?}"); }
-            if !c.is_ascii() { std::thread::sleep(Duration::from_millis(8)); }   // X11 remaps a key for it
-        }
     }
     std::thread::sleep(Duration::from_millis(30));
     let mut s = st.lock().unwrap();
