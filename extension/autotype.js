@@ -36,7 +36,7 @@
     return false;
   };
   // Beginnings that only Uzbek words have: these are corrected without waiting for a space
-  const SURE = "shahar shaharlik boshqa boshla yaxshi yoshlar ishla ishchi ishonch tushun tushlik mashina achchiq ochiq kichik kecha kechir kechqurun uchun uchrash qancha nechta necha shuning shunday shunaqa shoshil chiroyli choyxona toshkent qishloq yaxshilik boshqacha o'zbek o'qituvchi o'quvchi o'qish o'tgan o'rta o'ylay o'rgan so'ng so'z yo'q yo'l qo'sh do'st to'g'ri to'liq bo'ladi bo'lgan bo'lsa ko'p ko'r ko'cha g'alaba g'isht tog'lar yomg'ir".split(" ");
+  const SURE = "shahar shaharlik boshqa boshla yaxshi yoshlar ishla ishchi ishonch tushun tushlik mashina achchiq ochiq kichik kecha kechir kechqurun uchun uchrash qancha nechta necha shuning shunday shunaqa shoshil chiroyli choyxona toshkent qishloq yaxshilik boshqacha o'zbek o'qituvchi o'quvchi o'qish o'tgan o'rta o'ylay o'rgan so'ng so'z yo'q yo'l qo'sh do'st to'g'ri to'liq bo'ladi bo'lgan bo'lsa ko'p ko'r ko'cha g'alaba g'isht tog'lar yomg'ir chiqdi chiqar chiqib chiqish chiqad qishki qishda yaxshiroq yashash yashay yoshi yoshda boshqar boshlan boshlad boshlay ishlat ishlab ishlay ishxona ishtirok shifokor shifoxona shirinlik shoshma shoshilinch shunchaki shuningdek shuncha shular shunga shundan qachon qanchalik nechanchi kechagi kechasi kechik kechqurungi uchrashuv uchinchi uchtasi ochildi ochib ochish achinar chiroq chaqir chaqaloq choynak chorshanba chegara cheklov chindan chidam ichida ichidagi ichimlik tushunar tushundim tushunch tushirish yaqinlashish mashhur mashg'ulot shanba shaxsiy shaxsan shijoat shikoyat shubha sharoit sharofat shukur pishiq pishir qoshiq qarshi qarshilik yoshlik bahsh baxsh keyingi teshik tashqari tashlab tashkil tashrif tashakkur boshqaruv boshliq boshlang'ich eshik eshit ishonarli kichkina uzoqlash o'zim o'zing o'zi o'ziga o'zbekcha o'zbekiston o'qidim o'qiyman o'quv o'ynash o'ylab o'yladim o'rin o'rtoq o'rgat o'tkaz o'tirib o'lcha o'sha o'shanda bo'yicha bo'lib bo'ldi bo'lish bo'yi ko'rdim ko'rib ko'rish ko'rsat ko'pchilik ko'nglim ko'chir so'ra so'radi so'roq qo'ng'iroq qo'llab qo'rq qo'shimcha qo'shni to'lov to'plam to'xta to'kil yo'qot yo'llanma do'kon do'stim g'oya g'ayrat g'azab og'ir og'riq sog'lom sog'liq sog'inch tug'ilgan yig'ilish".split(" ");
 
   // Per field, by where a word starts: what was corrected, and what the person wants left as typed
   const memories = new WeakMap();
@@ -130,6 +130,29 @@
     last = !tail || BOUNDARY.test(tail) ? { el: null, start, node: sel.focusNode, out, word, blen: tail.length, offset: sel.focusOffset } : null;
   }
 
+  // "shahar." then "uz", or "shahar" then "@": an address, not a word, so the typed form returns
+  function addressTyped(el, data) {
+    const l = last;
+    if (!l || !data || !(l.el || l.node) || (l.el ? l.el !== el : !el.isContentEditable)) return false;
+    const node = l.el ? null : getSelection().focusNode;
+    if (node !== (l.el ? null : l.node)) return false;
+    const text = l.el ? el.value : node.data, caret = l.el ? el.selectionStart : getSelection().focusOffset;
+    const tail = text.slice(l.start + l.out.length, caret);
+    if (!/^(?:[@_\\/]|\.[\p{L}\p{N}])$/u.test(tail)) return false;
+    last = null;
+    queueMicrotask(() => setTimeout(() => {               // the browser refuses edits from inside an input event
+      const value = l.el ? el.value : node.data;
+      if (value.slice(l.start, l.start + l.out.length) !== l.out) return;
+      const sel = getSelection();
+      const now = l.el ? el.selectionStart : sel.focusOffset, back = now + l.word.length - l.out.length;
+      if (l.el) el.setSelectionRange(l.start, l.start + l.out.length);
+      else sel.setBaseAndExtent(node, l.start, node, l.start + l.out.length);
+      type(l.word);
+      if (l.el) el.setSelectionRange(back, back); else sel.collapse(sel.focusNode, back);
+    }));
+    return true;
+  }
+
   document.addEventListener("input", (e) => {
     const el = e.target;
     if (busy || !enabled() || e.isComposing || skipField(el)) return;
@@ -146,6 +169,7 @@
     // emptied by the page (a message was sent): a new text
     else if (m.length && text.length <= (e.data || "").length) memories.delete(at);
     memory(at).length = text.length;
+    if (e.inputType === "insertText" && addressTyped(el, e.data)) return;
     // the space after a word corrected without waiting: Backspace still brings it back
     if (blen && last && !last.blen && (last.el ? last.el === at && caret === last.after + blen : last.node === at && caret === last.offset + blen)) {
       last.blen = blen;

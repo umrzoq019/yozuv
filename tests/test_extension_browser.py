@@ -165,6 +165,20 @@ def test_certain_words_do_not_wait_and_retyped_letters_stay(typing_page):
     assert p.input_value("#ta") == "shahar "
 
 
+def test_addresses_keep_their_spelling(typing_page):
+    p = typing_page
+    for text in ["shahar.uz ", "ishonch@mail.uz ", "fayl shahar_1 "]:
+        p.fill("#ta", "")
+        p.click("#ta")
+        p.keyboard.type(text, delay=50)
+        p.wait_for_timeout(300)
+        assert p.input_value("#ta") == text
+    p.click("#ed")
+    p.keyboard.type("shahar.uz ", delay=50)
+    p.wait_for_timeout(300)
+    assert p.inner_text("#ed").replace("\xa0", " ").strip().endswith("shahar.uz")
+
+
 def test_typing_in_rich_text_and_not_in_passwords(typing_page):
     p = typing_page
     p.click("#ed")

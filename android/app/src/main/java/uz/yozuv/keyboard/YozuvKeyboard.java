@@ -97,6 +97,9 @@ public class YozuvKeyboard extends InputMethodService implements KeyboardView.Li
             default:
                 if (key.length() == 1 && BOUNDARY.indexOf(key.charAt(0)) >= 0) { finishWord(ic, key); updateShift(); return; }
                 startOver(ic);
+                // "shahar." then "uz", or "shahar" then "@": an address, so the typed form returns
+                if (lastWord != null && (lastBoundary.equals(".") ? Character.isLetterOrDigit(key.charAt(0))
+                        : lastBoundary.isEmpty() && "@_/\\".contains(key))) takeBack(ic);
                 ic.commitText(key, 1);
                 lastWord = null;
                 length = before(ic).length();

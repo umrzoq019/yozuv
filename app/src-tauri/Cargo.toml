@@ -15,7 +15,8 @@ tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rdev = "0.5"
-enigo = "0.2"
+# x11rb keeps a new letter mapped on X11; the default (libxdo) unmaps it at once and it can get lost
+enigo = { version = "0.2", default-features = false, features = ["x11rb"] }
 rquickjs = { version = "0.15.0", features = ["loader"] }
 
 [profile.release]

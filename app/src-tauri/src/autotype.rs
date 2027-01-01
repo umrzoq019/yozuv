@@ -159,6 +159,12 @@ fn type_fix(remove: usize, text: &str, after: impl FnOnce(&mut State)) -> bool {
             s.typing = true;
             s.mixed = false;
         }
+        // X11 maps a spare key for each new letter. Map them first and give the program time to
+        // learn the keymap, or the first one can get lost.
+        if cfg!(target_os = "linux") {
+            for c in text.chars().filter(|c| !c.is_ascii()) { let _ = e.key(EKey::Unicode(c), Direction::Release); }
+            if !text.is_ascii() { std::thread::sleep(Duration::from_millis(40)); }
+        }
         for _ in 0..remove {
             let _ = e.key(EKey::Backspace, Direction::Click);
             if cfg!(target_os = "linux") { std::thread::sleep(Duration::from_millis(3)); }   // X11 can merge repeats

@@ -2,6 +2,9 @@
 
 - Correct as you type (desktop, Android, browser) works like phone keyboards. A word that is certainly Uzbek is corrected without waiting for the space.
 - Backspace right after a correction brings your word back, and it stays while you type on. It is corrected again after a typo fix or when written elsewhere, but not if you delete a new letter and type the old spelling again. A word is never blocked everywhere because of Backspace.
+- About 200 more beginnings of Uzbek words are corrected without waiting for the space.
+- `O'Brien`, `o'clock` and `dog's` are no longer turned into `ö`/`ğ`. A web address or e-mail typed in the browser or on Android keeps its spelling.
+- Linux desktop: the first new letter is no longer lost now and then.
 - The desktop app starts a new never-correct list, because the old one had filled itself from Backspace; words added by hand need adding again.
 - The bot, `/api/convert` and the online MCP server run the library from this repository, so they no longer lag a release behind.
 

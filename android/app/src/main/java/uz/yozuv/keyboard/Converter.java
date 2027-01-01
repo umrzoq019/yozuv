@@ -365,8 +365,13 @@ public final class Converter {
         return BRANDS.contains(lw.substring(0, cut));
     }
 
+    // English and Irish words whose apostrophe only looks like oʻ or gʻ: O'Brien, o'clock, dog's
+    private static final Pattern NOT_UZBEK =
+        Pattern.compile("^O['\u2019][A-Z][a-z]|^[Oo]['\u2019](?:clock|er)$|[A-Za-z][Gg]['\u2019][Ss]$");
+
     static boolean looksForeign(String word) {
         String lw = word.toLowerCase();
+        if (NOT_UZBEK.matcher(word).find()) return true;
         if (UZBEK_MARK.matcher(lw).find()) return false;
         if (ENGLISH_WORDS.contains(lw)) return true;
         String[] parts = lw.split("['\u2018\u2019\u02bb\u02bc`\u00b4\u02b9\u2032\u201b]", -1);

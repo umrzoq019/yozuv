@@ -411,8 +411,11 @@ const UZBEK_MARK = new RegExp(`[og][${AP_NO_TUTUQ}].|[öğ]`, "u");
 // Spellings Uzbek never produces (w, th, ph, gh, c outside ch, letters outside the Uzbek
 // alphabet), and brand names: small i or e then a capital, or any small letter then a
 // capital in words of 4+ letters (iPhone, iOS, eBay, xBet; not kVt). oʻ gʻ ö ğ mean Uzbek.
+// English and Irish words whose apostrophe only looks like oʻ or gʻ: O'Brien, o'clock, dog's
+const NOT_UZBEK = /^O['\u2019][A-Z][a-z]|^[Oo]['\u2019](?:clock|er)$|[A-Za-z][Gg]['\u2019][Ss]$/;
 function looksForeign(w) {
   const l = w.toLowerCase();
+  if (NOT_UZBEK.test(w)) return true;
   if (UZBEK_MARK.test(l)) return false;
   if (ENGLISH_WORDS.has(l)) return true;
   const parts = l.split(AP_SPLIT);
