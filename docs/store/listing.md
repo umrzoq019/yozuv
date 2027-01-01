@@ -27,7 +27,7 @@ Qanday işlaydi
 • Poçta, hujjat, ijtimoiy tarmoq kabi yoziş maydonlarida matn şu joyning özida almaştiriladi.
 • Oddiy sahifadagi matn ögirilgan holda nusxalanadi.
 • Kengaytma tugmasi tezkor ögirgiçni oçadi.
-• Ixtiyoriy: yozayotganda ögiriş. Eski yozuvdagi sözni (shahar) tugatsangiz, u yangi alifboga (şahar) almaşadi; Backspace tuzatişni qaytaradi.
+• Ixtiyoriy: yozayotganda ögiriş. Eski yozuvdagi sözni (shahar) tugatsangiz, u yangi alifboga (şahar) almaşadi; Darhol Backspace bossangiz, yozganingiz qaytadi. Aniq özbekça sözlar boş joy kutmaydi.
 
 Nega yozuv
 • Aniq: 6,6 million sözli özbek korpusida sinalgan; ChatGPT, Chrome, iPhone kabi nomlar va havolalar özgartirilmaydi.
@@ -45,7 +45,7 @@ yozuv мгновенно переводит узбекский текст на �
 • В полях ввода (почта, документы, соцсети) текст заменяется прямо на месте.
 • Текст на обычной странице копируется уже переведённым.
 • Кнопка расширения открывает быстрый переводчик.
-• По желанию: перевод при наборе. Допишите слово в старой записи (shahar) — оно станет новым алфавитом (şahar); Backspace отменяет исправление.
+• По желанию: перевод при наборе. Допишите слово в старой записи (shahar) — оно станет новым алфавитом (şahar); Backspace сразу после этого возвращает ваше слово. Точно узбекские слова не ждут пробела.
 
 Почему yozuv
 • Точно: проверено на корпусе узбекского языка из 6,6 млн слов; названия вроде ChatGPT, Chrome, iPhone и ссылки не меняются.
@@ -63,7 +63,7 @@ How it works
 • In text fields (mail, documents, social networks) the text is replaced in place.
 • Text on an ordinary page is copied, converted.
 • The toolbar button opens a quick converter.
-• Optional: convert as you type. Finish a word in the old spelling (shahar) and it becomes the new alphabet (şahar); Backspace takes a correction back.
+• Optional: convert as you type. Finish a word in the old spelling (shahar) and it becomes the new alphabet (şahar); Backspace right after brings your word back. Words that are certainly Uzbek do not wait for the space.
 
 Why yozuv
 • Accurate: tested on a 6.6-million-word Uzbek corpus; names like ChatGPT, Chrome and iPhone, and links, are left as written.

@@ -2,7 +2,7 @@
 
 > Free, open-source (MIT) converter for Uzbek text between Cyrillic, the 1995 Latin alphabet and the 2027 alphabet (Ö Ğ Ş Ç). By Umrzoq Primqulov.
 
-- Website converter (text, Word, PDF, images): https://yozuv-bot.vercel.app
+- Website converter (text, Word, PowerPoint, Excel, PDF): https://yozuv-bot.vercel.app
 - MCP server (streamable HTTP, no key): https://yozuv-bot.vercel.app/mcp  — registry name io.github.umrzoq019/yozuv
 - Python: `pip install yozuv` — `from yozuv import convert; convert("Тошкент", "new").text`
 - JavaScript: `npm install yozuv`

@@ -9,15 +9,31 @@ Oʻzbekcha matnni kirill, 1995-yilgi lotin [[(Oʻ Gʻ Sh Ch)]] va 2027-yilgi yan
 
 <p align="center"><img src="https://raw.githubusercontent.com/umrzoq019/yozuv/main/docs/assets/demo.gif" alt="yozuv" width="720"></p>
 
-## Qayerda ishlaydi
+## Qayerdan olish mumkin
 
-- **Sayt:** [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app). Bir marta yozing, uchala yozuvda birdan oʻqing. Word, PDF va matn fayllari, cheklovsiz. Matn brauzerdan chiqmaydi.
-- **Telefon va kompyuter ilovalari:** saytdan oʻrnatiladi, internetsiz ishlaydi.
-- **Brauzer kengaytmasi** (Chrome, Edge, Yandex, Opera, Brave): matnni belgilab, oʻng tugma yoki [[Alt+Shift+Y]].
-- **Microsoft Word:** [yozuv-bot.vercel.app/word](https://yozuv-bot.vercel.app/word/), hujjat formati saqlanadi.
-- **Telegram:** [@yozuv_official_bot](https://t.me/yozuv_official_bot), xabarlar, Word va PDF fayllar, guruhlar va inline.
+- **Sayt:** [yozuv-bot.vercel.app](https://yozuv-bot.vercel.app). Hech narsa oʻrnatish shart emas.
+- **Windows, macOS, Linux:** [oʻrnatish fayllari](https://github.com/umrzoq019/yozuv/releases/latest).
+- **Android klaviaturasi:** [yozuv-keyboard.apk](https://github.com/umrzoq019/yozuv/releases/latest/download/yozuv-keyboard.apk).
+- **iPhone, iPad:** [veb-ilova](https://yozuv-bot.vercel.app/app/), soʻng «Bosh ekranga qoʻshish».
+- **Brauzer kengaytmasi** (Chrome, Edge, Yandex, Opera, Brave): [zip fayl](https://github.com/umrzoq019/yozuv/releases/latest).
+- **Microsoft Word:** [yozuv-bot.vercel.app/word](https://yozuv-bot.vercel.app/word/).
+- **Telegram:** [@yozuv_official_bot](https://t.me/yozuv_official_bot).
 - **AI yordamchilar** (Claude, ChatGPT, Cursor, VS Code): MCP server manzili `https://yozuv-bot.vercel.app/mcp`.
-- **Dasturchilar uchun:** Python va JavaScript kutubxonalari, buyruq qatori.
+
+## Eskicha yozing, yangicha chiqadi
+
+Kompyuter ilovasi, Android klaviaturasi va brauzer kengaytmasi telefon klaviaturasi kabi tuzatadi:
+
+- Soʻz aniq oʻzbekcha boʻlsa (`shahar`), boʻsh joy bosilmasdanoq tuzatiladi. Boshqa soʻzlar boʻsh joydan keyin tuzatiladi.
+- Darhol Backspace bossangiz, yozganingiz qaytadi va oʻsha joyda qoladi.
+- Xatoni tuzatsangiz yoki soʻzni boshqa joyda yozsangiz, yana tuzatiladi.
+- Tuzatilgan harfni oʻchirib, eskicha qayta yozsangiz, tegilmaydi.
+
+## Fayllar
+
+Word, PowerPoint, Excel, OpenDocument, PDF (faqat matni), `.txt`, `.srt`, `.md`, `.csv`. Office fayllarida format saqlanadi, Excel formulalari oʻzgarmaydi.
+
+Sayt, ilovalar, klaviatura, kengaytma va Word qoʻshimchasi matnni qurilmangizning oʻzida oʻgiradi. Telegram bot, API va onlayn MCP server serverda ishlaydi, lekin matnni saqlamaydi.
 
 ## Dasturchilar uchun
 
@@ -38,7 +54,7 @@ import { toNew, toCyrillic, compare } from "yozuv";
 toNew("Oʻzbekiston");                         // "Özbekiston"
 ```
 
-Python va JavaScript bir xil qoidalar va bir xil testlarga ega. Oʻzbek tili korpusidagi 6,6 million soʻzda sinalgan; boshqa ochiq kutubxonalar bilan solishtirish: [README.md](README.md#how-it-compares).
+Python va JavaScript bir xil qoidalar va bir xil testlarga ega. Oʻzbek tili korpusidagi 6,6 million soʻzda sinalgan; batafsil: [README.md](README.md#quality).
 
 ## Hissa qoʻshing
 
