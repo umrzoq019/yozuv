@@ -1,6 +1,9 @@
 {
   "_source": "Examples from gov.uz (Yangilangan alifbo) and uzbektype.uz; Cyrillic rules from the 1995 spelling rules. Shared by the Python and JavaScript test suites.",
   "to_new": [
+    ["five o'clock with O'Brien and O'Neil", "five o'clock with O'Brien and O'Neil"],
+    ["the dog's toy, king's road", "the dog's toy, king's road"],
+    ["O'zbek O'ZBEK o'rik tog'", "Özbek ÖZBEK örik toğ"],
     ["cheating is harsh", "cheating is harsh"],
     ["bu chiroyli shahar", "bu çiroyli şahar"],
     ["nice to chill with you", "nice to chill with you"],

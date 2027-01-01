@@ -531,6 +531,10 @@ def _is_quote_pair(open_ch: str, close_ch: str) -> bool:
     )
 
 
+# English and Irish words whose apostrophe only looks like oʻ or gʻ: O'Brien, o'clock, dog's
+_NOT_UZBEK = re.compile("^O['\u2019][A-Z][a-z]|^[Oo]['\u2019](?:clock|er)$|[A-Za-z][Gg]['\u2019][Ss]$")
+
+
 def _looks_foreign(word: str) -> bool:
     """Latin words Uzbek spelling never produces are left alone: ones with w, th, ph, gh,
     c outside ch, or letters outside the Uzbek alphabet (WhatsApp, Shanghai, Photoshop, Açaí),
@@ -538,6 +542,8 @@ def _looks_foreign(word: str) -> bool:
     letter followed by a capital in words of 4+ letters (iPhone, iOS, eBay, xBet; not kVt).
     A word with oʻ, gʻ, ö or ğ is always Uzbek (koʻphad)."""
     lw = word.lower()
+    if _NOT_UZBEK.search(word):
+        return True
     if _UZBEK_MARK.search(lw):
         return False
     if lw in _ENGLISH_WORDS:

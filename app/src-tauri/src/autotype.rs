@@ -7,7 +7,8 @@
 
 use enigo::{Direction, Enigo, Key as EKey, Keyboard, Settings};
 use rdev::{listen, Event, EventType, Key};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::cell::RefCell;
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -36,11 +37,12 @@ struct State {
     mixed: bool,                         // the user typed during a fix: the screen is unknown
 }
 
+// kept between fixes: on X11 a new one remaps the letters it types, and one could get lost
+thread_local!(static ENIGO: RefCell<Option<Enigo>> = RefCell::new(None));   // macOS: not Send
 static STATE: OnceLock<Arc<Mutex<State>>> = OnceLock::new();
 static FIX_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 static IGNORED: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 static IGNORED_PATH: OnceLock<PathBuf> = OnceLock::new();
-static UNDOS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 static ENABLED: AtomicBool = AtomicBool::new(true);
 static LISTEN_ERROR: AtomicBool = AtomicBool::new(false);
 static SEEN: AtomicU64 = AtomicU64::new(0);   // words seen, for the status line
@@ -73,7 +75,7 @@ fn settings_path(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn ignored_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|d| d.join("never.json"))
+    app.path().app_config_dir().ok().map(|d| d.join("never-words.json"))
 }
 
 pub fn load_enabled(app: &AppHandle) -> bool {
@@ -141,33 +143,45 @@ pub fn autotype_state() -> serde_json::Value {
 /// while clearing `typing` so no keystroke can slip into a lock gap.
 fn type_fix(remove: usize, text: &str, after: impl FnOnce(&mut State)) -> bool {
     let st = state();
-    let mut e = match Enigo::new(&Settings::default()) {
-        Ok(e) => e,
-        Err(err) => {
-            eprintln!("enigo unavailable: {err:?}");
+    let typed = ENIGO.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if kept.is_none() {
+            match Enigo::new(&Settings::default()) {
+                Ok(e) => *kept = Some(e),
+                Err(err) => eprintln!("enigo unavailable: {err:?}"),
+            }
+        }
+        let Some(e) = kept.as_mut() else { return false };
+        {
             let mut s = st.lock().unwrap();
-            s.typing = false;
-            return false;
+            s.echo = std::iter::repeat(Echo::Back).take(remove).chain(text.chars().map(Echo::Char)).collect();
+            s.echo_since = Some(Instant::now());
+            s.typing = true;
+            s.mixed = false;
         }
-    };
-    {
-        let mut s = st.lock().unwrap();
-        s.echo = std::iter::repeat(Echo::Back).take(remove).chain(text.chars().map(Echo::Char)).collect();
-        s.echo_since = Some(Instant::now());
-        s.typing = true;
-        s.mixed = false;
-    }
-    for _ in 0..remove {
-        let _ = e.key(EKey::Backspace, Direction::Click);
-        if cfg!(target_os = "linux") { std::thread::sleep(Duration::from_millis(3)); }   // X11 can merge repeats
-    }
-    // Windows and macOS type the whole text at once. X11 can stop text() halfway through at a
-    // letter missing from the keymap, so there each character is typed on its own.
-    if cfg!(target_os = "linux") || e.text(text).is_err() {
-        for c in text.chars() {
-            if let Err(err) = e.key(EKey::Unicode(c), Direction::Click) { eprintln!("typing failed: {err:?}"); }
-            if !c.is_ascii() { std::thread::sleep(Duration::from_millis(8)); }   // X11 remaps a key for it
+        // X11 maps a spare key for each new letter. Map them first and give the program time to
+        // learn the keymap, or the first one can get lost.
+        if cfg!(target_os = "linux") {
+            for c in text.chars().filter(|c| !c.is_ascii()) { let _ = e.key(EKey::Unicode(c), Direction::Release); }
+            if !text.is_ascii() { std::thread::sleep(Duration::from_millis(40)); }
         }
+        for _ in 0..remove {
+            let _ = e.key(EKey::Backspace, Direction::Click);
+            if cfg!(target_os = "linux") { std::thread::sleep(Duration::from_millis(3)); }   // X11 can merge repeats
+        }
+        // Windows and macOS type the whole text at once. X11 can stop text() halfway through at a
+        // letter missing from the keymap, so there each character is typed on its own.
+        if cfg!(target_os = "linux") || e.text(text).is_err() {
+            for c in text.chars() {
+                if let Err(err) = e.key(EKey::Unicode(c), Direction::Click) { eprintln!("typing failed: {err:?}"); }
+                if !c.is_ascii() { std::thread::sleep(Duration::from_millis(8)); }   // X11 remaps a key for it
+            }
+        }
+        true
+    });
+    if !typed {
+        st.lock().unwrap().typing = false;
+        return false;
     }
     std::thread::sleep(Duration::from_millis(30));
     let mut s = st.lock().unwrap();
@@ -230,10 +244,10 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                         return;
                     }
                     // right after a fix: the Backspace removed one character, put the rest back
-                    let (remove, text, words) = s.words.undo(&last);
+                    let (remove, text) = s.words.undo(&last);
                     s.typing = true;
+                    s.mixed = false;
                     drop(s);
-                    took_back(&words);
                     std::thread::spawn(move || {
                         let _guard = fix_lock().lock().unwrap();
                         // while the user still holds Backspace, one we press is swallowed
@@ -241,7 +255,12 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
                         while BACKSPACE_DOWN.load(Ordering::SeqCst) && pressed.elapsed() < Duration::from_secs(1) {
                             std::thread::sleep(Duration::from_millis(5));
                         }
-                        std::thread::sleep(Duration::from_millis(30));
+                        std::thread::sleep(Duration::from_millis(120));
+                        {   // more keys already (Backspace again): the user is deleting, so leave the text alone
+                            let st = state();
+                            let mut s = st.lock().unwrap();
+                            if s.mixed { reset(&mut s); s.typing = false; return; }
+                        }
                         type_fix(remove, &text, |_| {});
                     });
                     return;
@@ -252,7 +271,8 @@ fn on_event(ev: Event, mods: &mut HashSet<Key>) {
             let ch = ev.name.as_deref().and_then(|n| { let mut c = n.chars(); let f = c.next()?; c.next().is_none().then_some(f) });
             match ch {
                 Some(c) if is_text_char(c) => {
-                    s.last.clear();
+                    // the space after a word corrected without waiting: Backspace still brings it back
+                    if !(BOUNDARY.contains(c) && !s.words.ends_word()) { s.last.clear(); }
                     if BOUNDARY.contains(c) { SEEN.fetch_add(1, Ordering::SeqCst); }
                     s.words.push(c);
                 }
@@ -270,19 +290,6 @@ fn norm_ignore_key(w: &str) -> String {
     ))
     .to_lowercase()
     .replace(['\u{2018}', '\u{2019}', '\u{02bb}', '\u{02bc}', '`', '\u{00b4}', '\u{02b9}', '\u{2032}', '\u{201b}'], "'")
-}
-
-/// One undo keeps a word only where it was typed; the second one means "never correct this word".
-fn took_back(words: &[String]) {
-    let words: Vec<String> = words.iter().map(|w| norm_ignore_key(w)).collect();
-    let again: Vec<String> = {
-        let mut undos = UNDOS.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap();
-        words.iter()
-            .filter(|w| { let n = undos.entry((*w).clone()).or_insert(0); *n += 1; *n > 1 })
-            .cloned()
-            .collect()
-    };
-    ignore_words_list(&again);
 }
 
 fn ignore_words_list(words: &[String]) {
@@ -360,7 +367,7 @@ fn correct_loop(app: AppHandle) {
         let st = state();
         let (seq, typed) = {
             let mut s = st.lock().unwrap();
-            if s.typing || s.sent == s.seq || !s.words.has_finished_word() { continue; }
+            if s.typing || s.sent == s.seq || s.words.is_empty() { continue; }
             let wait = if s.words.ends_word() { AFTER_WORD } else { PAUSE };
             if s.last_key.elapsed() < wait { continue; }
             s.sent = s.seq;

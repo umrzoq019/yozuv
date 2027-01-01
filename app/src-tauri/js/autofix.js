@@ -14,7 +14,10 @@ const PROTECT = new RegExp(
   `|(?<![A-Za-z0-9_])[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:sh|bash|zsh|fish|csh|patch|chm|cshtml|shtml)(?![A-Za-z0-9_-])`,
   "gu"
 );
-const WORD_DONE = new RegExp(`[\\p{L}\\p{M}\\p{N}${AP_CLASS}-]+(?=[\\s.,!?;:)\\]}"»…\u201d\u2014\u2013])`, "gu");
+
+// Beginnings that only Uzbek words have: these are corrected without waiting for a space
+const SURE = "shahar shaharlik boshqa boshla yaxshi yoshlar ishla ishchi ishonch tushun tushlik mashina achchiq ochiq kichik kecha kechir kechqurun uchun uchrash qancha nechta necha shuning shunday shunaqa shoshil chiroyli choyxona toshkent qishloq yaxshilik boshqacha o'zbek o'qituvchi o'quvchi o'qish o'tgan o'rta o'ylay o'rgan so'ng so'z yo'q yo'l qo'sh do'st to'g'ri to'liq bo'ladi bo'lgan bo'lsa ko'p ko'r ko'cha g'alaba g'isht tog'lar yomg'ir chiqdi chiqar chiqib chiqish chiqad qishki qishda yaxshiroq yashash yashay yoshi yoshda boshqar boshlan boshlad boshlay ishlat ishlab ishlay ishxona ishtirok shifokor shifoxona shirinlik shoshma shoshilinch shunchaki shuningdek shuncha shular shunga shundan qachon qanchalik nechanchi kechagi kechasi kechik kechqurungi uchrashuv uchinchi uchtasi ochildi ochib ochish achinar chiroq chaqir chaqaloq choynak chorshanba chegara cheklov chindan chidam ichida ichidagi ichimlik tushunar tushundim tushunch tushirish yaqinlashish mashhur mashg'ulot shanba shaxsiy shaxsan shijoat shikoyat shubha sharoit sharofat shukur pishiq pishir qoshiq qarshi qarshilik yoshlik bahsh baxsh keyingi teshik tashqari tashlab tashkil tashrif tashakkur boshqaruv boshliq boshlang'ich eshik eshit ishonarli kichkina uzoqlash o'zim o'zing o'zi o'ziga o'zbekcha o'zbekiston o'qidim o'qiyman o'quv o'ynash o'ylab o'yladim o'rin o'rtoq o'rgat o'tkaz o'tirib o'lcha o'sha o'shanda bo'yicha bo'lib bo'ldi bo'lish bo'yi ko'rdim ko'rib ko'rish ko'rsat ko'pchilik ko'nglim ko'chir so'ra so'radi so'roq qo'ng'iroq qo'llab qo'rq qo'shimcha qo'shni to'lov to'plam to'xta to'kil yo'qot yo'llanma do'kon do'stim g'oya g'ayrat g'azab og'ir og'riq sog'lom sog'liq sog'inch tug'ilgan yig'ilish".split(" ");
+export const isSure = (word) => SURE.some((stem) => ignoreKey(word).startsWith(stem));
 
 export function ignoreKey(word) {
   return word.replace(BARE_TRIM, "").toLowerCase().replace(AP_ALL, "'");
@@ -32,7 +35,7 @@ export function correction(word, converted) {
 const TOKEN = new RegExp(`[\\p{L}\\p{M}\\p{N}${AP_CLASS}-]+`, "gu");
 
 
-/** `text` as typed, with its finished old-spelling words in the 2027 alphabet. */
+/** `text` as typed, with its finished (or certain) old-spelling words in the 2027 alphabet. */
 export function fix(text, ignored = []) {
   // convert the whole stretch once, then take each word from it: neighbours decide English or Uzbek
   const typed = [...text.matchAll(TOKEN)];
@@ -41,11 +44,11 @@ export function fix(text, ignored = []) {
   const never = new Set(ignored.map(ignoreKey));
   const spans = [...text.matchAll(PROTECT)].map((m) => [m.index, m.index + m[0].length]);
   const isProt = (s, e) => spans.some(([ps, pe]) => (ps <= s && s < pe) || (ps < e && e <= pe));
-  return text.replace(WORD_DONE, (w, offset) => {
+  return text.replace(TOKEN, (w, offset) => {
     const end = offset + w.length;
     const prev = offset > 0 ? text[offset - 1] : "";
     const next = end < text.length ? text[end] : "";
-    if (isProt(offset, end) || /[@/\\_]/.test(prev) || /[@/\\_]/.test(next) || never.has(ignoreKey(w))) return w;
+    if (isProt(offset, end) || /[@/\\_]/.test(prev) || /[@/\\_]/.test(next) || never.has(ignoreKey(w)) || (!next && !isSure(w))) return w;
     return correction(w, inContext.get(offset)) ?? w;
   });
 }

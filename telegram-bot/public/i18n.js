@@ -92,7 +92,7 @@ const UZ = {
   never_ph: "Masalan: Shirin",
   never_add: "Qoʻshish",
   never_title: "Tuzatilmaydigan soʻzlar",
-  never_empty: "Bir soʻzni ikki marta qaytarsangiz, u shu yerga tushadi.",
+  never_empty: "Shu yerga qoʻshgan soʻzlaringiz yozilganicha qoladi.",
   remove: "Olib tashlash",
 };
 
@@ -186,7 +186,7 @@ const RU = {
   never_ph: "Например: Shirin",
   never_add: "Добавить",
   never_title: "Слова, которые не исправляются",
-  never_empty: "Если дважды отменить исправление слова, оно появится здесь.",
+  never_empty: "Добавленные сюда слова остаются так, как набраны.",
   remove: "Убрать",
 };
 
@@ -280,7 +280,7 @@ const EN = {
   never_ph: "For example: Shirin",
   never_add: "Add",
   never_title: "Words left as typed",
-  never_empty: "Take a correction back twice and the word appears here.",
+  never_empty: "Words you add here stay as you type them.",
   remove: "Remove",
 };
 

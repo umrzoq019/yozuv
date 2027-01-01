@@ -139,32 +139,44 @@ def test_typing_corrects_old_spelling_word_by_word(typing_page):
     assert p.input_value("#ta") == "Toşkent şahri, öqituvçi çoy içdi. she ChatGPT Тошкент шаҳар "
 
 
-def test_backspace_takes_a_correction_back(typing_page):
+def test_backspace_brings_the_typed_word_back_and_it_stays(typing_page):
     p = typing_page
     p.click("#ta")
     p.keyboard.type("shahar ")
     p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
     p.keyboard.press("Backspace")
     assert p.input_value("#ta") == "shahar "
-    p.keyboard.type("va shahar ")                     # one undo is for that place only
-    p.wait_for_function("document.querySelector('#ta').value === 'shahar va şahar '")
-    p.keyboard.press("Backspace")                     # taken back twice: left alone from now on
-    p.keyboard.type("shaharlar shahar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'shahar va shahar şaharlar shahar '")
+    p.keyboard.press("Backspace")                     # typing on keeps it
+    p.keyboard.type("lik shahar ")                    # written elsewhere it is corrected
+    p.wait_for_function("document.querySelector('#ta').value === 'shaharlik şahar '")
 
 
-def test_undo_then_typing_on_corrects_the_longer_word(typing_page):
+def test_certain_words_do_not_wait_and_retyped_letters_stay(typing_page):
     p = typing_page
     p.click("#ta")
-    p.keyboard.type("shahar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'şahar '")
-    p.keyboard.press("Backspace")                     # "shahar " is back
-    p.keyboard.press("Backspace")                     # delete the space and type on
-    p.keyboard.type("lar ")
-    p.wait_for_function("document.querySelector('#ta').value === 'şaharlar '")
-    p.keyboard.type("lets chill with you ")
+    p.keyboard.type("shahar")
+    p.wait_for_function("document.querySelector('#ta').value === 'şahar'")
+    p.keyboard.type(" a")
+    for _ in range(7):
+        p.keyboard.press("Backspace")
+    assert p.input_value("#ta") == ""
+    p.keyboard.type("shahar ")                        # the old spelling typed again: meant
     p.wait_for_timeout(500)
-    assert p.input_value("#ta") == "şaharlar lets chill with you "
+    assert p.input_value("#ta") == "shahar "
+
+
+def test_addresses_keep_their_spelling(typing_page):
+    p = typing_page
+    for text in ["shahar.uz ", "ishonch@mail.uz ", "fayl shahar_1 "]:
+        p.fill("#ta", "")
+        p.click("#ta")
+        p.keyboard.type(text, delay=50)
+        p.wait_for_timeout(300)
+        assert p.input_value("#ta") == text
+    p.click("#ed")
+    p.keyboard.type("shahar.uz ", delay=50)
+    p.wait_for_timeout(300)
+    assert p.inner_text("#ed").replace("\xa0", " ").strip().endswith("shahar.uz")
 
 
 def test_typing_in_rich_text_and_not_in_passwords(typing_page):
