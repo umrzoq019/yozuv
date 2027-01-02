@@ -543,3 +543,14 @@ def test_language_chosen_before_the_menu_changed_is_kept():
     assert bot.chosen_lang(5, api) == "ru"
     assert calls[-1][0] == "setMyCommands" and calls[-1][1]["commands"] == bot._menu("ru")
     bot._LANG_CACHE.clear()
+
+
+def test_share_button_under_start_and_converted_files():
+    f = Fake()
+    bot.handle(_command("/start"), f.api)
+    msg = {"message_id": 2, "chat": {"id": 1}, "document": {"file_id": "x", "file_name": "a.txt", "file_size": 10}}
+    bot.handle({"message": msg}, f.api, f.upload, lambda *a: "choy".encode())
+    for markup in (f.calls[0][1]["reply_markup"], __import__("json").loads(f.calls[-1][1]["reply_markup"])):
+        urls = [b.get("url", "") for row in markup["inline_keyboard"] for b in row]
+        share = next(u for u in urls if u.startswith("https://t.me/share/url?"))
+        assert bot.BOT_USERNAME in share and "+" not in share

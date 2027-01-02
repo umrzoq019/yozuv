@@ -13,6 +13,7 @@ import os
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
@@ -61,6 +62,8 @@ TEXTS = {
         "all_button": '🌐 Barcha yuklab olishlar',
         "ext_button": 'Brauzer kengaytmasi',
         "word_button": 'Word qoʻshimchasi',
+        "share_button": '↗️ Doʻstga ulashish',
+        "share_text": 'Matn va fayllarni yangi alifboga bepul oʻgiradigan bot',
         "dl_failed": 'Faylni yubora olmadim. Shu yerdan yuklab oling:\n{url}',
         "dl_group": 'Dasturlarni bu yerdan yuklab oling: {site}',
         "dl_windows": 'Windows 10/11. Oynada «Batafsil» (More info) → «Baribir ishga tushirish» (Run anyway) ni bosing: dasturda hali raqamli imzo yoʻq.',
@@ -116,6 +119,8 @@ TEXTS = {
         "all_button": '🌐 Все загрузки',
         "ext_button": 'Расширение браузера',
         "word_button": 'Надстройка Word',
+        "share_button": '↗️ Поделиться',
+        "share_text": 'Бесплатный бот: переводит узбекские тексты и файлы на новый алфавит',
         "dl_failed": 'Не получилось отправить файл. Скачайте здесь:\n{url}',
         "dl_group": 'Приложения можно скачать здесь: {site}',
         "dl_windows": 'Windows 10/11. В окне SmartScreen нажмите «Подробнее» → «Выполнить в любом случае»: у программы пока нет цифровой подписи.',
@@ -171,6 +176,8 @@ TEXTS = {
         "all_button": '🌐 All downloads',
         "ext_button": 'Browser extension',
         "word_button": 'Word add-in',
+        "share_button": '↗️ Share',
+        "share_text": 'A free bot that converts Uzbek text and files to the new alphabet',
         "dl_failed": "I couldn't send the file. Download it here:\n{url}",
         "dl_group": 'Download the apps here: {site}',
         "dl_windows": 'Windows 10/11. In the SmartScreen window choose «More info» → «Run anyway»: the app is not code-signed yet.',
@@ -326,13 +333,20 @@ def link_row(lang: str) -> list:
     return [{"text": t(lang, "site_button"), "url": SITE_URL}, {"text": t(lang, "github_button"), "url": REPO_URL}]
 
 
+def share_row(lang: str) -> list:
+    """Opens Telegram's own "send to a chat" screen with a link to the bot."""
+    query = urllib.parse.urlencode({"url": f"https://t.me/{BOT_USERNAME}", "text": t(lang, "share_text")},
+                                   quote_via=urllib.parse.quote)
+    return [{"text": t(lang, "share_button"), "url": f"https://t.me/share/url?{query}"}]
+
+
 def start_buttons(lang: str = "uz", private: bool = True) -> dict:
     """Under /start: try an example, read more, and (private chats only) open the app."""
     rows = [[{"text": t(lang, "demo_button"), "callback_data": "demo"},
              {"text": t(lang, "help_button"), "callback_data": "help"}],
             [{"text": t(lang, "files_button"), "callback_data": "files"},
              {"text": t(lang, "download_button"), "callback_data": "downloads"}],
-            link_row(lang)]
+            link_row(lang), share_row(lang)]
     if private:
         rows.append([{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}])
     return {"inline_keyboard": rows}
@@ -451,7 +465,7 @@ def send_info(api_fn, chat, what: str, lang: str, private: bool) -> None:
         api_fn("sendMessage", chat_id=chat, text=t(lang, "files"))
     elif what == "about":
         api_fn("sendMessage", chat_id=chat, text=t(lang, "about", site=SITE_URL, repo=REPO_URL),
-               reply_markup={"inline_keyboard": [link_row(lang)]})
+               reply_markup={"inline_keyboard": [link_row(lang), share_row(lang)]})
     elif private:
         api_fn("sendMessage", chat_id=chat, text=t(lang, "download"), reply_markup=download_buttons(lang))
     else:                                                   # no installers dropped into a group
@@ -881,4 +895,5 @@ def handle_document(msg: dict, api_fn, upload_fn, download_fn, target: str = "ne
         return
     caption = (t(lang, "done", label=TEXTS[lang]["labels"][target]) + note)[:1024]
     upload_fn("sendDocument", "document", out_name, out, chat_id=chat, reply_to_message_id=msg["message_id"],
-              caption=caption, reply_markup=json.dumps(keyboard(target, lang, "f")))
+              caption=caption, reply_markup=json.dumps(
+                  {"inline_keyboard": keyboard(target, lang, "f")["inline_keyboard"] + [share_row(lang)]}))
