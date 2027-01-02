@@ -276,7 +276,7 @@ def test_start_is_short_with_example_and_more_buttons():
     f = Fake()
     bot.handle({"message": {"message_id": 1, "chat": {"id": 1, "type": "private"}, "text": "/start"}}, f.api)
     p = f.calls[0][1]
-    assert len(p["text"]) < 500 and "1️⃣" in p["text"]
+    assert len(p["text"]) < 500 and "Excel" in p["text"] and "/download" in p["text"]
     first_row = [b["callback_data"] for b in p["reply_markup"]["inline_keyboard"][0]]
     assert first_row == ["demo", "help"]
 
@@ -472,3 +472,74 @@ def test_websocket_is_refused_cleanly():
 
     asyncio.run(index.app({"type": "websocket", "path": "/api"}, receive, send))
     assert sent == ["websocket.close"]
+
+
+RELEASE = [{"tag_name": "v9.9.9", "assets": [
+    {"name": n.format(v="9.9.9"), "size": 90_000_000 if k == "appimage" else 10, "browser_download_url": f"https://x/{k}"}
+    for k, n in bot.APPS.items()]}]
+
+
+@pytest.fixture
+def release(monkeypatch):
+    bot._RELEASE.clear(); bot._FILE_IDS.clear()
+    monkeypatch.setattr(bot, "fetch_url", lambda url: __import__("json").dumps(RELEASE).encode() if url == bot.RELEASES_API else b"APP")
+    yield
+    bot._RELEASE.clear(); bot._FILE_IDS.clear()
+
+
+def _command(text, kind="private"):
+    return {"message": {"message_id": 1, "chat": {"id": 1, "type": kind}, "text": text}}
+
+
+def _press(data):
+    return {"callback_query": {"id": "q", "data": data, "message": {"message_id": 3, "chat": {"id": 1, "type": "private"}}}}
+
+
+def test_start_and_about_link_the_website_and_github():
+    f = Fake()
+    bot.handle(_command("/start"), f.api)
+    bot.handle(_command("/about"), f.api)
+    for _, p in f.calls:
+        urls = [b.get("url") for row in p["reply_markup"]["inline_keyboard"] for b in row]
+        assert bot.SITE_URL in urls and bot.REPO_URL in urls
+    assert "Excel" in f.calls[0][1]["text"] and bot.REPO_URL in f.calls[1][1]["text"]
+    assert "github.com/umrzoq019/yozuv" in bot.PROFILE[""]["description"]
+
+
+def test_download_menu_and_installer_is_uploaded_once(release):
+    f = Fake()
+    f.upload = lambda m, field, name, data, **p: f.calls.append((m, {"name": name, "data": data})) or {"ok": True, "result": {"document": {"file_id": "F1"}}}
+    bot.handle(_command("/download"), f.api)
+    data = [b.get("callback_data") for row in f.calls[0][1]["reply_markup"]["inline_keyboard"] for b in row]
+    assert "dl:windows" in data and "dl:apk" in data
+    bot.handle(_press("dl:windows"), f.api, f.upload)
+    assert f.calls[-1][1] == {"name": "yozuv_9.9.9_x64-setup.exe", "data": b"APP"}
+    bot.handle(_press("dl:windows"), f.api, f.upload)
+    assert f.calls[-1][0] == "sendDocument" and f.calls[-1][1]["document"] == "F1"
+
+
+def test_download_falls_back_to_a_link(release):
+    f = Fake()
+    bot.handle(_press("dl:appimage"), f.api, f.upload)          # too large for Telegram
+    assert f.calls[-1][0] == "sendMessage" and "https://x/appimage" in f.calls[-1][1]["text"]
+
+    def broken(*a, **k):
+        raise OSError
+    bot.handle(_press("dl:mac"), f.api, broken)
+    assert "https://x/mac" in f.calls[-1][1]["text"]
+
+
+def test_download_in_a_group_only_links_the_website():
+    f = Fake()
+    bot.handle(_command("/download", "group"), f.api)
+    assert bot.SITE_URL in f.calls[0][1]["text"] and "reply_markup" not in f.calls[0][1]
+
+
+def test_language_chosen_before_the_menu_changed_is_kept():
+    bot._LANG_CACHE.clear()
+    calls = []
+    old = [{"command": "start", "description": "О боте"}, {"command": "lang", "description": "Язык / Til / Language"}]
+    api = lambda m, **p: calls.append((m, p)) or {"ok": True, "result": old}
+    assert bot.chosen_lang(5, api) == "ru"
+    assert calls[-1][0] == "setMyCommands" and calls[-1][1]["commands"] == bot._menu("ru")
+    bot._LANG_CACHE.clear()
