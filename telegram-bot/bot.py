@@ -3,6 +3,7 @@
 Features: convert messages and photo captions (buttons switch between scripts); /yangi, /lotin, /kirill
 with text or as a reply (works in groups, where only commands are answered); inline mode in any chat;
 .docx, .txt, .srt, .md and .csv files, and the text of PDFs as a Word file, with buttons for the other scripts; the converter app as a Mini App;
+/download sends the installers of the newest GitHub release as files;
 replies in Uzbek, or in Russian or English once picked with /lang. Text is never stored or logged.
 """
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -29,6 +31,11 @@ BOT_USERNAME = os.environ.get("BOT_USERNAME", "yozuvbot")
 API = f"https://api.telegram.org/bot{TOKEN}"
 APP_URL = os.environ.get("APP_URL", "https://yozuv-bot.vercel.app/app/")   # the converter app (public/app/)
 MAX_FILE = 20 * 1024 * 1024
+MAX_UPLOAD = 48 * 1024 * 1024                           # Telegram takes up to 50 MB from a bot
+SITE_URL = "https://yozuv-bot.vercel.app"
+REPO_URL = "https://github.com/umrzoq019/yozuv"
+LATEST_URL = f"{REPO_URL}/releases/latest"
+RELEASES_API = "https://api.github.com/repos/umrzoq019/yozuv/releases?per_page=5"
 LIMIT = 4096
 
 TARGETS = ("new", "latin", "cyrillic")
@@ -43,21 +50,35 @@ TEXTS = {
         "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
         "lang_saved": "Til: oʻzbekcha ✓. Keyin /lang bilan oʻzgartirish mumkin.",
         "ocr_fail": "Rasmda matn topilmadi. Aniqroq rasm yoki matnning oʻzini yuboring.",
-        "start": ("Assalomu alaykum! 👋\nMen oʻzbekcha matnni yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiraman.\n\n"
-                  "1️⃣ Matnni shu yerga yozing yoki nusxalab qoʻying: kirillda ham, lotinda ham boʻlaveradi.\n"
-                  "2️⃣ Men uni darhol yangi alifboda qaytaraman.\n"
-                  "3️⃣ Lotin yoki kirill kerak boʻlsa, javob tagidagi tugmani bosing.\n\n"
-                  "📄 Word, PDF, .txt fayl yoki 📷 rasm (skrinshot) yuborsangiz, uni ham oʻgiraman.\n\n"
-                  "Sinab koʻring: pastdagi «Misol» tugmasini bosing."),
+        "start": "Assalomu alaykum! 👋\nMen oʻzbekcha matn va fayllarni yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiraman.\n\n✍️ Matn yuboring: kirill yoki lotinda.\n📄 Fayl yuboring: Word, PowerPoint, Excel, PDF, .txt.\n📷 Rasm yoki skrinshot yuboring.\n📥 Dasturlarni shu yerning oʻzida yuklab oling: /download\n\nSinab koʻring: «Misol» tugmasini bosing.",
+        "files": '📄 Fayllarni qanday oʻgirish kerak\n\nFaylni shu chatga yuboring, men yangi alifbodagisini qaytaraman.\n\n• Word (.docx), PowerPoint (.pptx), Excel (.xlsx): formati saqlanadi\n• PDF: matni Word faylda qaytadi (bezaklari saqlanmaydi; skaner qilingan PDF oʻqilmaydi)\n• .txt, .srt (subtitr), .md, .csv\n• Rasm va skrinshot: matni oʻqib, oʻgiriladi\n\nLotin yoki kirill kerak boʻlsa, fayl tagidagi tugmani bosing. Hajmi 20 MB gacha. Fayllar saqlanmaydi.',
+        "download": '📥 Qaysi qurilma uchun? Faylni shu chatga yuboraman.\nHammasi bepul va ochiq kodli.',
+        "about": 'yozuv: oʻzbekcha matnni yangi alifboga oʻgiradigan bepul, ochiq kodli loyiha (MIT).\n\n🌐 Sayt: {site}\n💻 GitHub: {repo}\n📦 Dasturchilar uchun: pip install yozuv · npm install yozuv\n🤖 AI yordamchilar: {site}/mcp\n🔒 Maxfiylik: {site}/privacy/\n\nMuallif: Umrzoq Primqulov. Xato topsangiz yoki taklifingiz boʻlsa, GitHub’da yozing.',
+        "files_button": '📄 Fayllar',
+        "download_button": '📥 Yuklab olish',
+        "site_button": '🌐 Sayt',
+        "github_button": '💻 GitHub',
+        "all_button": '🌐 Barcha yuklab olishlar',
+        "ext_button": 'Brauzer kengaytmasi',
+        "word_button": 'Word qoʻshimchasi',
+        "dl_failed": 'Faylni yubora olmadim. Shu yerdan yuklab oling:\n{url}',
+        "dl_group": 'Dasturlarni bu yerdan yuklab oling: {site}',
+        "dl_windows": 'Windows 10/11. Oynada «Batafsil» (More info) → «Baribir ishga tushirish» (Run anyway) ni bosing: dasturda hali raqamli imzo yoʻq.',
+        "dl_mac": 'macOS. Bloklansa: Sozlamalar → Maxfiylik va xavfsizlik → «Open Anyway». Yozayotganda tuzatish uchun «Accessibility» ruxsatini bering.',
+        "dl_deb": 'Ubuntu, Debian. Yozayotganda tuzatish X11 sessiyada ishlaydi.',
+        "dl_rpm": 'Fedora va boshqa rpm tizimlar. Yozayotganda tuzatish X11 sessiyada ishlaydi.',
+        "dl_apk": 'Android klaviaturasi: APK ni oʻrnating, ilovani oching, «Yoqish» va «Tanlash» tugmalarini bosing.',
+        "dl_extension": 'Chrome, Edge, Yandex, Opera, Brave: zip faylni oching, chrome://extensions da «Developer mode» ni yoqing va «Load unpacked» orqali papkani tanlang.',
         "help": ("Assalomu alaykum! Men oʻzbekcha matnni 2027-yilgi yangi alifboga oʻgirib beraman.\n\n"
                   "Kirill yoki eski lotin yozuvidagi matnni yuboring: yangi alifboda (Ö, Ğ, Ş, Ç) qaytaraman. "
                   "Tugmalar bilan eski lotin yoki kirill yozuviga ham oʻtkazish mumkin.\n\n"
-                  "Word (.docx) fayllarni formatini saqlab oʻgiraman. PDF faylning matnini Word faylda qaytaraman. "
+                  "Word (.docx), PowerPoint (.pptx) va Excel (.xlsx) fayllarni formatini saqlab oʻgiraman. PDF faylning matnini Word faylda qaytaraman. "
                   ".txt, .srt (subtitr), .md va .csv fayllar ham boʻlaveradi.\n\n"
                   "Guruhlarda: xabarga javoban /yangi, /lotin yoki /kirill yozing.\n"
                   "Istalgan chatda: @{bot} va matn.\n\n"
                   "Ilova: pastdagi «Ilova» tugmasi. Telefon va kompyuterga oʻrnatish, AI yordamchilarga "
-                  "(Claude, ChatGPT) ulash: yozuv-bot.vercel.app\n\n"
+                  "(Claude, ChatGPT) ulash: yozuv-bot.vercel.app\n"
+                  "Dasturlarni yuklab olish: /download · Fayllar: /files · GitHub: github.com/umrzoq019/yozuv\n\n"
                   "Yangi alifbo 2027-yil 22-apreldan kuchga kiradi. Matnlaringiz saqlanmaydi.\n\n📢 Kanal: botni admin qiling («Xabarlarni tahrirlash» ruxsati bilan), har bir post yangi alifboga oʻgiriladi. Postni oʻzgartirmaslik uchun #asl qoʻshing; /lotin yoki /kirill bilan boshlangan post shu yozuvga oʻgiriladi."),
         "labels": {"new": "Yangi alifbo", "latin": "Eski lotin", "cyrillic": "Кирилл"},
         "already": "Matn allaqachon yangi alifboda. Eski lotin yoki kirill kerak boʻlsa, tugmani bosing.",
@@ -84,21 +105,35 @@ TEXTS = {
         "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
         "lang_saved": "Язык: русский ✓. Сменить можно командой /lang.",
         "ocr_fail": "Текст на фото не найден. Пришлите более чёткое фото или сам текст.",
-        "start": ("Здравствуйте! 👋\nЯ перевожу узбекский текст на новый алфавит (Ö, Ğ, Ş, Ç).\n\n"
-                  "1️⃣ Напишите или вставьте текст сюда: на кириллице или латинице, неважно.\n"
-                  "2️⃣ Я сразу верну его в новом алфавите.\n"
-                  "3️⃣ Нужна латиница или кириллица? Нажмите кнопку под ответом.\n\n"
-                  "📄 Пришлите файл Word, PDF, .txt или 📷 фото (скриншот), его я тоже переведу.\n\n"
-                  "Попробуйте: нажмите кнопку «Пример» ниже."),
+        "start": "Здравствуйте! 👋\nЯ перевожу узбекские тексты и файлы на новый алфавит (Ö, Ğ, Ş, Ç).\n\n✍️ Пришлите текст: на кириллице или латинице.\n📄 Пришлите файл: Word, PowerPoint, Excel, PDF, .txt.\n📷 Пришлите фото или скриншот.\n📥 Скачайте приложения прямо здесь: /download\n\nПопробуйте: нажмите «Пример».",
+        "files": '📄 Как перевести файл\n\nПришлите файл в этот чат, и я верну его в новом алфавите.\n\n• Word (.docx), PowerPoint (.pptx), Excel (.xlsx): оформление сохраняется\n• PDF: текст вернётся в файле Word (без оформления; сканы не читаются)\n• .txt, .srt (субтитры), .md, .csv\n• Фото и скриншоты: прочитаю текст и переведу\n\nНужна латиница или кириллица? Кнопка под файлом. Размер до 20 МБ. Файлы не сохраняются.',
+        "download": '📥 Для какого устройства? Пришлю файл в этот чат.\nВсё бесплатно, с открытым кодом.',
+        "about": 'yozuv: бесплатный открытый проект (MIT), переводит узбекский текст на новый алфавит.\n\n🌐 Сайт: {site}\n💻 GitHub: {repo}\n📦 Разработчикам: pip install yozuv · npm install yozuv\n🤖 ИИ-помощникам: {site}/mcp\n🔒 Конфиденциальность: {site}/privacy/\n\nАвтор: Умрзок Примкулов. Нашли ошибку или есть идея? Напишите на GitHub.',
+        "files_button": '📄 Файлы',
+        "download_button": '📥 Скачать',
+        "site_button": '🌐 Сайт',
+        "github_button": '💻 GitHub',
+        "all_button": '🌐 Все загрузки',
+        "ext_button": 'Расширение браузера',
+        "word_button": 'Надстройка Word',
+        "dl_failed": 'Не получилось отправить файл. Скачайте здесь:\n{url}',
+        "dl_group": 'Приложения можно скачать здесь: {site}',
+        "dl_windows": 'Windows 10/11. В окне SmartScreen нажмите «Подробнее» → «Выполнить в любом случае»: у программы пока нет цифровой подписи.',
+        "dl_mac": 'macOS. Если система блокирует: Настройки → Конфиденциальность и безопасность → «Open Anyway». Для исправления при наборе дайте «Универсальный доступ».',
+        "dl_deb": 'Ubuntu, Debian. Исправление при наборе работает в сессии X11.',
+        "dl_rpm": 'Fedora и другие rpm-системы. Исправление при наборе работает в сессии X11.',
+        "dl_apk": 'Клавиатура для Android: установите APK, откройте приложение, нажмите «Включить» и «Выбрать».',
+        "dl_extension": 'Chrome, Edge, Yandex, Opera, Brave: распакуйте zip, на chrome://extensions включите «Режим разработчика» и выберите папку через «Загрузить распакованное».',
         "help": ("Здравствуйте! Я перевожу узбекский текст на новый латинский алфавит 2027 года.\n\n"
                   "Отправьте текст на кириллице или старой латинице: верну его в новом алфавите (Ö, Ğ, Ş, Ç). "
                   "Кнопками можно переключить на старую латиницу или кириллицу.\n\n"
-                  "Файлы Word (.docx) перевожу с сохранением оформления. Текст из PDF верну в файле Word. "
+                  "Файлы Word (.docx), PowerPoint (.pptx) и Excel (.xlsx) перевожу с сохранением оформления. Текст из PDF верну в файле Word. "
                   "Подходят и .txt, .srt (субтитры), .md и .csv.\n\n"
                   "В группах: ответьте на сообщение командой /yangi, /lotin или /kirill.\n"
                   "В любом чате: @{bot} и текст.\n\n"
                   "Приложение: кнопка «Ilova» внизу. Установка на телефон и компьютер, подключение к ИИ "
-                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
+                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n"
+                  "Скачать приложения: /download · Файлы: /files · GitHub: github.com/umrzoq019/yozuv\n\n"
                   "Новый алфавит вступает в силу 22 апреля 2027 года. Тексты не сохраняются.\n\n📢 Канал: сделайте бота админом с правом «Редактировать сообщения» — каждый пост будет переведён на новый алфавит. Чтобы пост не трогать, добавьте #asl; пост, начатый с /lotin или /kirill, переводится в эту письменность."),
         "labels": {"new": "Новый алфавит", "latin": "Старая латиница", "cyrillic": "Кириллица"},
         "already": "Текст уже в новом алфавите. Нужна старая латиница или кириллица? Нажмите кнопку.",
@@ -125,21 +160,35 @@ TEXTS = {
         "choose_lang": "Tilni tanlang · Выберите язык · Choose a language",
         "lang_saved": "Language: English ✓. Change it any time with /lang.",
         "ocr_fail": "No text found in the image. Send a clearer photo or the text itself.",
-        "start": ("Hello! 👋\nI convert Uzbek text to the new alphabet (Ö, Ğ, Ş, Ç).\n\n"
-                  "1️⃣ Type or paste text here, in Cyrillic or Latin: either works.\n"
-                  "2️⃣ I send it straight back in the new alphabet.\n"
-                  "3️⃣ Need Latin or Cyrillic instead? Tap a button under my reply.\n\n"
-                  "📄 Send a Word, PDF or .txt file, or a 📷 photo or screenshot, and I'll convert that too.\n\n"
-                  "Try it: tap «Example» below."),
+        "start": "Hello! 👋\nI convert Uzbek text and files to the new alphabet (Ö, Ğ, Ş, Ç).\n\n✍️ Send text, in Cyrillic or Latin.\n📄 Send a file: Word, PowerPoint, Excel, PDF, .txt.\n📷 Send a photo or screenshot.\n📥 Download the apps right here: /download\n\nTry it: tap «Example».",
+        "files": "📄 How to convert a file\n\nSend the file to this chat and I return it in the new alphabet.\n\n• Word (.docx), PowerPoint (.pptx), Excel (.xlsx): formatting is kept\n• PDF: the text comes back as a Word file (layout is not kept; scans can't be read)\n• .txt, .srt (subtitles), .md, .csv\n• Photos and screenshots: I read the text and convert it\n\nNeed Latin or Cyrillic? Tap a button under the file. Up to 20 MB. Files are not stored.",
+        "download": "📥 Which device? I'll send the file to this chat.\nEverything is free and open source.",
+        "about": 'yozuv is a free, open-source (MIT) project that converts Uzbek text to the new alphabet.\n\n🌐 Website: {site}\n💻 GitHub: {repo}\n📦 Developers: pip install yozuv · npm install yozuv\n🤖 AI assistants: {site}/mcp\n🔒 Privacy: {site}/privacy/\n\nAuthor: Umrzoq Primqulov. Found a mistake or have an idea? Write on GitHub.',
+        "files_button": '📄 Files',
+        "download_button": '📥 Download',
+        "site_button": '🌐 Website',
+        "github_button": '💻 GitHub',
+        "all_button": '🌐 All downloads',
+        "ext_button": 'Browser extension',
+        "word_button": 'Word add-in',
+        "dl_failed": "I couldn't send the file. Download it here:\n{url}",
+        "dl_group": 'Download the apps here: {site}',
+        "dl_windows": 'Windows 10/11. In the SmartScreen window choose «More info» → «Run anyway»: the app is not code-signed yet.',
+        "dl_mac": 'macOS. If it is blocked: System Settings → Privacy & Security → «Open Anyway». Allow Accessibility for correction as you type.',
+        "dl_deb": 'Ubuntu, Debian. Correction as you type works in X11 sessions.',
+        "dl_rpm": 'Fedora and other rpm systems. Correction as you type works in X11 sessions.',
+        "dl_apk": 'Android keyboard: install the APK, open the app, tap Enable and Choose.',
+        "dl_extension": 'Chrome, Edge, Yandex, Opera, Brave: unzip, turn on Developer mode on chrome://extensions, and pick the folder with Load unpacked.',
         "help": ("Hello! I convert Uzbek text to the 2027 Latin alphabet.\n\n"
                   "Send text in Cyrillic or the old Latin alphabet and get it back in the new one (Ö, Ğ, Ş, Ç). "
                   "Buttons switch it to the old Latin alphabet or Cyrillic.\n\n"
-                  "Word (.docx) files keep their formatting. Text from a PDF comes back as a Word file. "
+                  "Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) files keep their formatting. Text from a PDF comes back as a Word file. "
                   ".txt, .srt (subtitles), .md and .csv files work too.\n\n"
                   "In groups: reply to a message with /yangi, /lotin or /kirill.\n"
                   "In any chat: @{bot} followed by your text.\n\n"
                   "App: the «Ilova» button below. Install it on your phone or computer, or connect AI assistants "
-                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
+                  "(Claude, ChatGPT): yozuv-bot.vercel.app\n"
+                  "Download the apps: /download · Files: /files · GitHub: github.com/umrzoq019/yozuv\n\n"
                   "The new alphabet takes effect on 22 April 2027. Your texts are not stored.\n\n📢 Channels: make the bot an admin with “Edit messages” and every post is rewritten in the new alphabet. Add #asl to leave a post as written; a post starting with /lotin or /kirill goes to that script."),
         "labels": {"new": "New alphabet", "latin": "Old Latin", "cyrillic": "Cyrillic"},
         "already": "This text is already in the new alphabet. Need old Latin or Cyrillic? Tap a button.",
@@ -194,11 +243,12 @@ def chosen_lang(chat, api_fn) -> str | None:
     res = api_fn("getMyCommands", scope={"type": "chat", "chat_id": chat})
     cmds = res.get("result") if isinstance(res, dict) else None
     found = None
-    if cmds:
-        for lang in ("uz", "ru", "en"):
-            if cmds == _menu(lang):
-                found = lang
-                break
+    if isinstance(cmds, list):
+        mark = {c.get("description") for c in cmds if c.get("command") == "lang"}   # differs per language
+        found = next((code for code in ("uz", "ru", "en")
+                      if mark == {c["description"] for c in _menu(code) if c["command"] == "lang"}), None)
+        if found and cmds != _menu(found):                  # a menu from an older version: refresh it
+            api_fn("setMyCommands", commands=_menu(found), scope={"type": "chat", "chat_id": chat})
     _LANG_CACHE[chat] = found
     return found
 
@@ -213,24 +263,32 @@ def save_lang(chat, lang: str, api_fn) -> None:
 PROFILE = {
     "": {
         "name": "Yozuv — yangi alifbo",
-        "description": ("Oʻzbekcha matnni 2027-yilgi yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiradi.\n\n"
-                        "• Kirill yoki eski lotin yozuvidagi matnni yuboring — yangi alifboda qaytaradi\n"
-                        "• Tugmalar bilan eski lotin va kirill yozuviga ham oʻtkazadi\n"
-                        "• Word (.docx) fayllarni formatini saqlab oʻgiradi; PDF, .txt va rasmlar (skrinshot, foto) ham\n"
-                        "• Istalgan chatda: @yozuv_official_bot va matn\n"
-                        "• Sayt va AI yordamchilar (Claude, ChatGPT): yozuv-bot.vercel.app\n\n"
-                        "Yangi alifbo 2027-yil 22-apreldan kuchga kiradi. Matnlaringiz saqlanmaydi."),
-        "short": "Oʻzbekcha matnni yangi alifboga (Ö Ğ Ş Ç), eski lotin va kirill yozuviga oʻgiradi. Word fayllar ham.",
-        "commands": [("start", "Bot haqida"), ("app", "Ilovani ochish"), ("yangi", "Yangi alifboga (javoban ham)"),
-                     ("lotin", "Eski lotinga"), ("kirill", "Kirillga"), ("lang", "Til / Yazik / Language"), ("help", "Qanday foydalanish")],
+        "description": ("Oʻzbekcha matn va fayllarni yangi alifboga (Ö, Ğ, Ş, Ç) oʻgiradi.\n\n"
+                        "• Matn: kirill yoki lotinda yuboring\n"
+                        "• Fayl: Word, PowerPoint, Excel, PDF, .txt\n"
+                        "• Rasm va skrinshot\n"
+                        "• Dasturlar: /download (Windows, macOS, Linux, Android, brauzer)\n"
+                        "• Istalgan chatda: @yozuv_official_bot va matn\n\n"
+                        "Bepul va ochiq kodli. Matnlaringiz saqlanmaydi.\n"
+                        "Sayt: yozuv-bot.vercel.app\n"
+                        "GitHub: github.com/umrzoq019/yozuv"),
+        "short": "Matn va Word, Excel, PDF fayllarni yangi alifboga oʻgiradi. yozuv-bot.vercel.app · github.com/umrzoq019/yozuv",
+        "commands": [("start", "Bot haqida"), ("files", "Fayllarni oʻgirish"), ("download", "Dasturlarni yuklab olish"),
+                     ("app", "Ilovani ochish"), ("yangi", "Yangi alifboga (javoban ham)"), ("lotin", "Eski lotinga"),
+                     ("kirill", "Kirillga"), ("about", "Sayt va GitHub"), ("lang", "Til / Yazik / Language"),
+                     ("help", "Qanday foydalanish")],
     },
     "ru": {
-        "commands": [("start", "О боте"), ("app", "Открыть приложение"), ("yangi", "В новый алфавит (можно ответом)"),
-                     ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("lang", "Язык / Til / Language"), ("help", "Как пользоваться")],
+        "commands": [("start", "О боте"), ("files", "Перевод файлов"), ("download", "Скачать приложения"),
+                     ("app", "Открыть приложение"), ("yangi", "В новый алфавит (можно ответом)"),
+                     ("lotin", "В старую латиницу"), ("kirill", "В кириллицу"), ("about", "Сайт и GitHub"),
+                     ("lang", "Язык / Til / Language"), ("help", "Как пользоваться")],
     },
     "en": {
-        "commands": [("start", "About the bot"), ("app", "Open the app"), ("yangi", "To the new alphabet (also as a reply)"),
-                     ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("lang", "Language / Til / Язык"), ("help", "How to use it")],
+        "commands": [("start", "About the bot"), ("files", "Convert files"), ("download", "Download the apps"),
+                     ("app", "Open the app"), ("yangi", "To the new alphabet (also as a reply)"),
+                     ("lotin", "To old Latin"), ("kirill", "To Cyrillic"), ("about", "Website and GitHub"),
+                     ("lang", "Language / Til / Язык"), ("help", "How to use it")],
     },
 }
 
@@ -264,10 +322,17 @@ def app_button(lang: str = "uz") -> dict:
     return {"inline_keyboard": [[{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}]]}
 
 
+def link_row(lang: str) -> list:
+    return [{"text": t(lang, "site_button"), "url": SITE_URL}, {"text": t(lang, "github_button"), "url": REPO_URL}]
+
+
 def start_buttons(lang: str = "uz", private: bool = True) -> dict:
     """Under /start: try an example, read more, and (private chats only) open the app."""
     rows = [[{"text": t(lang, "demo_button"), "callback_data": "demo"},
-             {"text": t(lang, "help_button"), "callback_data": "help"}]]
+             {"text": t(lang, "help_button"), "callback_data": "help"}],
+            [{"text": t(lang, "files_button"), "callback_data": "files"},
+             {"text": t(lang, "download_button"), "callback_data": "downloads"}],
+            link_row(lang)]
     if private:
         rows.append([{"text": t(lang, "app_button"), "web_app": {"url": APP_URL}}])
     return {"inline_keyboard": rows}
@@ -305,6 +370,92 @@ def download(file_id: str, api_fn=api) -> bytes:
     path = api_fn("getFile", file_id=file_id)["result"]["file_path"]
     with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
         return r.read()
+
+
+# --------------------------------------------------------------------------- Downloads
+# Names of the release files; {v} is the version. AppImage is over Telegram's limit, so it is a link.
+APPS = {"windows": "yozuv_{v}_x64-setup.exe", "mac": "yozuv_{v}_universal.dmg", "apk": "yozuv-keyboard.apk",
+        "extension": "yozuv-extension-{v}.zip", "deb": "yozuv_{v}_amd64.deb", "rpm": "yozuv-{v}-1.x86_64.rpm",
+        "appimage": "yozuv_{v}_amd64.AppImage"}
+_RELEASE: dict = {}                   # the newest release, remembered for ten minutes
+_FILE_IDS: dict = {}                  # download address -> Telegram file_id, so a file is uploaded once
+
+
+def fetch_url(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "yozuv-bot"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read()
+
+
+def latest_release() -> dict:
+    """{key: (address, size, file name)} of the newest release that already has its installers."""
+    if _RELEASE and time.monotonic() - _RELEASE["at"] < 600:
+        return _RELEASE["files"]
+    for release in json.loads(fetch_url(RELEASES_API)):
+        if release.get("draft") or release.get("prerelease"):
+            continue
+        version = release["tag_name"].removeprefix("v")
+        assets = {a["name"]: a for a in release["assets"]}
+        if APPS["windows"].format(v=version) not in assets or APPS["deb"].format(v=version) not in assets:
+            continue                                        # published a moment ago, still being built
+        files = {key: (assets[name]["browser_download_url"], assets[name]["size"], name)
+                 for key, pattern in APPS.items() if (name := pattern.format(v=version)) in assets}
+        _RELEASE.update(at=time.monotonic(), files=files)
+        return files
+    return {}
+
+
+def download_buttons(lang: str = "uz") -> dict:
+    app = lambda text, key: {"text": text, "callback_data": f"dl:{key}"}
+    try:
+        appimage = latest_release()["appimage"][0]
+    except Exception:
+        appimage = LATEST_URL
+    return {"inline_keyboard": [
+        [app("🪟 Windows", "windows"), app("🍎 macOS", "mac")],
+        [app("🤖 Android", "apk"), app("🧩 " + t(lang, "ext_button"), "extension")],
+        [app("🐧 Linux .deb", "deb"), app("🐧 Linux .rpm", "rpm")],
+        [{"text": "🐧 AppImage", "url": appimage}, {"text": "📝 " + t(lang, "word_button"), "url": f"{SITE_URL}/word/"}],
+        [{"text": t(lang, "all_button"), "url": f"{SITE_URL}/#download"}],
+    ]}
+
+
+def send_app(chat, key: str, lang: str, api_fn, upload_fn) -> None:
+    """Send an installer as a file; if that fails, send its address."""
+    address = LATEST_URL
+    try:
+        address, size, name = latest_release()[key]
+        if size > MAX_UPLOAD:
+            raise ValueError("too large")
+        caption = t(lang, f"dl_{key}")
+        if address in _FILE_IDS:
+            sent = api_fn("sendDocument", chat_id=chat, document=_FILE_IDS[address], caption=caption)
+        else:
+            api_fn("sendChatAction", chat_id=chat, action="upload_document")
+            sent = upload_fn("sendDocument", "document", name, fetch_url(address),
+                             chat_id=chat, caption=caption)
+        if not sent.get("ok"):
+            _FILE_IDS.pop(address, None)
+            raise ValueError("refused")
+        file_id = ((sent.get("result") or {}).get("document") or {}).get("file_id")
+        if file_id:
+            _FILE_IDS[address] = file_id
+    except Exception as e:
+        print("download error:", type(e).__name__)
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "dl_failed", url=address))
+
+
+def send_info(api_fn, chat, what: str, lang: str, private: bool) -> None:
+    """The /files, /download and /about messages."""
+    if what == "files":
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "files"))
+    elif what == "about":
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "about", site=SITE_URL, repo=REPO_URL),
+               reply_markup={"inline_keyboard": [link_row(lang)]})
+    elif private:
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "download"), reply_markup=download_buttons(lang))
+    else:                                                   # no installers dropped into a group
+        api_fn("sendMessage", chat_id=chat, text=t(lang, "dl_group", site=SITE_URL))
 
 
 # --------------------------------------------------------------------------- helpers
@@ -408,6 +559,9 @@ def handle_message(msg: dict, api_fn, upload_fn, download_fn) -> None:
             api_fn("sendMessage", chat_id=chat, text=t(lang, "start"), reply_markup=start_buttons(lang, private))
         elif command == "/help":
             api_fn("sendMessage", chat_id=chat, text=t(lang, "help").replace("{bot}", BOT_USERNAME), **button)
+        elif command in ("/files", "/fayl", "/download", "/yuklab", "/about"):
+            what = {"/fayl": "files", "/yuklab": "download"}.get(command, command[1:])
+            send_info(api_fn, chat, what, lang, private)
         elif command == "/app":
             api_fn("sendMessage", chat_id=chat, **button,
                    text=t(lang, "app") if button else f"{t(lang, 'app_button')}: {APP_URL}")
@@ -462,6 +616,14 @@ def handle_callback(cq: dict, api_fn, upload_fn, download_fn) -> None:
         api_fn("sendMessage", chat_id=chat_id, text=t(target, "start"), reply_markup=start_buttons(target, private))
         return
     original = message.get("reply_to_message") or {}
+    if kind in ("files", "downloads") and chat_id:
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        send_info(api_fn, chat_id, "files" if kind == "files" else "download", lang, private)
+        return
+    if kind == "dl" and chat_id and private and target in APPS:
+        api_fn("answerCallbackQuery", callback_query_id=cq["id"])
+        send_app(chat_id, target, lang, api_fn, upload_fn)
+        return
     if kind in ("demo", "help") and message.get("chat"):
         api_fn("answerCallbackQuery", callback_query_id=cq["id"])
         chat = message["chat"]["id"]
